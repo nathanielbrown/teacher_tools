@@ -378,4 +378,3 @@ export const TeacherMath = () => {
   );
 };
 
-export default TeacherMath;

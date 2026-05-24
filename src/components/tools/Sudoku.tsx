@@ -474,4 +474,3 @@ export const Sudoku = () => {
   );
 };
 
-export default Sudoku;

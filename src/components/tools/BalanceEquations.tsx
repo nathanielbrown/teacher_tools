@@ -13,7 +13,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 import { audioEngine } from '../../utils/audio';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 
 // 1. Constants
 const YEAR_LEVELS = [
@@ -464,4 +464,3 @@ export const BalanceEquations = () => {
   );
 };
 
-export default BalanceEquations;

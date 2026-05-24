@@ -386,4 +386,3 @@ export const GuessingGame = () => {
   );
 };
 
-export default GuessingGame;

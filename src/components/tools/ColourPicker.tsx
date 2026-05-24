@@ -13,7 +13,7 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
 import { FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 
 // 1. Constants
 const HTML_COLORS = [
@@ -342,4 +342,3 @@ export const ColourPicker = () => {
   );
 };
 
-export default ColourPicker;

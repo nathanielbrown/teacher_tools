@@ -19,8 +19,8 @@ import {
 import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useIntl, FormattedMessage } from 'react-intl';
 
@@ -404,4 +404,3 @@ export const InkDiffusion = () => {
   );
 };
 
-export default InkDiffusion;

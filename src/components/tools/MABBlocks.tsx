@@ -492,4 +492,3 @@ export const MABBlocks = () => {
   );
 };
 
-export default MABBlocks;

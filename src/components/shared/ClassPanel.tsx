@@ -181,4 +181,3 @@ export const ClassPanel: React.FC<ClassPanelProps> = ({
   );
 };
 
-export default ClassPanel;

@@ -280,4 +280,3 @@ export const GroupScoreBoard = () => {
   );
 };
 
-export default GroupScoreBoard;

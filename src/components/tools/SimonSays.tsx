@@ -425,4 +425,3 @@ export const SimonSays = () => {
   );
 };
 
-export default SimonSays;

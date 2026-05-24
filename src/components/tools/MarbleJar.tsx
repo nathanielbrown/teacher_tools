@@ -684,4 +684,3 @@ export const MarbleJar = () => {
   );
 };
 
-export default MarbleJar;

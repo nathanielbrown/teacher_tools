@@ -15,7 +15,7 @@ import {
 import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 import { FormattedMessage } from 'react-intl';
 
 // 1. Constants
@@ -600,4 +600,3 @@ export const PoolGame = () => {
   );
 };
 
-export default PoolGame;

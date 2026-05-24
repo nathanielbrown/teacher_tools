@@ -206,4 +206,3 @@ export const FractionWall = () => {
   );
 };
 
-export default FractionWall;

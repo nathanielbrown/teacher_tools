@@ -15,7 +15,7 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
 import { FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 
 // 1. Constants (None)
@@ -429,4 +429,3 @@ export const SoundLevel = () => {
   );
 };
 
-export default SoundLevel;

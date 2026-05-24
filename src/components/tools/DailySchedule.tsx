@@ -526,4 +526,3 @@ export const DailySchedule = () => {
   );
 };
 
-export default DailySchedule;

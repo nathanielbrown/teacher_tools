@@ -328,4 +328,3 @@ export const SimonGame = () => {
   );
 };
 
-export default SimonGame;

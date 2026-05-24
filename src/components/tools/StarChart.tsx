@@ -1121,4 +1121,3 @@ const DEFAULT_CUSTOMIZATION: StudentCustomization = {
   );
 };
 
-export default StarChart;

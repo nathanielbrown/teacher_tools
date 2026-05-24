@@ -15,7 +15,7 @@ import { ToolPanel } from '../shared/ToolPanel';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { audioEngine } from '../../utils/audio';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import HistoryPanel from '../shared/HistoryPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 
 // 1. Constants (None)
 
@@ -287,4 +287,3 @@ export const ReactionTime = () => {
   );
 };
 
-export default ReactionTime;

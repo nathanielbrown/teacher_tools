@@ -21,8 +21,8 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 import { audioEngine } from '../../utils/audio';
 import { FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useIntl } from 'react-intl';
 
@@ -572,4 +572,3 @@ export const ImageReveal = () => {
   );
 };
 
-export default ImageReveal;

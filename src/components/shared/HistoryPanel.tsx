@@ -68,8 +68,8 @@ export const HistoryPanel = ({
   const finalRenderItem = renderItem || defaultRenderItem;
 
   return (
-    <div className={`bg-slate-50/80 backdrop-blur-xl rounded-[3rem] border-4 border-white flex-1 flex flex-col overflow-hidden italic ${className}`}>
-      <div className="bg-white/80 backdrop-blur-sm px-8 py-6 flex justify-between items-center shrink-0 border-b-4 border-white">
+    <div className={`glass-card rounded-[3rem] border-4 border-white flex-1 flex flex-col overflow-hidden italic ${className}`}>
+      <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-4 border-white">
         <div className="flex items-center gap-2">
           {onClose && (
             <button
@@ -157,4 +157,3 @@ export const HistoryPanel = ({
   );
 };
 
-export default HistoryPanel;

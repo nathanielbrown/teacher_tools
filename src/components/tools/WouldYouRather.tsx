@@ -9,7 +9,7 @@ import { audioEngine } from '../../utils/audio';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 import { ToolPanel } from '../shared/ToolPanel';
-import HistoryPanel from '../shared/HistoryPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { downloadCSV } from '../../utils/export';
@@ -275,4 +275,3 @@ export const WouldYouRather = () => {
   );
 };
 
-export default WouldYouRather;

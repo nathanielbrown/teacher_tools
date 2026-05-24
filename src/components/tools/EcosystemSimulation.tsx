@@ -16,7 +16,7 @@ import 'chartist/dist/index.css';
 import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
-import SettingsPanel from '../shared/SettingsPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ToolPanel } from '../shared/ToolPanel';
 
@@ -750,4 +750,3 @@ export const EcosystemSimulation = () => {
   );
 };
 
-export default EcosystemSimulation;

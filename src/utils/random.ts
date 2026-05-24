@@ -15,23 +15,3 @@ export const shuffle = <T>(array: T[]): T[] => {
   }
   return newArray;
 };
-
-/**
- * Generates a random integer between min and max (inclusive).
- * @param min 
- * @param max 
- * @returns 
- */
-export const randomInt = (min: number, max: number): number => {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-};
-
-/**
- * Returns a random element from an array.
- * @param array 
- * @returns 
- */
-export const randomElement = <T>(array: T[]): T | null => {
-  if (!array || array.length === 0) return null;
-  return array[Math.floor(Math.random() * array.length)];
-};

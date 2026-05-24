@@ -271,4 +271,3 @@ export const Abacus = () => {
   );
 };
 
-export default Abacus;

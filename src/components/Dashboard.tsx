@@ -86,7 +86,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, activeTab }) =
         </motion.p>
       </div>
 
-      <div className={`glass-card p-6 md:p-12 rounded-[3.5rem] space-y-16 shadow-2xl shadow-slate-200/50`}>
+      <div className={`glass-card p-6 md:p-12 rounded-[3.5rem] space-y-16`}>
         <div className="space-y-12">
           {activeMainSection.subSections.map((subSection, sectionIdx) => {
             const sectionTools = tools.filter(t => {
@@ -153,13 +153,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, activeTab }) =
                         }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => onNavigate(tool.id)}
-                        className={`group relative bg-white/40 hover:bg-white p-1.5 md:p-6 rounded-[1.2rem] md:rounded-[2rem] border border-white transition-all duration-500 flex flex-col items-center text-center gap-1.5 md:gap-4 h-full shadow-lg hover:shadow-2xl hover:shadow-${colors.accent}/10`}
+                        className={`group relative bg-white/40 hover:bg-white p-1.5 md:p-6 rounded-[1.2rem] md:rounded-[2rem] border border-white transition-all duration-500 flex flex-col items-center text-center gap-1.5 md:gap-4 h-full`}
                       >
                         {/* Hover Gradient Overlay */}
                         <div className={`absolute inset-0 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
                         
                         <div 
-                          className={`relative z-10 p-2 md:p-4 rounded-xl md:rounded-2xl transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 shadow-sm group-hover:shadow-lg flex items-center justify-center`}
+                          className={`relative z-10 p-2 md:p-4 rounded-xl md:rounded-2xl transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 flex items-center justify-center`}
                           style={{ 
                             backgroundColor: `${toolColor}15`,
                             color: toolColor

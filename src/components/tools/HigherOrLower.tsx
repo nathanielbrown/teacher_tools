@@ -15,9 +15,9 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 import { audioEngine } from '../../utils/audio';
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
-import HistoryPanel from '../shared/HistoryPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 
 // 3. Text (Help and Info)
 const HelpContent = () => (
@@ -359,4 +359,3 @@ export const HigherOrLower = () => {
   );
 };
 
-export default HigherOrLower;

@@ -12,8 +12,8 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
 
 // 1. Constants
 const COLORS = [
@@ -499,4 +499,3 @@ export const NumberLine = () => {
   );
 };
 
-export default NumberLine;

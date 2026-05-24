@@ -11,5 +11,3 @@ export const loadMessages = async (locale: Locale) => {
     default: return (await import('./en.json')).default;
   }
 };
-
-export const SUPPORTED_LOCALES: Locale[] = ['en', 'zh', 'fr', 'th', 'vi', 'ja'];

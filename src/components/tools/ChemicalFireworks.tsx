@@ -391,4 +391,3 @@ export const ChemicalFireworks = () => {
   );
 };
 
-export default ChemicalFireworks;

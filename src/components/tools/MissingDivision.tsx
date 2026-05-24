@@ -390,4 +390,3 @@ export const MissingDivision = () => {
   );
 };
 
-export default MissingDivision;

@@ -259,4 +259,3 @@ export const ColourHunt = () => {
   );
 };
 
-export default ColourHunt;

@@ -38,9 +38,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           transition={{ layout: { duration: 0.5, type: "spring", bounce: 0.2 } }}
           className={`fixed inset-0 z-[100] p-4 lg:p-0 bg-slate-100/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none lg:relative lg:inset-auto lg:z-20 w-full lg:w-80 h-full lg:h-full flex flex-col overflow-hidden custom-scrollbar italic ${side === 'left' ? 'lg:order-first' : 'lg:order-last'} lg:shrink-0 ${className}`}
         >
-          <div className="bg-surface/80 backdrop-blur-xl rounded-[2.5rem] lg:rounded-[3rem] border-4 border-border/40 flex flex-col h-full overflow-hidden shadow-2xl lg:shadow-none">
+          <div className="glass-card rounded-[2.5rem] lg:rounded-[3rem] border-4 border-white flex flex-col h-full overflow-hidden">
           {/* Header */}
-          <div className={`bg-surface ${compact ? 'px-4 py-3' : 'px-4 py-4 lg:px-8 lg:py-6'} flex justify-between items-center shrink-0 border-b-4 border-border/40`}>
+          <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-4 border-white">
             <div className="flex items-center gap-2">
               <Settings2 size={16} className="text-indigo-400" aria-hidden="true" />
               <h3 className="text-sm sm:text-xs font-black uppercase tracking-[0.2em] text-text leading-none">{title}</h3>
@@ -65,4 +65,3 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   );
 };
 
-export default SettingsPanel;

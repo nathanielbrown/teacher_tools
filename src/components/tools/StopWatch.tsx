@@ -17,7 +17,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { ToolPanel } from '../shared/ToolPanel';
 import { SettingsPanel } from '../shared/SettingsPanel';
-import HistoryPanel from '../shared/HistoryPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
@@ -335,4 +335,3 @@ export const StopWatch = () => {
   );
 };
 
-export default StopWatch;

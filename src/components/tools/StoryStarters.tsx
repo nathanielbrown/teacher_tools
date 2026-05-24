@@ -13,9 +13,9 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
-import HistoryPanel from '../shared/HistoryPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 
 // 1. Constants
@@ -379,4 +379,3 @@ export const StoryStarters = () => {
   );
 };
 
-export default StoryStarters;

@@ -613,4 +613,3 @@ export const HundredsChart = () => {
   );
 };
 
-export default HundredsChart;

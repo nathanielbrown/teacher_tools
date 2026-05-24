@@ -17,9 +17,9 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import WordPanel, { WordList } from '../shared/WordPanel';
+import { WordPanel, WordList } from '../shared/WordPanel';
 
 // 1. Constants
 const SPAWN_INTERVAL = 2500;
@@ -592,4 +592,3 @@ export const TypingGame = () => {
   );
 };
 
-export default TypingGame;

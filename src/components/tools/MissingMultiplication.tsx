@@ -392,4 +392,3 @@ export const MissingMultiplication = () => {
   );
 };
 
-export default MissingMultiplication;

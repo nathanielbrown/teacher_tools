@@ -222,4 +222,3 @@ export const EmotionPicker = () => {
   );
 };
 
-export default EmotionPicker;

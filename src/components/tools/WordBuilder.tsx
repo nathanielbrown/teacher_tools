@@ -13,8 +13,8 @@ import { speak as speakUtility, speakAsync as speakAsyncUtility } from '../../ut
 import { useSettings } from '../../contexts/SettingsContext';
 import { useHeader } from '../../contexts/HeaderContext';
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import SettingsPanel from '../shared/SettingsPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { SettingsPanel } from '../shared/SettingsPanel';
 
 // 1. Constants
 const PHONICS = {
@@ -333,4 +333,3 @@ export const WordBuilder = () => {
   );
 };
 
-export default WordBuilder;

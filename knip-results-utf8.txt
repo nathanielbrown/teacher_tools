@@ -1,0 +1,176 @@
+﻿Unused files (7)
+analyze_lint.cjs                                   
+find_missing_keys.cjs                              
+replace.cjs                                        
+src/components/shared/ToolAnalytics.tsx            
+src/components/tools/EcosystemSimulation/simData.ts
+src/hooks/useSpeech.ts                             
+update_years.cjs                                   
+Unused dependencies (5)
+@aws-sdk/client-polly         package.json:21:6
+@google-cloud/text-to-speech  package.json:22:6
+@google/genai                 package.json:23:6
+clsx                          package.json:26:6
+tailwind-merge                package.json:38:6
+Unused devDependencies (3)
+@typescript-eslint/eslint-plugin  package.json:48:6
+@typescript-eslint/parser         package.json:49:6
+tslib                             package.json:63:6
+Unused exports (79)
+default              variable  src/components/PrivacyPolicy.tsx:173:16                 
+default              variable  src/components/shared/ClassPanel.tsx:184:16             
+HistoryPanel                   src/components/shared/HistoryPanel.tsx:35:14            
+WordPanel                      src/components/shared/WordPanel.tsx:35:14               
+default              variable  src/components/tools/Abacus.tsx:274:16                  
+default              variable  src/components/tools/AnalogueDigitalClock.tsx:477:16    
+default              variable  src/components/tools/BalanceEquations.tsx:467:16        
+default              variable  src/components/tools/BehaviourDiamond.tsx:636:16        
+default              variable  src/components/tools/BinaryNumbers.tsx:453:16           
+default              variable  src/components/tools/ChemicalFireworks.tsx:394:16       
+ClassRex                       src/components/tools/ClassRex.tsx:156:14                
+default              variable  src/components/tools/ColourHunt.tsx:262:16              
+default              variable  src/components/tools/ColourPicker.tsx:345:16            
+default              variable  src/components/tools/Config.tsx:552:16                  
+default              variable  src/components/tools/CountDown.tsx:420:16               
+default              variable  src/components/tools/Crossword.tsx:522:16               
+default              variable  src/components/tools/DailySchedule.tsx:529:16           
+defaultSchedule                src/components/tools/DailySchedule/scheduleData.ts:1:14 
+default              variable  src/components/tools/DiceRoller.tsx:279:16              
+default              variable  src/components/tools/EcosystemSimulation.tsx:753:16     
+default              variable  src/components/tools/EmojiMatch.tsx:389:16              
+default              variable  src/components/tools/EmotionPicker.tsx:225:16           
+default              variable  src/components/tools/EventCalendar.tsx:641:16           
+default              variable  src/components/tools/ExamClock.tsx:304:16               
+default              variable  src/components/tools/FindTheWord.tsx:595:16             
+default              variable  src/components/tools/FlipCoin.tsx:297:16                
+default              variable  src/components/tools/FractionTool.tsx:294:16            
+default              variable  src/components/tools/FractionWall.tsx:209:16            
+default              variable  src/components/tools/GroupMaker.tsx:372:16              
+default              variable  src/components/tools/GroupScoreBoard.tsx:283:16         
+default              variable  src/components/tools/GuessingGame.tsx:389:16            
+default              variable  src/components/tools/HigherOrLower.tsx:362:16           
+default              variable  src/components/tools/HundredsChart.tsx:616:16           
+default              variable  src/components/tools/ImageReveal.tsx:575:16             
+default              variable  src/components/tools/InkDiffusion.tsx:407:16            
+default              variable  src/components/tools/LetterTracing.tsx:482:16           
+default              variable  src/components/tools/MABBlocks.tsx:495:16               
+default              variable  src/components/tools/MarbleCounting.tsx:413:16          
+default              variable  src/components/tools/MarbleJar.tsx:687:16               
+default              variable  src/components/tools/Metronome.tsx:340:16               
+default              variable  src/components/tools/MissingAddition.tsx:387:16         
+default              variable  src/components/tools/MissingDivision.tsx:393:16         
+default              variable  src/components/tools/MissingMultiplication.tsx:395:16   
+default              variable  src/components/tools/MissingSubtraction.tsx:387:16      
+default              variable  src/components/tools/MoneyTool.tsx:334:16               
+default              variable  src/components/tools/NamePicker.tsx:434:16              
+default              variable  src/components/tools/NumberLine.tsx:502:16              
+default              variable  src/components/tools/NumberSpinner.tsx:393:16           
+PoolGame                       src/components/tools/PoolGame.tsx:81:14                 
+default              variable  src/components/tools/QRCodeGenerator.tsx:188:16         
+default              variable  src/components/tools/RandomGroupNameGenerator.tsx:158:16
+default              variable  src/components/tools/ReactionTime.tsx:290:16            
+default              variable  src/components/tools/RevealWord.tsx:409:16              
+default              variable  src/components/tools/SandSimulation.tsx:523:16          
+default              variable  src/components/tools/SimonGame.tsx:331:16               
+default              variable  src/components/tools/SimonSays.tsx:428:16               
+default              variable  src/components/tools/SongMaker.tsx:588:16               
+default              variable  src/components/tools/SoundLevel.tsx:432:16              
+default              variable  src/components/tools/Spelling.tsx:358:16                
+default              variable  src/components/tools/SpringScales.tsx:471:16            
+default              variable  src/components/tools/StandingWaveSynthesis.tsx:379:16   
+default              variable  src/components/tools/StarChart.tsx:1124:16              
+default              variable  src/components/tools/StopWatch.tsx:338:16               
+default              variable  src/components/tools/StoryStarters.tsx:382:16           
+default              variable  src/components/tools/Sudoku.tsx:477:16                  
+default              variable  src/components/tools/TeacherMath.tsx:381:16             
+default              variable  src/components/tools/ThermalConduction.tsx:309:16       
+default              variable  src/components/tools/TimesTable.tsx:345:16              
+default              variable  src/components/tools/Tournaments.tsx:1304:16            
+default              variable  src/components/tools/TypingGame.tsx:595:16              
+default              variable  src/components/tools/WordBuilder.tsx:336:16             
+default              variable  src/components/tools/WordManager.tsx:446:16             
+default              variable  src/components/tools/WouldYouRather.tsx:278:16          
+WORD_BANKS                     src/data/wordLists.ts:6:14                              
+SUPPORTED_LOCALES              src/i18n/index.ts:15:14                                 
+downloadCanvasAsPNG            src/utils/export.ts:38:14                               
+formatTime                     src/utils/format.tsx:37:14                              
+randomInt                      src/utils/random.ts:25:14                               
+randomElement                  src/utils/random.ts:34:14                               
+Unused exported types (2)
+Class     interface  src/contexts/SettingsContext.tsx:6:18 
+Settings  interface  src/contexts/SettingsContext.tsx:12:18
+Duplicate exports (74)
+PrivacyPolicy|default             src/components/PrivacyPolicy.tsx                 
+ClassPanel|default                src/components/shared/ClassPanel.tsx             
+HistoryPanel|default              src/components/shared/HistoryPanel.tsx           
+SettingsPanel|default             src/components/shared/SettingsPanel.tsx          
+ToolPanel|default                 src/components/shared/ToolPanel.tsx              
+WordPanel|default                 src/components/shared/WordPanel.tsx              
+Abacus|default                    src/components/tools/Abacus.tsx                  
+AnalogueDigitalClock|default      src/components/tools/AnalogueDigitalClock.tsx    
+BalanceEquations|default          src/components/tools/BalanceEquations.tsx        
+BehaviourDiamond|default          src/components/tools/BehaviourDiamond.tsx        
+BinaryNumbers|default             src/components/tools/BinaryNumbers.tsx           
+ChemicalFireworks|default         src/components/tools/ChemicalFireworks.tsx       
+ClassRex|default                  src/components/tools/ClassRex.tsx                
+ColourHunt|default                src/components/tools/ColourHunt.tsx              
+ColourPicker|default              src/components/tools/ColourPicker.tsx            
+Config|default                    src/components/tools/Config.tsx                  
+CountDown|default                 src/components/tools/CountDown.tsx               
+Crossword|default                 src/components/tools/Crossword.tsx               
+DailySchedule|default             src/components/tools/DailySchedule.tsx           
+DiceRoller|default                src/components/tools/DiceRoller.tsx              
+EcosystemSimulation|default       src/components/tools/EcosystemSimulation.tsx     
+EmojiMatch|default                src/components/tools/EmojiMatch.tsx              
+EmotionPicker|default             src/components/tools/EmotionPicker.tsx           
+EventCalendar|default             src/components/tools/EventCalendar.tsx           
+ExamClock|default                 src/components/tools/ExamClock.tsx               
+FindTheWord|default               src/components/tools/FindTheWord.tsx             
+FlipCoin|default                  src/components/tools/FlipCoin.tsx                
+FractionTool|default              src/components/tools/FractionTool.tsx            
+FractionWall|default              src/components/tools/FractionWall.tsx            
+GroupMaker|default                src/components/tools/GroupMaker.tsx              
+GroupScoreBoard|default           src/components/tools/GroupScoreBoard.tsx         
+GuessingGame|default              src/components/tools/GuessingGame.tsx            
+HigherOrLower|default             src/components/tools/HigherOrLower.tsx           
+HundredsChart|default             src/components/tools/HundredsChart.tsx           
+ImageReveal|default               src/components/tools/ImageReveal.tsx             
+InkDiffusion|default              src/components/tools/InkDiffusion.tsx            
+LetterTracing|default             src/components/tools/LetterTracing.tsx           
+MABBlocks|default                 src/components/tools/MABBlocks.tsx               
+MarbleCounting|default            src/components/tools/MarbleCounting.tsx          
+MarbleJar|default                 src/components/tools/MarbleJar.tsx               
+Metronome|default                 src/components/tools/Metronome.tsx               
+MissingAddition|default           src/components/tools/MissingAddition.tsx         
+MissingDivision|default           src/components/tools/MissingDivision.tsx         
+MissingMultiplication|default     src/components/tools/MissingMultiplication.tsx   
+MissingSubtraction|default        src/components/tools/MissingSubtraction.tsx      
+MoneyTool|default                 src/components/tools/MoneyTool.tsx               
+NamePicker|default                src/components/tools/NamePicker.tsx              
+NumberLine|default                src/components/tools/NumberLine.tsx              
+NumberSpinner|default             src/components/tools/NumberSpinner.tsx           
+PoolGame|default                  src/components/tools/PoolGame.tsx                
+QRCodeGenerator|default           src/components/tools/QRCodeGenerator.tsx         
+RandomGroupNameGenerator|default  src/components/tools/RandomGroupNameGenerator.tsx
+ReactionTime|default              src/components/tools/ReactionTime.tsx            
+RevealWord|default                src/components/tools/RevealWord.tsx              
+SandSimulation|default            src/components/tools/SandSimulation.tsx          
+SimonGame|default                 src/components/tools/SimonGame.tsx               
+SimonSays|default                 src/components/tools/SimonSays.tsx               
+SongMaker|default                 src/components/tools/SongMaker.tsx               
+SoundLevel|default                src/components/tools/SoundLevel.tsx              
+Spelling|default                  src/components/tools/Spelling.tsx                
+SpringScales|default              src/components/tools/SpringScales.tsx            
+StandingWaveSynthesis|default     src/components/tools/StandingWaveSynthesis.tsx   
+StarChart|default                 src/components/tools/StarChart.tsx               
+StopWatch|default                 src/components/tools/StopWatch.tsx               
+StoryStarters|default             src/components/tools/StoryStarters.tsx           
+Sudoku|default                    src/components/tools/Sudoku.tsx                  
+TeacherMath|default               src/components/tools/TeacherMath.tsx             
+ThermalConduction|default         src/components/tools/ThermalConduction.tsx       
+TimesTable|default                src/components/tools/TimesTable.tsx              
+Tournaments|default               src/components/tools/Tournaments.tsx             
+TypingGame|default                src/components/tools/TypingGame.tsx              
+WordBuilder|default               src/components/tools/WordBuilder.tsx             
+WordManager|default               src/components/tools/WordManager.tsx             
+WouldYouRather|default            src/components/tools/WouldYouRather.tsx          

@@ -16,9 +16,9 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { speak } from '../../utils/speech';
 
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import WordPanel, { WordList } from '../shared/WordPanel';
+import { WordPanel, WordList } from '../shared/WordPanel';
 import { BookOpen } from 'lucide-react';
 
 // 1. Constants
@@ -370,7 +370,7 @@ export const Crossword = () => {
   }, [clearHeader, setOnReset, resetPuzzle, setHelpContent]);
 
   return (
-    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? '-mx-2 w-[calc(100%+1rem)] gap-4' : 'gap-8'}`} onKeyDown={handleKeyDown} tabIndex={0}>
+    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? 'gap-4' : 'gap-8'}`} onKeyDown={handleKeyDown} tabIndex={0}>
       <input
         ref={inputRef}
         type="text"
@@ -519,4 +519,3 @@ export const Crossword = () => {
   );
 };
 
-export default Crossword;

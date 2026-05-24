@@ -87,7 +87,7 @@ export const ToolHeader = ({
             <button
               onClick={onConfigToggle}
               className={`p-1.5 md:p-2.5 rounded-lg md:rounded-[1rem] transition-all duration-300 ${isConfigOpen
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                ? 'bg-indigo-600 text-white'
                 : 'text-indigo-600 bg-indigo-50/50 hover:bg-indigo-100/80 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40'
                 }`}
               title={intl.formatMessage({ id: 'header.tooltip.config', defaultMessage: 'Configuration' })}
@@ -123,7 +123,7 @@ export const ToolHeader = ({
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
             className={`p-1.5 md:p-2.5 rounded-lg md:rounded-[1rem] transition-all duration-300 ${isFullscreen
-              ? 'bg-slate-800 text-white shadow-lg'
+              ? 'bg-slate-800 text-white'
               : 'text-slate-600 bg-slate-100/50 hover:bg-slate-200/80 dark:bg-slate-800/50 dark:hover:bg-slate-800/80'
               }`}
             title={isFullscreen 

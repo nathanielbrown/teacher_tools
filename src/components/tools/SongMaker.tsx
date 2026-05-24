@@ -585,4 +585,3 @@ export const SongMaker = () => {
   );
 };
 
-export default SongMaker;

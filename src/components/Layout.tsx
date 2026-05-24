@@ -214,7 +214,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
       {/* Sidebar */}
       {!isFullscreen && (
         <aside
-          className={`fixed ${isMobile ? 'top-24 bottom-6' : 'inset-y-4'} left-4 z-50 glass-card rounded-[3rem] transition-all duration-700 cubic-bezier(0.4, 0, 0.2, 1) flex flex-col shadow-2xl ${sidebarMode === 'hidden' ? '-translate-x-[120%]' : 'translate-x-0'} w-80`}
+          className={`fixed ${isMobile ? 'top-24 bottom-6' : 'inset-y-4'} left-4 z-50 glass-card rounded-[3rem] transition-all duration-700 cubic-bezier(0.4, 0, 0.2, 1) flex flex-col ${sidebarMode === 'hidden' ? '-translate-x-[120%]' : 'translate-x-0'} w-80`}
         >
           <div className="flex items-center p-4 justify-between">
             <button
@@ -300,7 +300,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
                                 key={`${tool.id}-${'mainSection' in tool ? tool.mainSection : ''}-${'section' in tool ? tool.section : ''}`}
                                 onClick={() => onNavigate(tool.id)}
                                 className={`group relative flex items-center transition-all duration-300 w-full px-4 py-1.5 space-x-3 rounded-2xl ${isActive
-                                    ? `bg-${themeColor} text-white shadow-xl shadow-${themeColor}/30 scale-[1.02] z-10`
+                                    ? `bg-${themeColor} text-white scale-[1.02] z-10`
                                     : `hover:bg-surface/60 text-text/70 ${settings.theme === 'early-years' ? '' : `hover:text-${themeColor}`}`
                                   }`}
                                 aria-current={isActive ? 'page' : undefined}
@@ -354,7 +354,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
             {/* Dashboard Link */}
             <button
               onClick={() => onNavigate('home')}
-              className="bg-surface/90 backdrop-blur-xl shadow-2xl border border-border/40 p-4 rounded-r-2xl text-text/80 hover:bg-background transition-all active:scale-95 group flex items-center justify-center overflow-hidden"
+              className="bg-surface/90 backdrop-blur-xl border border-border/40 p-4 rounded-r-2xl text-text/80 hover:bg-background transition-all active:scale-95 group flex items-center justify-center overflow-hidden"
               title="Go to Dashboard"
             >
               <motion.img
@@ -370,7 +370,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
             {/* Expand Toggle */}
             <button
               onClick={() => setSidebarMode('full')}
-              className={`bg-surface/90 backdrop-blur-xl shadow-2xl border border-border/40 p-5 rounded-r-[3rem] text-${themeColor} hover:bg-${themeColor} hover:text-white transition-all group active:scale-95 flex items-center justify-center`}
+              className={`bg-surface/90 backdrop-blur-xl border border-border/40 p-5 rounded-r-[3rem] text-${themeColor} hover:bg-${themeColor} hover:text-white transition-all group active:scale-95 flex items-center justify-center`}
               title="Show Sidebar"
             >
               <ChevronRight size={28} className="group-hover:translate-x-1 transition-transform" />
@@ -381,7 +381,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
         {/* Top Bar */}
         {!isFullscreen && (
           <header className="pt-2 md:pt-6 px-2 md:px-10 z-[60]">
-            <div className="max-w-7xl mx-auto h-16 md:h-24 flex items-center justify-between px-4 md:px-8 glass-card rounded-[3rem] shadow-2xl shadow-slate-200/50">
+            <div className="max-w-7xl mx-auto h-16 md:h-24 flex items-center justify-between px-4 md:px-8 glass-card rounded-[3rem]">
               <div className="flex items-center gap-2 md:gap-6">
                 <button
                   onClick={() => setSidebarMode('full')}
@@ -436,7 +436,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
                   <div className="relative">
                     <button
                       onClick={() => setIsNavDropdownOpen(!isNavDropdownOpen)}
-                      className={`flex items-center justify-between gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 w-36 sm:w-48 rounded-xl bg-${themeColor} text-white font-black text-[10px] uppercase tracking-wider shadow-lg active:scale-95 transition-all whitespace-nowrap`}
+                      className={`flex items-center justify-between gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 w-36 sm:w-48 rounded-xl bg-${themeColor} text-white font-black text-[10px] uppercase tracking-wider active:scale-95 transition-all whitespace-nowrap`}
                       aria-expanded={isNavDropdownOpen}
                       aria-haspopup="menu"
                     >
@@ -484,7 +484,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
                                       onNavigate('home');
                                       setIsNavDropdownOpen(false);
                                     }}
-                                    className={`w-full px-2 sm:px-4 py-2 text-center font-black text-[10px] uppercase tracking-wider transition-all rounded-xl shadow-lg bg-${tabColorClass} text-white italic active:scale-95`}
+                                    className={`w-full px-2 sm:px-4 py-2 text-center font-black text-[10px] uppercase tracking-wider transition-all rounded-xl bg-${tabColorClass} text-white italic active:scale-95`}
                                   >
                                     {tabLabel}
                                   </button>
@@ -515,7 +515,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
                       key={tab}
                       onClick={() => onTabChange(tab)}
                       className={`px-8 py-3.5 rounded-[1.25rem] font-black text-xs uppercase tracking-widest transition-all duration-500 border-2 relative overflow-hidden group ${isTabActive
-                          ? `bg-${tabColorClass} border-${tabColorClass} text-white shadow-xl shadow-${tabColorClass}/30 scale-105 z-10`
+                          ? `bg-${tabColorClass} border-${tabColorClass} text-white scale-105 z-10`
                           : `bg-transparent border-transparent text-text/60 hover:text-${tabColorClass} hover:bg-surface`
                         }`}
                       aria-current={isTabActive ? 'page' : undefined}
@@ -535,7 +535,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
               <div className="flex items-center gap-0 md:gap-2">
                 <button
                   onClick={() => setActiveOverlay('about')}
-                  className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${activeOverlay === 'about' ? 'bg-indigo-600 text-white shadow-lg' : 'hover:bg-surface text-text/80'} -mr-1 md:mr-0`}
+                  className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${activeOverlay === 'about' ? 'bg-indigo-600 text-white' : 'hover:bg-surface text-text/80'} -mr-1 md:mr-0`}
                   title="About ClassRex"
                 >
                   {settings.theme === 'early-years' ? (
@@ -547,7 +547,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, onNavigate, activeTab,
 
                 <button
                   onClick={() => onNavigate('config')}
-                  className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${currentTool === 'config' ? 'bg-indigo-600 text-white shadow-lg' : 'hover:bg-surface text-text/80'}`}
+                  className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${currentTool === 'config' ? 'bg-indigo-600 text-white' : 'hover:bg-surface text-text/80'}`}
                   title={intl.formatMessage({ id: 'nav.settings', defaultMessage: 'Settings' })}
                 >
                   {settings.theme === 'early-years' ? (

@@ -16,7 +16,7 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { audioEngine } from '../../utils/audio';
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 
 // 1. Constants
 const CANVAS_SIZE = 800;
@@ -325,7 +325,7 @@ export const LetterTracing = () => {
   }, [clearHeader, setOnReset, clearDrawing, setHelpContent]);
 
   return (
-    <div className={`flex flex-col lg:flex-row gap-4 h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? '-mx-2 w-[calc(100%+1rem)]' : ''}`}>
+    <div className="flex flex-col lg:flex-row gap-4 h-full w-full overflow-hidden transition-all duration-500 ease-in-out">
       <div className="flex-[5] lg:flex-1 min-h-0 h-full">
         <ToolPanel baseWidth={isMobile ? 800 : 1000} baseHeight={isMobile ? 1200 : 700}>
         <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
@@ -479,4 +479,3 @@ export const LetterTracing = () => {
   );
 };
 
-export default LetterTracing;

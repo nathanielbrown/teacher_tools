@@ -185,4 +185,3 @@ export const QRCodeGenerator = () => {
   );
 };
 
-export default QRCodeGenerator;

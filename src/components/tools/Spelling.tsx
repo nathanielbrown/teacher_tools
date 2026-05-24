@@ -21,8 +21,8 @@ import { shuffle } from '../../utils/random';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { DEFAULT_SPELLING_LISTS } from './Spelling/spellingData';
 import { useIntl, FormattedMessage } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
-import WordPanel, { WordList } from '../shared/WordPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { WordPanel, WordList } from '../shared/WordPanel';
 import { BookOpen } from 'lucide-react';
 
 // 3. Text (Help and Info)
@@ -185,10 +185,10 @@ export const Spelling = () => {
   };
 
   return (
-    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? '-mx-2 w-[calc(100%+1rem)] gap-4' : 'gap-8'}`}>
+    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? 'gap-4' : 'gap-8'}`}>
       <AnimatePresence>
         {isPanelVisible && (
-          <div className="flex flex-col gap-6 w-full lg:w-[400px] shrink-0 h-full overflow-hidden">
+          <div className="flex flex-col gap-6 w-full lg:w-[400px] shrink-0 h-full">
             <WordPanel
               isOpen={true}
               onClose={() => setIsPanelVisible(false)}
@@ -207,7 +207,7 @@ export const Spelling = () => {
               <div className="lg:hidden">
                 <button
                   onClick={startGame}
-                  className="w-full h-16 bg-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-3 active:scale-95 shadow-lg shadow-indigo-200"
+                  className="w-full h-16 bg-primary text-white rounded-[var(--radius-card)] font-black uppercase tracking-widest text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-3 active:scale-95"
                 >
                   <Play size={20} fill="currentColor" /> <FormattedMessage id="spelling.setup.start" />
                 </button>
@@ -256,11 +256,11 @@ export const Spelling = () => {
                 exit={{ opacity: 0, scale: 0.9 }}
                 className="flex-1 flex flex-col items-center justify-center gap-12 z-10 w-full max-w-2xl"
               >
-                <div className="flex items-center gap-6">
-                  <div className="px-6 py-2 bg-surface rounded-full border-2 border-slate-100 font-black text-neutral-400 uppercase tracking-widest text-xs">
+                <div className="flex flex-wrap justify-center items-center gap-8">
+                  <div className="px-6 py-3 lg:px-12 lg:py-5 bg-surface rounded-full border-[3px] lg:border-[6px] border-slate-100 font-black text-neutral-400 uppercase tracking-widest text-xl lg:text-4xl">
                     <FormattedMessage id="spelling.playing.progress" values={{ current: totalWords - queue.length + 1, total: totalWords }} />
                   </div>
-                  <div className="px-6 py-2 bg-primary text-white rounded-full font-black uppercase tracking-widest text-xs">
+                  <div className="px-6 py-3 lg:px-12 lg:py-5 bg-primary text-white rounded-full font-black uppercase tracking-widest text-xl lg:text-4xl">
                     <FormattedMessage id="spelling.playing.score" values={{ score }} />
                   </div>
                 </div>
@@ -355,4 +355,3 @@ export const Spelling = () => {
   );
 };
 
-export default Spelling;

@@ -410,4 +410,3 @@ export const MarbleCounting = () => {
   );
 };
 
-export default MarbleCounting;

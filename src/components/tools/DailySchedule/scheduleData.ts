@@ -1,4 +1,4 @@
-export const defaultSchedule = [
+const defaultSchedule = [
   { id: '1', startTime: '08:30', endTime: '09:00', activity: 'Registration', emoji: '👋' },
   { id: '2', startTime: '09:00', endTime: '10:00', activity: 'Maths', emoji: '🔢' },
   { id: '3', startTime: '10:00', endTime: '10:20', activity: 'Recess', emoji: '🥪' },

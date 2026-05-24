@@ -354,7 +354,7 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
                       onClick={() => adjustHours(1)} 
-                      className="absolute -top-12 text-slate-300 hover:text-primary transition-colors p-2"
+                      className="absolute -top-12 text-slate-300 hover:text-slate-800 transition-colors p-2"
                     >
                       <ChevronUp size={32} strokeWidth={3} />
                     </motion.button>
@@ -372,7 +372,7 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       onClick={() => adjustHours(-1)} 
-                      className="absolute -bottom-12 text-slate-300 hover:text-primary transition-colors p-2"
+                      className="absolute -bottom-12 text-slate-300 hover:text-slate-800 transition-colors p-2"
                     >
                       <ChevronDown size={32} strokeWidth={3} />
                     </motion.button>
@@ -380,7 +380,7 @@ export const AnalogueDigitalClock = () => {
                 </AnimatePresence>
               </div>
 
-              <div className="text-5xl lg:text-7xl font-black text-primary animate-pulse">:</div>
+              <div className="text-5xl lg:text-7xl font-black text-slate-300 animate-pulse">:</div>
 
               {/* Minutes with Arrows */}
               <div className="relative flex flex-col items-center group/edit">
@@ -391,14 +391,14 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
                       onClick={() => adjustMinutes(1)} 
-                      className="absolute -top-12 text-slate-300 hover:text-primary transition-colors p-2"
+                      className="absolute -top-12 text-slate-300 hover:text-[#2563eb] transition-colors p-2"
                     >
                       <ChevronUp size={32} strokeWidth={3} />
                     </motion.button>
                   )}
                 </AnimatePresence>
 
-                <div className="text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-primary italic">
+                <div className="text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-[#2563eb] italic">
                   {time.getMinutes().toString().padStart(2, '0')}
                 </div>
 
@@ -409,7 +409,7 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       onClick={() => adjustMinutes(-1)} 
-                      className="absolute -bottom-12 text-slate-300 hover:text-primary transition-colors p-2"
+                      className="absolute -bottom-12 text-slate-300 hover:text-[#2563eb] transition-colors p-2"
                     >
                       <ChevronDown size={32} strokeWidth={3} />
                     </motion.button>
@@ -418,7 +418,7 @@ export const AnalogueDigitalClock = () => {
               </div>
 
               <div className="text-3xl md:text-5xl lg:text-7xl font-black text-slate-300">:</div>
-              <div className="text-3xl md:text-4xl lg:text-6xl font-black tabular-nums text-caution italic">
+              <div className="text-3xl md:text-4xl lg:text-6xl font-black tabular-nums text-[#ef4444] italic">
                 {time.getSeconds().toString().padStart(2, '0')}
               </div>
 
@@ -431,7 +431,7 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
                       onClick={toggleAMPM}
-                      className="absolute -top-10 text-primary/70 hover:text-primary transition-colors"
+                      className="absolute -top-10 text-slate-400 hover:text-slate-800 transition-colors"
                     >
                       <ChevronUp size={24} strokeWidth={3} />
                     </motion.button>
@@ -441,7 +441,7 @@ export const AnalogueDigitalClock = () => {
                 <span className="text-xs font-black text-neutral-400 uppercase tracking-widest leading-none">
                   <FormattedMessage id="clock.status" defaultMessage="Status" />
                 </span>
-                <span className={`text-xl lg:text-3xl font-black text-primary uppercase italic ${isEditing ? 'cursor-pointer hover:scale-110' : ''}`} onClick={isEditing ? toggleAMPM : undefined}>
+                <span className={`text-xl lg:text-3xl font-black text-slate-800 uppercase italic ${isEditing ? 'cursor-pointer hover:scale-110' : ''}`} onClick={isEditing ? toggleAMPM : undefined}>
                   {time.getHours() >= 12 ? 'PM' : 'AM'}
                 </span>
 
@@ -452,7 +452,7 @@ export const AnalogueDigitalClock = () => {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
                       onClick={toggleAMPM}
-                      className="absolute -bottom-10 text-primary/70 hover:text-primary transition-colors"
+                      className="absolute -bottom-10 text-slate-400 hover:text-slate-800 transition-colors"
                     >
                       <ChevronDown size={24} strokeWidth={3} />
                     </motion.button>
@@ -474,4 +474,3 @@ export const AnalogueDigitalClock = () => {
   );
 };
 
-export default AnalogueDigitalClock;

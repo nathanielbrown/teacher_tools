@@ -5,7 +5,7 @@ import { useHeader } from '../../contexts/HeaderContext';
 import { audioEngine } from '../../utils/audio';
 import { useSettings } from '../../contexts/SettingsContext';
 import { FormattedMessage, useIntl } from 'react-intl';
-import ToolPanel from '../shared/ToolPanel';
+import { ToolPanel } from '../shared/ToolPanel';
 
 // 1. Constants
 const ADJECTIVES = [
@@ -155,4 +155,3 @@ export const RandomGroupNameGenerator = () => {
   );
 };
 
-export default RandomGroupNameGenerator;

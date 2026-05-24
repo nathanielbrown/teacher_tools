@@ -10,8 +10,8 @@ import {
 import confetti from 'canvas-confetti';
 import { FormattedMessage } from 'react-intl';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import ToolPanel from '../shared/ToolPanel';
-import WordPanel, { WordList } from '../shared/WordPanel';
+import { ToolPanel } from '../shared/ToolPanel';
+import { WordPanel, WordList } from '../shared/WordPanel';
 import { useHeader } from '../../contexts/HeaderContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { audioEngine } from '../../utils/audio';
@@ -111,11 +111,11 @@ export const RevealWord = () => {
         setCurrentWord(shuffled[0]);
         setQueue(shuffled.slice(1));
       } else {
-        setCurrentWord('');
-        setQueue([]);
+        if (currentWord !== '') setCurrentWord('');
+        if (queue.length > 0) setQueue([]);
       }
     }
-  }, [currentWord, sessionLists, selectedListId]);
+  }, [currentWord, sessionLists, selectedListId, queue.length]);
 
   // Lists handled by word manager
 
@@ -406,4 +406,3 @@ export const RevealWord = () => {
   );
 };
 
-export default RevealWord;

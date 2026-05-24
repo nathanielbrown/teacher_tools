@@ -338,7 +338,7 @@ export const CountDown = () => {
                             audioEngine.playAlarm(soundId === 'default' ? settings.soundTheme : soundId);
                           }
                         }}
-                        className={`py-3 px-2 rounded-xl border-2 transition-all text-[10px] font-black uppercase italic tracking-widest truncate ${
+                        className={`py-3 px-1.5 rounded-xl border-2 transition-all text-[8px] font-black uppercase italic tracking-wider truncate ${
                           soundOverride === soundId 
                             ? 'bg-primary border-indigo-400 text-white ' 
                             : 'bg-surface border-slate-100 text-neutral-400 hover:border-primary/20'
@@ -417,4 +417,3 @@ export const CountDown = () => {
   );
 };
 
-export default CountDown;

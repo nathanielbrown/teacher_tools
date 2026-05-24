@@ -483,18 +483,14 @@ const BracketManager = ({ tournament, setTournaments, activeTournamentId, onBack
     try {
       const el = roundsRef.current;
       
-      // Calculate the actual content size to avoid the massive p-80 padding in the export
-      // We target the inner container to get a tighter crop
-      const contentEl = el.querySelector('.flex.gap-60');
-      const targetEl = (contentEl as HTMLElement) || el;
-
-      const dataUrl = await htmlToImage.toPng(targetEl, { 
+      const dataUrl = await htmlToImage.toPng(el, { 
         backgroundColor: '#ffffff', 
         pixelRatio: 2,
         style: {
           transform: 'none',
-          padding: '60px', // Controlled padding for the export
-          margin: '0'
+          margin: '0',
+          width: 'max-content',
+          height: 'max-content'
         }
       });
 
@@ -773,7 +769,7 @@ const BracketManager = ({ tournament, setTournaments, activeTournamentId, onBack
                   key={pIdx}
                   onClick={(e) => { e.stopPropagation(); handleMatchClick(m, p.id); }}
                   disabled={isTBD || isBye}
-                  className={`w-full px-10 py-7 flex items-center justify-between border-b-4 border-slate-50 last:border-b-0 transition-all relative overflow-hidden text-left ${
+                  className={`w-full px-6 py-6 flex items-center justify-between border-b-4 border-slate-50 last:border-b-0 transition-all relative overflow-hidden text-left ${
                     isSelectedWinner 
                       ? 'bg-[#35B995] text-white' 
                       : isTBD || isBye 
@@ -781,19 +777,19 @@ const BracketManager = ({ tournament, setTournaments, activeTournamentId, onBack
                         : 'bg-surface text-slate-800 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex items-center gap-5 truncate relative z-10">
-                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-lg font-black transition-colors ${
+                  <div className="flex items-center gap-4 min-w-0 relative z-10 flex-1 mr-2">
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-black transition-colors shrink-0 ${
                       isSelectedWinner ? 'bg-surface/20 text-white' : 'bg-slate-100 text-neutral-400'
                     }`}>{pIdx + 1}</div>
-                    <div className="flex flex-col items-start truncate">
-                      <span className={`text-xs font-black uppercase tracking-[0.15em] ${isSelectedWinner ? 'text-white/70' : 'text-neutral-400'}`}>Competitor</span>
-                      <span className={`text-xl font-black uppercase truncate tracking-tight leading-none mt-1 ${isSelectedWinner ? 'text-white' : 'text-slate-700'}`}>{isBye ? 'BYE' : (p.name || 'TBD')}</span>
+                    <div className="flex flex-col items-start min-w-0 w-full">
+                      <span className={`text-[10px] font-black uppercase tracking-[0.15em] leading-none ${isSelectedWinner ? 'text-white/70' : 'text-neutral-400'}`}>Competitor</span>
+                      <span className={`text-lg font-black uppercase truncate tracking-tight leading-none mt-1.5 w-full ${isSelectedWinner ? 'text-white' : 'text-slate-700'}`}>{isBye ? 'BYE' : (p.name || 'TBD')}</span>
                     </div>
                   </div>
                   {isSelectedWinner && (
                     <div className="flex flex-col items-end relative z-10 shrink-0">
-                       <Check size={24} strokeWidth={4} className="text-white mb-0.5" />
-                       <span className="text-xs font-black uppercase tracking-widest text-white/90">Winner</span>
+                       <Check size={20} strokeWidth={4} className="text-white mb-0.5" />
+                       <span className="text-[10px] font-black uppercase tracking-widest text-white/90">Winner</span>
                     </div>
                   )}
                 </button>
@@ -872,7 +868,7 @@ const BracketManager = ({ tournament, setTournaments, activeTournamentId, onBack
           style={{ x, y, scale, transformOrigin: '0 0' }}
           className="absolute top-0 left-0"
         >
-          <div ref={roundsRef} className="relative rounds-container">
+          <div ref={roundsRef} className="relative rounds-container w-max">
             {/* Connector SVG Layer - now inside the rounds container */}
             <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0">
               {matches.map((m: any) => {
@@ -900,7 +896,7 @@ const BracketManager = ({ tournament, setTournaments, activeTournamentId, onBack
               })}
             </svg>
 
-            <div className="flex gap-60 min-w-max items-center justify-center relative z-10 p-80">
+            <div className="flex gap-60 min-w-max items-center justify-center relative z-10 p-20">
               {/* Split Layout logic */}
               {(() => {
                 const totalRounds = rounds.length;
@@ -1301,4 +1297,3 @@ export const Tournaments = () => {
   );
 };
 
-export default Tournaments;

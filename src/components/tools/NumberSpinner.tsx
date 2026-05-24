@@ -8,7 +8,7 @@ import { audioEngine } from '../../utils/audio';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { downloadCSV } from '../../utils/export';
 import { FormattedMessage, useIntl } from 'react-intl';
-import HistoryPanel from '../shared/HistoryPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 
 // 1. Constants
 const COLORS = [
@@ -390,4 +390,3 @@ export const NumberSpinner = () => {
   );
 };
 
-export default NumberSpinner;

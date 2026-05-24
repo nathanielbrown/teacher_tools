@@ -468,4 +468,3 @@ export const SpringScales = () => {
   );
 };
 
-export default SpringScales;

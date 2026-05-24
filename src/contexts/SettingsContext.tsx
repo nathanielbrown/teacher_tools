@@ -3,13 +3,13 @@ import { storage } from '../utils/storage';
 
 const demoStudents = Array.from({ length: 28 }, (_, i) => `Student ${i + 1}`);
 
-export interface Class {
+interface Class {
   id: string;
   name: string;
   students: string[];
 }
 
-export interface Settings {
+interface Settings {
   theme: string; // 'early-years', 'primary', 'secondary'
   soundTheme: string; // 'none', 'classic', 'digital', 'soft', 'bubbly'
   selectedYear: string;

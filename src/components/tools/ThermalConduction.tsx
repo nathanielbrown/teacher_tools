@@ -306,4 +306,3 @@ export const ThermalConduction = () => {
   );
 };
 
-export default ThermalConduction;

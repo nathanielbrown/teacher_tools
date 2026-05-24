@@ -1,12 +1,16 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
-// Mock browser APIs that might be missing in JSDOM or cause issues
+// Mock ResizeObserver
 global.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
+
+// Mock requestAnimationFrame and cancelAnimationFrame to avoid infinite loops in JSDOM
+global.requestAnimationFrame = window.requestAnimationFrame = vi.fn().mockImplementation(() => 0);
+global.cancelAnimationFrame = window.cancelAnimationFrame = vi.fn().mockImplementation(() => {});
 
 // Mock Path2D for JSDOM
 (global as any).Path2D = class Path2D {

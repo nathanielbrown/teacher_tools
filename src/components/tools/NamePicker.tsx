@@ -431,4 +431,3 @@ export const NamePicker = () => {
   );
 };
 
-export default NamePicker;

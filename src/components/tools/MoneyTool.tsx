@@ -331,4 +331,3 @@ export const MoneyTool = () => {
   );
 };
 
-export default MoneyTool;

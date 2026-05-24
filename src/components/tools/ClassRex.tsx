@@ -601,4 +601,3 @@ export const ClassRex = () => {
   );
 };
 
-export default ClassRex;

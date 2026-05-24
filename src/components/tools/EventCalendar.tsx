@@ -431,40 +431,37 @@ export const EventCalendar = () => {
               animate={{ opacity: 1, x: 0 }}
               className="flex-1 flex flex-col gap-2 min-h-0 max-w-[1300px] w-full mx-auto"
             >
-              <div className="flex-1 bg-surface/80 backdrop-blur-xl rounded-[4rem] overflow-hidden flex flex-col border-4 border-white relative min-h-0">
+              <div className="flex-1 bg-surface/80 backdrop-blur-xl rounded-[1.5rem] md:rounded-[4rem] overflow-hidden flex flex-col border-2 md:border-4 border-white relative min-h-0">
                 
                 {/* Calendar Header */}
-                <div className="bg-surface p-4 text-slate-900 relative overflow-hidden shrink-0 border-b-4 border-slate-100">
-                  <div className="flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
-                    <div className="flex items-center gap-8 text-left">
-                      <div className="w-20 h-20 bg-primary rounded-[1.5rem] flex items-center justify-center text-white rotate-3 border-4 border-white/20">
-                        <CalendarIcon size={40} strokeWidth={2.5} />
-                      </div>
-                      <div className="space-y-1 text-left">
-                        <h2 className="text-3xl font-bold tracking-tighter leading-none uppercase italic">
-                          {MONTH_NAMES[viewMonth]} <span className="text-primary ml-2">{viewYear}</span>
+                <div className="bg-surface p-2 md:p-4 text-slate-900 relative overflow-hidden shrink-0 border-b-2 md:border-b-4 border-slate-100">
+                  <div className="flex flex-row items-center justify-between gap-2 relative z-10">
+                    <div className="flex items-center text-left">
+                      <div className="space-y-0.5 text-left">
+                        <h2 className="text-lg md:text-3xl font-bold tracking-tighter leading-none uppercase italic">
+                          {MONTH_NAMES[viewMonth]} <span className="text-primary ml-1 md:ml-2">{viewYear}</span>
                         </h2>
-                        <p className="text-slate-600 font-bold text-[10px] tracking-[0.4em] leading-none uppercase">
-                          {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                        <p className="text-slate-600 font-bold text-[8px] md:text-[10px] tracking-wider md:tracking-[0.4em] leading-none uppercase">
+                          {selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 bg-surface p-2 rounded-[2rem] border-2 border-slate-100">
-                      <button onClick={prevMonth} className="p-3 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-slate-600 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.prev_month' })}><ChevronLeft size={24} /></button>
-                      <button onClick={goToToday} className="px-10 py-3 bg-primary text-white rounded-full font-bold text-[10px] uppercase tracking-[0.3em] hover:bg-primary/90 transition-all active:scale-95 border-2 border-white/10">
+                    <div className="flex items-center gap-1 bg-surface p-1 rounded-full border border-slate-100 shrink-0">
+                      <button onClick={prevMonth} className="p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-slate-600 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.prev_month' })}><ChevronLeft size={16} /></button>
+                      <button onClick={goToToday} className="px-3 py-1 bg-primary text-white rounded-full font-bold text-[8px] md:text-[10px] uppercase tracking-wider hover:bg-primary/90 transition-all active:scale-95 border border-white/10">
                         <FormattedMessage id="eventcalendar.today" defaultMessage="Today" />
                       </button>
-                      <button onClick={nextMonth} className="p-3 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-slate-600 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.next_month' })}><ChevronRight size={24} /></button>
+                      <button onClick={nextMonth} className="p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-slate-600 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.next_month' })}><ChevronRight size={16} /></button>
                     </div>
                   </div>
                 </div>
 
                 {/* Day Grid */}
-                <div className="p-4 flex-1 overflow-y-auto no-scrollbar relative z-10 italic">
+                <div className="p-2 md:p-4 flex-1 overflow-y-auto no-scrollbar relative z-10 italic">
                   <div className="grid grid-cols-7 gap-1 md:gap-2">
                     {DAY_NAMES.map(day => (
-                      <div key={day} className="text-center py-2 md:py-4 text-[10px] font-bold text-slate-600 uppercase tracking-widest md:tracking-[0.5em]">{day}</div>
+                      <div key={day} className="text-center py-1 md:py-4 text-[8px] md:text-[10px] font-bold text-slate-600 uppercase tracking-wider md:tracking-[0.5em]">{day}</div>
                     ))}
                     
                     <AnimatePresence mode="wait">
@@ -484,40 +481,45 @@ export const EventCalendar = () => {
                           return (
                             <div
                               key={`${idx}-${day}-${month}`}
+                              onClick={() => {
+                                if (isCurrentMonth) {
+                                  setSelectedDate(new Date(year, month, day));
+                                  setShowAddModal(true);
+                                  audioEngine.playTick(settings.soundTheme);
+                                }
+                              }}
                               className={`
-                                relative group min-h-[90px] p-1.5 md:p-2 rounded-xl flex flex-col items-center justify-start transition-all border-4
-                                ${!isCurrentMonth ? 'opacity-20 border-transparent bg-transparent' : 'bg-slate-50 hover:bg-surface hover:border-primary/20'}
+                                relative group min-h-[45px] md:min-h-[90px] p-1 md:p-2 rounded-lg md:rounded-xl flex flex-col items-center justify-start transition-all border-2 md:border-4
+                                ${isCurrentMonth ? 'cursor-pointer' : ''}
+                                ${!isCurrentMonth ? 'opacity-20 border-transparent bg-transparent pointer-events-none' : 'bg-slate-50 hover:bg-surface hover:border-primary/20'}
                                 ${todayFlag 
                                   ? 'border-indigo-600 bg-surface z-10' 
                                   : (isCurrentMonth && !selectedFlag ? 'border-white' : '')}
                                 ${selectedFlag && !todayFlag ? 'border-primary/30 bg-surface' : ''}
                               `}
                             >
-                              <div className="w-full flex justify-between items-start mb-2">
-                                <span className={`text-xl font-bold tabular-nums leading-none ${todayFlag ? 'text-primary' : 'text-slate-700'}`}>
+                              <div className="w-full flex justify-between items-start mb-0.5 md:mb-2">
+                                <span className={`text-xs md:text-xl font-bold tabular-nums leading-none ${todayFlag ? 'text-primary' : 'text-slate-700'}`}>
                                   {day}
                                 </span>
-                                {isCurrentMonth && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedDate(new Date(year, month, day));
-                                      setShowAddModal(true);
-                                      audioEngine.playTick(settings.soundTheme);
-                                    }}
-                                    className="p-1.5 bg-primary text-white rounded-lg opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all hover:bg-primary/90 active:scale-90"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" strokeWidth={3} />
-                                  </button>
-                                )}
                               </div>
                               
-                              <div className="w-full flex flex-col gap-1.5 overflow-hidden">
-                                {dayEvents.map((e: any, i: number) => (
-                                  <div key={i} className="text-[8px] font-bold bg-primary/10 text-primary rounded-lg px-2 md:px-3 py-1.5 truncate w-full text-left border border-primary/20">
-                                    {e.name}
-                                  </div>
-                                ))}
+                              <div className="w-full flex flex-col gap-1 overflow-hidden">
+                                {isMobile ? (
+                                  dayEvents.length > 0 && (
+                                    <div className="flex gap-0.5 justify-center mt-0.5 flex-wrap">
+                                      {dayEvents.map((_: any, i: number) => (
+                                        <div key={i} className="w-1 h-1 rounded-full bg-primary" />
+                                      ))}
+                                    </div>
+                                  )
+                                ) : (
+                                  dayEvents.map((e: any, i: number) => (
+                                    <div key={i} className="text-[8px] font-bold bg-primary/10 text-primary rounded-lg px-2 md:px-3 py-1.5 truncate w-full text-left border border-primary/20">
+                                      {e.name}
+                                    </div>
+                                  ))
+                                )}
                               </div>
                             </div>
                           );
@@ -528,12 +530,12 @@ export const EventCalendar = () => {
                 </div>
 
                 {/* Footer Controls */}
-                <div className="px-4 md:px-6 py-4 border-t-4 border-slate-100 bg-surface flex items-center justify-end shrink-0 relative z-10">
+                <div className="px-3 md:px-6 py-2 md:py-4 border-t-2 md:border-t-4 border-slate-100 bg-surface flex items-center justify-end shrink-0 relative z-10">
                   <button 
                     onClick={() => { setShowAddModal(true); audioEngine.playTick(settings.soundTheme); }}
-                    className="w-full md:w-auto px-6 py-3 md:px-10 md:py-4 bg-primary text-white rounded-[1.5rem] font-bold text-[10px] uppercase tracking-widest md:tracking-[0.3em] hover:bg-primary/90 transition-all flex items-center justify-center gap-2 md:gap-3 active:scale-95 border-4 border-white/10"
+                    className="w-full md:w-auto px-4 py-2 md:px-10 md:py-4 bg-primary text-white rounded-xl md:rounded-[1.5rem] font-bold text-[8px] md:text-[10px] uppercase tracking-wider md:tracking-[0.3em] hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 md:gap-3 active:scale-95 border-2 md:border-4 border-white/10"
                   >
-                    <Plus className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} /> <FormattedMessage id="eventcalendar.add_event" defaultMessage="Add Event" />
+                    <Plus className="w-3.5 h-3.5 md:w-5 md:h-5" strokeWidth={3} /> <FormattedMessage id="eventcalendar.add_event" defaultMessage="Add Event" />
                   </button>
                 </div>
               </div>
@@ -638,4 +640,3 @@ export const EventCalendar = () => {
   );
 };
 
-export default EventCalendar;

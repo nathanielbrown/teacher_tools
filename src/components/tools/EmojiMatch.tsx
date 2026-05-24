@@ -386,4 +386,3 @@ export const EmojiMatch = () => {
   );
 };
 
-export default EmojiMatch;

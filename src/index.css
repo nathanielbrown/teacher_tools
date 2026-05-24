@@ -351,11 +351,11 @@
     background-color: var(--color-white-opacity-60);
     backdrop-filter: blur(24px);
     border: 1px solid var(--color-white-opacity-30);
-    box-shadow: 0 8px 32px 0 var(--color-black-opacity-7);
+    box-shadow: none;
   }
   
   .premium-shadow {
-    box-shadow: 0 10px 15px -3px var(--color-black-opacity-5), 0 4px 6px -2px var(--color-black-opacity-25);
+    box-shadow: none;
   }
 
   .text-glow {
@@ -701,22 +701,22 @@ body {
   color: var(--color-info-text) !important;
 }
 
-/* Enforce "Don't use shadows" globally in dark theme as requested */
-[data-theme="dark"] .shadow-sm,
-[data-theme="dark"] .shadow,
-[data-theme="dark"] .shadow-md,
-[data-theme="dark"] .shadow-lg,
-[data-theme="dark"] .shadow-xl,
-[data-theme="dark"] .shadow-2xl,
-[data-theme="dark"] .shadow-inner,
-[data-theme="dark"] .shadow-slate-200\/50,
-[data-theme="dark"] .shadow-slate-200\/30,
-[data-theme="dark"] .shadow-slate-100\/50,
-[data-theme="dark"] .shadow-indigo-200,
-[data-theme="dark"] .shadow-indigo-500\/25,
-[data-theme="dark"] .shadow-primary\/10,
-[data-theme="dark"] .shadow-secondary\/10,
-[data-theme="dark"] .shadow-accent\/10 {
+/* Enforce "Don't use shadows" globally to comply with user_global rules */
+.shadow-sm,
+.shadow,
+.shadow-md,
+.shadow-lg,
+.shadow-xl,
+.shadow-2xl,
+.shadow-inner,
+.shadow-slate-200\/50,
+.shadow-slate-200\/30,
+.shadow-slate-100\/50,
+.shadow-indigo-200,
+.shadow-indigo-500\/25,
+.shadow-primary\/10,
+.shadow-secondary\/10,
+.shadow-accent\/10 {
   box-shadow: none !important;
 }
 

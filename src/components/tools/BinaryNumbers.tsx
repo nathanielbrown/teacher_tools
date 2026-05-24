@@ -450,4 +450,3 @@ export const BinaryNumbers = () => {
   );
 };
 
-export default BinaryNumbers;

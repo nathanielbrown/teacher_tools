@@ -3,7 +3,7 @@ export interface WordList {
   words: string[];
 }
 
-export const WORD_BANKS: Record<string, WordList[]> = {
+const WORD_BANKS: Record<string, WordList[]> = {
   "1": [
     {
       "theme": "Short a",

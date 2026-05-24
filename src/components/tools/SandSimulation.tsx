@@ -520,4 +520,3 @@ export const SandSimulation = () => {
   );
 };
 
-export default SandSimulation;

@@ -337,4 +337,3 @@ export const Metronome = () => {
   );
 };
 
-export default Metronome;

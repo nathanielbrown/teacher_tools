@@ -291,4 +291,3 @@ export const FractionTool = () => {
   );
 };
 
-export default FractionTool;

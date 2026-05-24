@@ -443,4 +443,3 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
   );
 };
 
-export default WordManager;

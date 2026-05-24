@@ -40,7 +40,7 @@ const HELP_INFO = (
 );
 
 import { ToolPanel } from '../shared/ToolPanel';
-import HistoryPanel from '../shared/HistoryPanel';
+import { HistoryPanel } from '../shared/HistoryPanel';
 
 export const DiceRoller = () => {
   const { setOnReset, clearHeader, setHelpContent } = useHeader();
@@ -276,4 +276,3 @@ export const DiceRoller = () => {
   );
 };
 
-export default DiceRoller;

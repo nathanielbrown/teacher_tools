@@ -342,4 +342,3 @@ export const TimesTable = () => {
   );
 };
 
-export default TimesTable;

@@ -376,4 +376,3 @@ export const StandingWaveSynthesis = () => {
   );
 };
 
-export default StandingWaveSynthesis;

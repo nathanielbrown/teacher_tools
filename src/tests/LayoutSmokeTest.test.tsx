@@ -6,6 +6,7 @@ import { HeaderProvider } from '../contexts/HeaderContext';
 import { IntlProvider } from 'react-intl';
 import enMessages from '../i18n/en.json';
 import { Layout } from '../components/Layout';
+import App from '../App';
 
 // Mock logo
 vi.mock('../assets/ClassRex_logo.png', () => ({
@@ -73,5 +74,11 @@ describe('Layout Smoke Test', () => {
     if (closeOverlayButton) {
         fireEvent.click(closeOverlayButton);
     }
+  });
+
+  it('mounts the root App entry point without circular initialization errors', async () => {
+    render(<App />);
+    const brands = await screen.findAllByText('ClassRex');
+    expect(brands.length).toBeGreaterThan(0);
   });
 });

@@ -69,7 +69,7 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateScale);
     };
-  }, [baseWidth, baseHeight, fluid]);
+  }, [baseWidth, baseHeight, fluid, padding]);
 
   return (
     <div

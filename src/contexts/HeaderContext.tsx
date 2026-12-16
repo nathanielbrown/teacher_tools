@@ -1,4 +1,14 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode, Dispatch, SetStateAction } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  ReactNode,
+  Dispatch,
+  SetStateAction,
+} from 'react';
 
 interface HeaderContextType {
   headerActions: ReactNode;
@@ -48,27 +58,29 @@ export const HeaderProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   }, []);
 
   return (
-    <HeaderContext.Provider value={{ 
-      headerActions, 
-      setHeaderActions, 
-      headerInfo, 
-      setHeaderInfo,
-      helpContent,
-      setHelpContent,
-      isFullscreen,
-      setIsFullscreen,
-      hasConfig,
-      setHasConfig,
-      isConfigOpen,
-      setIsConfigOpen,
-      onConfigToggle,
-      setOnConfigToggle,
-      onReset,
-      setOnReset,
-      activeOverlay,
-      setActiveOverlay,
-      clearHeader 
-    }}>
+    <HeaderContext.Provider
+      value={{
+        headerActions,
+        setHeaderActions,
+        headerInfo,
+        setHeaderInfo,
+        helpContent,
+        setHelpContent,
+        isFullscreen,
+        setIsFullscreen,
+        hasConfig,
+        setHasConfig,
+        isConfigOpen,
+        setIsConfigOpen,
+        onConfigToggle,
+        setOnConfigToggle,
+        onReset,
+        setOnReset,
+        activeOverlay,
+        setActiveOverlay,
+        clearHeader,
+      }}
+    >
       {children}
     </HeaderContext.Provider>
   );
@@ -81,4 +93,99 @@ export const useHeader = () => {
     throw new Error('useHeader must be used within a HeaderProvider');
   }
   return context;
+};
+
+export interface UseToolHeaderOptions {
+  help?: ReactNode;
+  info?: ReactNode;
+  onReset?: (() => void) | null;
+  hasConfig?: boolean;
+  onConfigToggle?: (() => void) | null;
+  actions?: ReactNode;
+}
+
+/**
+ * Declaratively registers a tool's header help, reset handler, config toggle, and actions,
+ * and cleans up HeaderContext automatically on unmount.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export const useToolHeader = ({
+  help,
+  info,
+  onReset,
+  hasConfig = false,
+  onConfigToggle,
+  actions,
+}: UseToolHeaderOptions) => {
+  const header = useHeader();
+  const {
+    setHelpContent,
+    setHeaderInfo,
+    setOnReset,
+    setHasConfig,
+    setIsConfigOpen,
+    setOnConfigToggle,
+    setHeaderActions,
+    clearHeader,
+  } = header;
+
+  const onResetRef = useRef(onReset);
+  const onConfigToggleRef = useRef(onConfigToggle);
+
+  useEffect(() => {
+    onResetRef.current = onReset;
+  }, [onReset]);
+
+  useEffect(() => {
+    onConfigToggleRef.current = onConfigToggle;
+  }, [onConfigToggle]);
+
+  useEffect(() => {
+    if (help !== undefined) {
+      setHelpContent(help);
+    }
+  }, [help, setHelpContent]);
+
+  useEffect(() => {
+    if (info !== undefined) {
+      setHeaderInfo(info);
+    }
+  }, [info, setHeaderInfo]);
+
+  const hasReset = Boolean(onReset);
+
+  useEffect(() => {
+    if (hasReset) {
+      setOnReset(() => () => onResetRef.current?.());
+    } else {
+      setOnReset(null);
+    }
+  }, [hasReset, setOnReset]);
+
+  useEffect(() => {
+    setHasConfig(hasConfig);
+    if (hasConfig) {
+      setOnConfigToggle(() => () => {
+        if (onConfigToggleRef.current) {
+          onConfigToggleRef.current();
+        } else {
+          setIsConfigOpen((prev) => !prev);
+        }
+      });
+    } else {
+      setOnConfigToggle(null);
+    }
+  }, [hasConfig, setHasConfig, setOnConfigToggle, setIsConfigOpen]);
+
+  useEffect(() => {
+    if (actions !== undefined) {
+      setHeaderActions(actions);
+    }
+  }, [actions, setHeaderActions]);
+
+  useEffect(() => {
+    return () => clearHeader();
+  }, [clearHeader]);
+
+  return header;
 };

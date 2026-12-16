@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ShieldCheck, Database, Cookie, CloudOff } from 'lucide-react';
-import { useHeader } from '../contexts/HeaderContext';
+import { useHeader } from '@contexts/HeaderContext';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 export const PrivacyPolicy = () => {
@@ -12,9 +12,9 @@ export const PrivacyPolicy = () => {
   }, [clearHeader]);
 
   return (
-    <div className="w-full h-full p-4 md:p-8 max-w-4xl mx-auto font-['Outfit'] flex flex-col gap-8 text-slate-700 overflow-y-auto custom-scrollbar pb-24">
+    <div className="w-full h-full p-4 md:p-8 max-w-4xl mx-auto font-['Outfit'] flex flex-col gap-8 text-text overflow-y-auto custom-scrollbar pb-24">
       <div className="space-y-4">
-        <h1 className="text-3xl md:text-5xl font-black text-slate-800 tracking-tight flex items-center gap-4">
+        <h1 className="text-3xl md:text-5xl font-black text-text tracking-tight flex items-center gap-4">
           <ShieldCheck size={48} className="text-indigo-500" />
           <FormattedMessage id="privacy.title" defaultMessage="Privacy Policy" />
         </h1>
@@ -27,9 +27,9 @@ export const PrivacyPolicy = () => {
         </p>
       </div>
 
-      <div className="glass-card p-8 md:p-12 rounded-[2.5rem] space-y-12 shadow-xl border-4 border-white">
+      <div className="glass-card p-8 md:p-12 rounded-[2.5rem] space-y-12 border-4 border-white">
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
+          <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <Database className="text-blue-500" />
             <FormattedMessage id="privacy.section1.title" defaultMessage="1. Data Storage & Local Processing" />
           </h2>
@@ -46,7 +46,7 @@ export const PrivacyPolicy = () => {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
+          <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <CloudOff className="text-rose-500" />
             <FormattedMessage id="privacy.section2.title" defaultMessage="2. Cloud Services & Analytics" />
           </h2>
@@ -59,7 +59,7 @@ export const PrivacyPolicy = () => {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
+          <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <Cookie className="text-amber-500" />
             <FormattedMessage id="privacy.section3.title" defaultMessage="3. Cookies and Tracking" />
           </h2>
@@ -73,7 +73,7 @@ export const PrivacyPolicy = () => {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
+          <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <ShieldCheck className="text-emerald-500" />
             <FormattedMessage id="privacy.section4.title" defaultMessage="4. Regulatory Compliance (COPPA, GDPR, FERPA, APPs)" />
           </h2>
@@ -116,7 +116,7 @@ export const PrivacyPolicy = () => {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight">
+          <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <Database className="text-indigo-500" />
             <FormattedMessage id="privacy.section5.title" defaultMessage="5. Your Rights (Access, Portability, Erasure)" />
           </h2>
@@ -149,7 +149,7 @@ export const PrivacyPolicy = () => {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-black text-slate-800 tracking-tight">
+          <h2 className="text-2xl font-black text-text tracking-tight">
             <FormattedMessage id="privacy.section6.title" defaultMessage="6. Changes to this Policy" />
           </h2>
           <p className="leading-relaxed font-medium">
@@ -157,8 +157,8 @@ export const PrivacyPolicy = () => {
           </p>
         </section>
 
-        <section className="space-y-4 pt-8 border-t-2 border-slate-100">
-          <h2 className="text-2xl font-black text-slate-800 tracking-tight">
+        <section className="space-y-4 pt-8 border-t-2 border-border">
+          <h2 className="text-2xl font-black text-text tracking-tight">
             <FormattedMessage id="privacy.contact.title" defaultMessage="Contact" />
           </h2>
           <p className="leading-relaxed font-medium">

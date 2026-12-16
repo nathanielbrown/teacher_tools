@@ -55,9 +55,9 @@ describe('Tools Smoke Test', () => {
     }
 
     it(`renders ${tool.name} and passes interaction smoke test`, async () => {
-      let capturedHeader = null;
+      let capturedHeader: ReturnType<typeof useHeader> | null = null;
       
-      const HeaderCapture = ({ onCapture }) => {
+      const HeaderCapture = ({ onCapture }: { onCapture: (h: ReturnType<typeof useHeader>) => void }) => {
         const header = useHeader();
         onCapture(header);
         return null;
@@ -78,9 +78,11 @@ describe('Tools Smoke Test', () => {
       );
 
       // 1. Verify Info Content
-      // Stability: Every tool should provide help for the teacher
-      const hasInfo = !!tool.infoContent || (capturedHeader && !!capturedHeader.helpContent);
-      expect(hasInfo, `Tool ${tool.name} is missing pedagogical info content`).toBe(true);
+      // Stability: Every tool should provide educational info (via i18n `tool.<id>.info` or header/registry fallback)
+      const header = capturedHeader as ReturnType<typeof useHeader> | null;
+      const i18nInfoKey = `tool.${tool.id}.info` as keyof typeof enMessages;
+      const hasInfo = Boolean(enMessages[i18nInfoKey]) || Boolean(tool.infoContent) || Boolean(header?.headerInfo);
+      expect(hasInfo, `Tool ${tool.name} is missing educational info (tool.${tool.id}.info)`).toBe(true);
 
       // 2. Test Rendering of Info Content (to catch crashes in the info view)
       const renderWithProviders = (ui: React.ReactElement) => {
@@ -98,19 +100,20 @@ describe('Tools Smoke Test', () => {
       if (tool.infoContent) {
         renderWithProviders(<div>{tool.infoContent}</div>);
       }
-      if (capturedHeader && capturedHeader.helpContent) {
-        if (Array.isArray(capturedHeader.helpContent)) {
-          renderWithProviders(<div>{capturedHeader.helpContent.map((c, i) => <p key={i}>{c}</p>)}</div>);
+      if (header?.helpContent) {
+        if (Array.isArray(header.helpContent)) {
+          renderWithProviders(
+            <div>{header.helpContent.map((c: React.ReactNode, i: number) => <p key={i}>{c}</p>)}</div>
+          );
         } else {
-          renderWithProviders(<div>{capturedHeader.helpContent}</div>);
+          renderWithProviders(<div>{header.helpContent}</div>);
         }
       }
 
       // 3. Test Reset Functionality
       // Stability: Calling reset should never crash the tool
-      if (capturedHeader && capturedHeader.onReset) {
-        // If it's a function that returns a function (setter pattern), call it once to get the handler
-        const resetHandler = typeof capturedHeader.onReset === 'function' ? capturedHeader.onReset : null;
+      if (header?.onReset) {
+        const resetHandler = typeof header.onReset === 'function' ? header.onReset : null;
         
         if (resetHandler) {
           await act(async () => {
@@ -118,9 +121,9 @@ describe('Tools Smoke Test', () => {
             // Many tools do: setOnReset(() => reset)
             try {
               // Try calling it. If it returns a function, that's the actual reset logic.
-              const result = resetHandler();
+              const result: unknown = resetHandler();
               if (typeof result === 'function') {
-                result();
+                (result as () => void)();
               }
             } catch (e) {
               console.error(`Reset failed for ${tool.name}:`, e);

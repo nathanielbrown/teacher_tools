@@ -1,5 +1,6 @@
 import MidiWriter from 'midi-writer-js';
-import { INSTRUMENTS, PERCUSSION } from '../components/tools/SongMaker';
+import { INSTRUMENTS, PERCUSSION } from '../components/tools/creative/SongMaker/songData';
+import { downloadDataUrl } from './export';
 
 export const exportMidi = (
   grid: (string | null)[][],
@@ -25,7 +26,7 @@ export const exportMidi = (
   tracks.push(tempoTrack);
 
   // Group notes by instrument
-  const instrumentEvents: Record<string, any[]> = {};
+  const instrumentEvents: Record<string, MidiWriter.NoteEvent[]> = {};
   
   // Calculate duration in ticks (MidiWriter defaults to 128 ticks per quarter note)
   // Our "splits" define how many subdivisions per beat. So each step is 128 / splits ticks long.
@@ -38,7 +39,7 @@ export const exportMidi = (
     instrumentEvents[inst.id] = [];
   });
 
-  const drumEvents: any[] = [];
+  const drumEvents: MidiWriter.NoteEvent[] = [];
 
   // Iterate over columns (time)
   const cols = grid[0]?.length || 0;
@@ -98,11 +99,5 @@ export const exportMidi = (
   // Download the MIDI file
   const base64String = write.base64();
   const dataUri = `data:audio/midi;base64,${base64String}`;
-  
-  const link = document.createElement('a');
-  link.href = dataUri;
-  link.download = `songmaker-${new Date().toISOString().slice(0,10)}.mid`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  downloadDataUrl(dataUri, `songmaker-${new Date().toISOString().slice(0, 10)}.mid`);
 };

@@ -24,13 +24,30 @@ dist-ssr
 *.sln
 *.sw?
 node_modules/
-. e n v 
- 
+
 # Deployment build and generated content
 dist
+build_serve
 scripts
 scratch
 teacher_tools
+stats.html
+*.tsbuildinfo
+
+# Generated reports and temporary logs
+build_log.txt
+build_output.txt
+knip-results*.txt
+lint-output*.txt
+lint_output*.txt
+lint-results.txt
+lint_report.json
+lint_results.json
+test-output.txt
+test_output.txt
+test_final.txt
+test_full.txt
+current_words.json
 
 # Private premium content
 premium/

@@ -1,6 +1,12 @@
 import fs from 'fs';
+import path from 'path';
 
-const content = fs.readFileSync('./src/data/tools.tsx', 'utf-8');
+const toolsDataDir = './src/data/tools';
+const content = fs
+  .readdirSync(toolsDataDir)
+  .filter((file) => file.endsWith('.tsx'))
+  .map((file) => fs.readFileSync(path.join(toolsDataDir, file), 'utf-8'))
+  .join('\n');
 let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://beta.classrex.com/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
 
 // Match tool objects to extract id, section, and check for hidden status

@@ -1,7 +1,7 @@
 {
   "name": "teacher-tools",
   "private": true,
-  "version": "1038",
+  "version": "1039",
   "type": "module",
   "homepage": "https://beta.classrex.com",
   "scripts": {
@@ -12,6 +12,9 @@
     "deploy:ftp": "node deploy-ftp.js",
     "prebuild": "node gen_sitemap.js",
     "build": "npm run type-check && vite build",
+    "check": "node tooling/check.cjs",
+    "i18n": "node tooling/i18n.cjs",
+    "tools:list": "node tooling/inspect.cjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",

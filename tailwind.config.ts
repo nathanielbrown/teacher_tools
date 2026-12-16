@@ -13,6 +13,7 @@ export default {
         background: 'var(--color-background)',
         text: 'var(--color-text)',
         surface: 'var(--color-surface)',
+        'surface-muted': 'var(--color-neutral-100)',
         border: 'var(--color-border)',
         
         success: 'var(--color-success-text)',

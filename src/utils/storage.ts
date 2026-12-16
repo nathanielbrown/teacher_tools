@@ -1,58 +1,69 @@
-class StorageWrapper {
-  private memoryStore = new Map<string, string>();
+import { STORAGE_KEYS } from '@data/storageKeys';
 
-  hasGDPRConsent(): boolean {
+const GDPR_KEY = STORAGE_KEYS.GDPR_CONSENT;
+
+/**
+ * GDPR-aware storage wrapper backed by localStorage when consented, or an in-memory Map otherwise.
+ */
+const createStorage = () => {
+  const memoryStore = new Map<string, string>();
+
+  const hasGDPRConsent = (): boolean => {
     try {
-      return window.localStorage.getItem('gdprConsent') === 'true';
+      return window.localStorage.getItem(GDPR_KEY) === 'true';
     } catch {
       return false;
     }
-  }
+  };
 
-  setGDPRConsent(consent: boolean) {
+  const clear = (): void => {
+    if (hasGDPRConsent()) {
+      try {
+        const consent = window.localStorage.getItem(GDPR_KEY);
+        window.localStorage.clear();
+        if (consent) window.localStorage.setItem(GDPR_KEY, consent);
+      } catch (e) {
+        console.error('Failed to clear localStorage:', e);
+      }
+    } else {
+      memoryStore.clear();
+    }
+  };
+
+  const setGDPRConsent = (consent: boolean): void => {
     if (consent) {
       try {
-        window.localStorage.setItem('gdprConsent', 'true');
-        // Migrate memory store to local storage
-        this.memoryStore.forEach((value, key) => {
+        window.localStorage.setItem(GDPR_KEY, 'true');
+        memoryStore.forEach((value, key) => {
           window.localStorage.setItem(key, value);
         });
-        this.memoryStore.clear();
+        memoryStore.clear();
       } catch (e) {
         console.error('Failed to set GDPR consent:', e);
       }
     } else {
       try {
-        window.localStorage.removeItem('gdprConsent');
-        this.clear(); // This will clear memory store since hasGDPRConsent is now false
+        window.localStorage.removeItem(GDPR_KEY);
+        clear();
       } catch (e) {
         console.error('Failed to remove GDPR consent:', e);
       }
     }
-  }
+  };
 
-  getItem(key: string): string | null {
-    if (key === 'gdprConsent') {
+  const getItem = (key: string): string | null => {
+    if (key === GDPR_KEY || hasGDPRConsent()) {
       try {
         return window.localStorage.getItem(key);
       } catch {
         return null;
       }
     }
+    return memoryStore.get(key) || null;
+  };
 
-    if (this.hasGDPRConsent()) {
-      try {
-        return window.localStorage.getItem(key);
-      } catch {
-        return null;
-      }
-    }
-
-    return this.memoryStore.get(key) || null;
-  }
-
-  setItem(key: string, value: string): void {
-    if (key === 'gdprConsent') {
+  const setItem = (key: string, value: string): void => {
+    if (key === GDPR_KEY || hasGDPRConsent()) {
       try {
         window.localStorage.setItem(key, value);
       } catch (e) {
@@ -60,65 +71,51 @@ class StorageWrapper {
       }
       return;
     }
+    memoryStore.set(key, value);
+  };
 
-    if (this.hasGDPRConsent()) {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch (e) {
-        console.error('Failed to save to localStorage:', e);
-      }
-    } else {
-      this.memoryStore.set(key, value);
-    }
-  }
-
-  removeItem(key: string): void {
-    if (this.hasGDPRConsent()) {
+  const removeItem = (key: string): void => {
+    if (hasGDPRConsent()) {
       try {
         window.localStorage.removeItem(key);
       } catch (e) {
         console.error('Failed to remove from localStorage:', e);
       }
     } else {
-      this.memoryStore.delete(key);
+      memoryStore.delete(key);
     }
-  }
+  };
 
-  clear(): void {
-    if (this.hasGDPRConsent()) {
-      try {
-        const consent = window.localStorage.getItem('gdprConsent');
-        window.localStorage.clear();
-        if (consent) window.localStorage.setItem('gdprConsent', consent);
-      } catch (e) {
-        console.error('Failed to clear localStorage:', e);
-      }
-    } else {
-      this.memoryStore.clear();
-    }
-  }
-
-  get length(): number {
-    if (this.hasGDPRConsent()) {
-      try {
-        return window.localStorage.length;
-      } catch {
-        return 0;
-      }
-    }
-    return this.memoryStore.size;
-  }
-
-  key(index: number): string | null {
-    if (this.hasGDPRConsent()) {
+  const key = (index: number): string | null => {
+    if (hasGDPRConsent()) {
       try {
         return window.localStorage.key(index);
       } catch {
         return null;
       }
     }
-    return Array.from(this.memoryStore.keys())[index] || null;
-  }
-}
+    return Array.from(memoryStore.keys())[index] || null;
+  };
 
-export const storage = new StorageWrapper();
+  return {
+    hasGDPRConsent,
+    setGDPRConsent,
+    getItem,
+    setItem,
+    removeItem,
+    clear,
+    key,
+    get length(): number {
+      if (hasGDPRConsent()) {
+        try {
+          return window.localStorage.length;
+        } catch {
+          return 0;
+        }
+      }
+      return memoryStore.size;
+    },
+  };
+};
+
+export const storage = createStorage();

@@ -14,9 +14,19 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "types": ["node", "vitest/globals"],
+    "paths": {
+      "@shared": ["./src/components/shared/index.ts"],
+      "@shared/*": ["./src/components/shared/*"],
+      "@hooks": ["./src/hooks/index.ts"],
+      "@hooks/*": ["./src/hooks/*"],
+      "@utils": ["./src/utils/index.ts"],
+      "@utils/*": ["./src/utils/*"],
+      "@contexts/*": ["./src/contexts/*"],
+      "@data/*": ["./src/data/*"]
+    },
 
     /* Linting */
-    "strict": false,
+    "strict": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,

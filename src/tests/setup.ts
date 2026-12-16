@@ -51,7 +51,7 @@ global.cancelAnimationFrame = window.cancelAnimationFrame = vi.fn().mockImplemen
   close() { return Promise.resolve(); }
   get currentTime() { return 0; }
 };
-global.webkitAudioContext = global.AudioContext;
+(global as unknown as Record<string, unknown>).webkitAudioContext = (global as unknown as Record<string, unknown>).AudioContext;
 
 // Mock canvas getContext
 HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue({

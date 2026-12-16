@@ -9,15 +9,29 @@ const srcDir = path.join(__dirname, 'src');
  * These keys are used by concatenating strings or using template literals.
  */
 const dynamicPatterns = [
-  /^tool\.[a-z0-9]+\.name$/,             // `tool.${id}.name`
-  /^dashboard\.subsection\.[a-z]+$/,     // `dashboard.subsection.${name...}`
-  /^dashboard\.section\.[a-z]+\.title$/, // `dashboard.section.${activeTab...}.title`
-  /^clock\.number\.\d+$/,                // `clock.number.${m}` or `clock.number.${remaining}`
-  /^clock\.words\..+$/,                  // `clock.words.oclock`, `clock.words.past.singular` etc
-  /^eventcalendar\.topic\..+$/,          // Dynamic calendar topics
-  /^settings\.language\.[a-z]{2}$/,       // `settings.language.${id}`
-  /^colourHunt\.color\.[a-z]+$/,         // `colourHunt.color.${targetColor.name.toLowerCase()}`
-  /^guessingGame\.topic\.[a-z]+$/        // `guessingGame.topic.${topic.id}`
+  /^tool\.[a-z0-9]+\.(name|info|description)$/,
+  /^dashboard\.subsection\.[a-z]+$/,
+  /^dashboard\.section\.[a-z]+\.title$/,
+  /^clock\.number\.\d+$/,
+  /^clock\.words\..+$/,
+  /^eventcalendar\.topic\..+$/,
+  /^settings\.language\.[a-z]{2}$/,
+  /^colourHunt\.color\.[a-z]+$/,
+  /^guessingGame\.(topic|item)\..+$/,
+  /^behaviourdiamond\.level\..+$/,
+  /^config\.audio\..+$/,
+  /^countdown\.(visual_mode|sound)\..+$/,
+  /^metronome\.sound\..+$/,
+  /^stopwatch\.sound\..+$/,
+  /^higherorlower\.settings\.range\..+$/,
+  /^imagereveal\.effect\..+$/,
+  /^groupname\.(adj|noun)\..+$/,
+  /^simonsays\.command\..+$/,
+  /^soundlevel\.status\..+$/,
+  /^storystarters\.prompt\..+$/,
+  /^wordbuilder\.group\..+$/,
+  /^wyr\.level\..+$/,
+  /^[a-z0-9]+\.help\.step\d+$/i,
 ];
 
 function isDynamic(key) {

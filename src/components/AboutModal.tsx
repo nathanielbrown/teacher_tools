@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { X, ShieldCheck, Zap, Heart } from 'lucide-react';
 import logo from '../assets/ClassRex_logo.png';
 import { FormattedMessage } from 'react-intl';
 
-export const AboutModal = ({ onClose }) => {
-  const [installPrompt, setInstallPrompt] = useState<any>(() => (window as any).deferredPrompt);
+interface AboutModalProps {
+  onClose: () => void;
+}
+
+export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(
+    () => window.deferredPrompt ?? null
+  );
   const [isStandalone, setIsStandalone] = useState<boolean>(false);
 
   useEffect(() => {
     // Check if running as standalone app
     const checkStandalone = () => {
-      const standalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
       setIsStandalone(!!standalone);
     };
     checkStandalone();
 
     // Listen for custom installation events
-    const handleInstallable = (e: any) => {
-      setInstallPrompt(e.detail || (window as any).deferredPrompt);
+    const handleInstallable = (e: Event) => {
+      const customEvent = e as CustomEvent<BeforeInstallPromptEvent>;
+      setInstallPrompt(customEvent.detail || window.deferredPrompt || null);
     };
 
     const handleInstalled = () => {
@@ -45,7 +51,7 @@ export const AboutModal = ({ onClose }) => {
     
     if (outcome === 'accepted') {
       setIsStandalone(true);
-      (window as any).deferredPrompt = null;
+      window.deferredPrompt = null;
       setInstallPrompt(null);
     }
   };
@@ -101,13 +107,13 @@ export const AboutModal = ({ onClose }) => {
       onClick={onClose}
     >
       <div 
-        className="bg-white border-4 border-white rounded-[3rem] w-full h-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-300 p-6 sm:p-12"
+        className="bg-surface border-4 border-white rounded-[3rem] w-full h-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in duration-300 p-6 sm:p-12"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-6 border-b border-slate-100 bg-transparent">
+        <div className="flex items-center justify-between pb-6 border-b border-border bg-transparent">
           <div className="flex items-center gap-4">
             <img src={logo} alt="ClassRex" width={48} height={48} className="h-12 w-auto object-contain" />
-            <h2 className="text-3xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-3xl font-black text-text tracking-tight">
               <FormattedMessage id="about.title" defaultMessage="About ClassRex" />
             </h2>
           </div>
@@ -120,7 +126,7 @@ export const AboutModal = ({ onClose }) => {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-8 space-y-8 custom-scrollbar text-slate-600 bg-transparent">
+        <div className="flex-1 overflow-y-auto py-8 space-y-8 custom-scrollbar text-text/80 bg-transparent">
           {/* PWA Installation Section */}
           {isStandalone ? (
             <div className="p-5 rounded-[2rem] bg-emerald-50/50 border border-emerald-100/50 flex items-center justify-between gap-4 max-w-3xl">
@@ -142,7 +148,7 @@ export const AboutModal = ({ onClose }) => {
                 <div className="font-black text-indigo-700 text-xs uppercase tracking-wider flex items-center gap-1.5">
                   <span>📱</span> <FormattedMessage id="pwa.install.title" defaultMessage="Install ClassRex App" />
                 </div>
-                <p className="font-medium text-sm text-slate-700 leading-snug">
+                <p className="font-medium text-sm text-text leading-snug">
                   <FormattedMessage id="pwa.install.tagline" defaultMessage="Run 100% locally and offline in your classroom!" />
                 </p>
                 <p className="font-medium text-xs text-slate-500 max-w-xl leading-relaxed">
@@ -166,7 +172,7 @@ export const AboutModal = ({ onClose }) => {
             </div>
           )}
           <section className="space-y-3">
-            <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <h3 className="text-xl font-black text-text flex items-center gap-2">
               <span>🛡️</span>
               <FormattedMessage id="about.privacy.title" defaultMessage="100% Privacy by Design" />
             </h3>
@@ -174,7 +180,7 @@ export const AboutModal = ({ onClose }) => {
               <FormattedMessage 
                 id="about.privacy.desc" 
                 defaultMessage="ClassRex is built with a 'Privacy First' philosophy. Unlike many modern web apps, we don't use cookies, trackers, or cloud databases. Everything you create—from student lists to customized tools—stays exclusively on your device's <b>Local Storage</b>."
-                values={{ b: (chunks: React.ReactNode) => <b className="text-slate-800 font-bold">{chunks}</b> }}
+                values={{ b: (chunks: React.ReactNode) => <b className="text-text font-bold">{chunks}</b> }}
               />
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 max-w-3xl">
@@ -182,7 +188,7 @@ export const AboutModal = ({ onClose }) => {
                 <div className="font-black text-green-700 text-xs mb-1 uppercase tracking-wider">
                   <FormattedMessage id="about.privacy.storage" defaultMessage="Storage" />
                 </div>
-                <div className="font-bold text-slate-700 text-base">
+                <div className="font-bold text-text text-base">
                   <FormattedMessage id="about.privacy.storage.value" defaultMessage="100% Local" />
                 </div>
               </div>
@@ -190,7 +196,7 @@ export const AboutModal = ({ onClose }) => {
                 <div className="font-black text-blue-700 text-xs mb-1 uppercase tracking-wider">
                   <FormattedMessage id="about.privacy.cookies" defaultMessage="Cookies" />
                 </div>
-                <div className="font-bold text-slate-700 text-base">
+                <div className="font-bold text-text text-base">
                   <FormattedMessage id="about.privacy.cookies.value" defaultMessage="None Used" />
                 </div>
               </div>
@@ -198,7 +204,7 @@ export const AboutModal = ({ onClose }) => {
                 <div className="font-black text-purple-700 text-xs mb-1 uppercase tracking-wider">
                   <FormattedMessage id="about.privacy.cloud" defaultMessage="Cloud" />
                 </div>
-                <div className="font-bold text-slate-700 text-base">
+                <div className="font-bold text-text text-base">
                   <FormattedMessage id="about.privacy.cloud.value" defaultMessage="No Access" />
                 </div>
               </div>
@@ -206,20 +212,20 @@ export const AboutModal = ({ onClose }) => {
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <h3 className="text-xl font-black text-text flex items-center gap-2">
               <span>⚡</span>
               <FormattedMessage id="about.speed.title" defaultMessage="Fast, Reliable & Offline" />
             </h3>
             <p className="font-medium text-base leading-relaxed text-slate-500 max-w-3xl">
               <FormattedMessage id="about.speed.desc" defaultMessage="Because no data is sent to a server, ClassRex is lightning fast. It works 100% offline once loaded, ensuring your classroom flow is never interrupted by poor connectivity." />
             </p>
-            <p className="font-medium text-sm leading-relaxed italic text-slate-600 bg-slate-50/50 p-4 rounded-3xl border border-slate-100/50 max-w-3xl">
+            <p className="font-medium text-sm leading-relaxed italic text-text/80 bg-slate-50/50 p-4 rounded-3xl border border-slate-100/50 max-w-3xl">
               <FormattedMessage id="about.speed.dino" defaultMessage="ClassRex is an homage to the resilience of the Chrome Dino—providing a reliable experience even when there is no internet access. Just like the Dino keeps going, so does your classroom!" />
             </p>
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <h3 className="text-xl font-black text-text flex items-center gap-2">
               <span>❤️</span>
               <FormattedMessage id="about.teachers.title" defaultMessage="Built for Teachers" />
             </h3>
@@ -245,7 +251,7 @@ export const AboutModal = ({ onClose }) => {
             </a>
           </section>
 
-          <div className="pt-6 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-400 bg-transparent">
+          <div className="pt-6 border-t border-border flex items-center justify-between text-xs font-bold text-slate-400 bg-transparent">
             <div className="flex items-center gap-4">
               <span><FormattedMessage id="about.footer.version" defaultMessage="Version" /> {import.meta.env.PACKAGE_VERSION || '1.0.0'}</span>
               <a href="/privacy" className="hover:text-slate-600 transition-colors underline">

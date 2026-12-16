@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSettings } from '../contexts/SettingsContext';
+import { useSettings } from '@contexts/SettingsContext';
+import { PLAYFUL_PALETTE } from '@data/palettes';
 
 const Cloud = ({ delay = 0, duration = 40, top = '20%' }) => (
   <motion.div
@@ -35,7 +36,7 @@ const PaintFilter = () => (
   </svg>
 );
 
-const PaintBlob = ({ x, y, color }) => (
+const PaintBlob = ({ x, y, color }: { x: number; y: number; color: string }) => (
   <motion.div
     initial={{ scale: 0.5, opacity: 0 }}
     animate={{ scale: 1, opacity: 0.15 }}
@@ -56,8 +57,8 @@ const PaintBlob = ({ x, y, color }) => (
   />
 );
 
-const BrushStroke = ({ color, duration = 8000 }) => {
-  const [blobs, setBlobs] = React.useState<any[]>([]);
+const BrushStroke = ({ color, duration = 8000 }: { color: string; duration?: number }) => {
+  const [blobs, setBlobs] = React.useState<Array<{ id: number; x: number; y: number }>>([]);
   const [startPos] = React.useState(() => {
     const side = Math.floor(Math.random() * 4);
     const pos = Math.random() * 100;
@@ -107,12 +108,12 @@ const BrushStroke = ({ color, duration = 8000 }) => {
   );
 };
 
-const COLORS = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#a55ee1', '#ff6b81', '#7bed9f', '#70a1ff'];
+const COLORS = PLAYFUL_PALETTE;
 
 export const ThemeBackground: React.FC = () => {
   const { settings } = useSettings();
   const { theme } = settings;
-  const [strokes, setStrokes] = React.useState<any[]>([]);
+  const [strokes, setStrokes] = React.useState<Array<{ id: number; color: string }>>([]);
 
   React.useEffect(() => {
     if (theme !== 'early-years') return;
@@ -157,7 +158,7 @@ export const ThemeBackground: React.FC = () => {
           transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
           className="w-full h-full bg-amber-200 rounded-full blur-[40px]"
         />
-        <div className="absolute inset-4 bg-amber-300 rounded-full shadow-[0_0_50px_rgba(251,191,36,0.5)]" />
+        <div className="absolute inset-4 bg-amber-300 rounded-full" />
       </div>
 
       {/* Clouds */}

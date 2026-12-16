@@ -1,16 +1,22 @@
-# React + Vite
+# ClassRex (`teacher_tools`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interactive, privacy-first classroom tools and games for teachers and students. Built with React 19, TypeScript (`strict: true`), Vite, Tailwind CSS, Framer Motion, and `react-intl`. All data stays locally in the browser with GDPR-aware storage.
 
-Currently, two official plugins are available:
+## Quick Start
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `npm run dev` — Start Vite dev server
+- `npm run check` — Run `type-check`, `lint`, and `vitest` in one command
+- `npm run build` — Regenerate sitemap, type-check, and create production PWA build (`ANALYZE=true npm run build` for bundle stats)
+- `npm run test` — Run Vitest suite
+- `npm run lint` — Run ESLint (enforces strict typing, functional code, and GDPR storage rules)
+- `npm run i18n -- <cmd>` — Inspect/edit translation keys across `src/i18n/*.json`
+- `npm run tools:list -- [filter]` — Print a compact inventory of all registered tools, files, features, and storage keys
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+See [AGENTS.md](./AGENTS.md) for the full task lookup table, path aliases (`@shared`, `@hooks`, `@utils`, `@contexts/*`, `@data/*`), architecture map, and contribution conventions.

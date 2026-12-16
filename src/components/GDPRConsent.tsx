@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { storage } from '../utils/storage';
+import { storage } from '@utils';
 import { ShieldCheck, X } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
 
@@ -29,7 +29,7 @@ export const GDPRConsent: React.FC = () => {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 p-4 z-50 animate-in slide-in-from-bottom duration-500 font-['Outfit']">
-      <div className="max-w-4xl mx-auto bg-slate-900 text-white rounded-2xl shadow-2xl p-5 md:p-6 flex flex-col md:flex-row items-center gap-6 border-4 border-slate-800">
+      <div className="max-w-4xl mx-auto bg-slate-900 text-white rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-center gap-6 border-4 border-slate-800">
         <div className="flex-1 flex gap-4 items-start md:items-center">
           <div className="bg-blue-500/20 p-3 rounded-xl hidden sm:block">
             <ShieldCheck className="text-blue-400 w-8 h-8" />
@@ -53,7 +53,7 @@ export const GDPRConsent: React.FC = () => {
           </button>
           <button 
             onClick={handleAccept}
-            className="flex-1 md:flex-none px-6 py-3 rounded-xl font-bold text-sm bg-blue-500 hover:bg-blue-600 text-white transition-colors shadow-lg shadow-blue-500/25"
+            className="flex-1 md:flex-none px-6 py-3 rounded-xl font-bold text-sm bg-blue-500 hover:bg-blue-600 text-white transition-colors"
           >
             <FormattedMessage id="gdpr.accept" defaultMessage="Accept Storage" />
           </button>

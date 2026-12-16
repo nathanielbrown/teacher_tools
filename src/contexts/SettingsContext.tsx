@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, Dispatch, SetStateAction } from 'react';
-import { storage } from '../utils/storage';
+import { storage } from '@utils';
+import { STORAGE_KEYS } from '@data/storageKeys';
 
 const demoStudents = Array.from({ length: 28 }, (_, i) => `Student ${i + 1}`);
 
@@ -49,27 +50,33 @@ export const useSettings = () => {
 
 export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<Settings>(() => {
-    const savedSettings = storage.getItem('teacherToolsSettings');
+    const savedSettings = storage.getItem(STORAGE_KEYS.SETTINGS);
     if (savedSettings) {
-      const parsed = JSON.parse(savedSettings);
-      // Migrate old soundsEnabled to soundTheme
-      if (parsed.soundsEnabled !== undefined && parsed.soundTheme === undefined) {
-        parsed.soundTheme = parsed.soundsEnabled ? 'classic' : 'none';
-        delete parsed.soundsEnabled;
+      try {
+        const parsed = JSON.parse(savedSettings);
+        if (parsed && typeof parsed === 'object') {
+          // Migrate old soundsEnabled to soundTheme
+          if (parsed.soundsEnabled !== undefined && parsed.soundTheme === undefined) {
+            parsed.soundTheme = parsed.soundsEnabled ? 'classic' : 'none';
+            delete parsed.soundsEnabled;
+          }
+
+          // Ensure there's always at least one class
+          if (!Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+            parsed.classes = [{ id: 'class-demo', name: 'Demo', students: demoStudents }];
+          }
+
+          return { ...defaultSettings, ...parsed };
+        }
+      } catch (err) {
+        console.error('Failed to parse saved settings, falling back to defaults:', err);
       }
-      
-      // Ensure there's always at least one class
-      if (!parsed.classes || parsed.classes.length === 0) {
-        parsed.classes = [{ id: 'class-demo', name: 'Demo', students: demoStudents }];
-      }
-      
-      return { ...defaultSettings, ...parsed };
     }
     return defaultSettings;
   });
 
   useEffect(() => {
-    storage.setItem('teacherToolsSettings', JSON.stringify(settings));
+    storage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     document.documentElement.setAttribute('data-theme', settings.theme);
   }, [settings]);
 

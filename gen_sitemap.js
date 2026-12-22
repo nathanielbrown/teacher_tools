@@ -35,6 +35,7 @@ xml += `  <url>\n    <loc>https://beta.classrex.com/ClassroomGames</loc>\n    <c
 xml += `  <url>\n    <loc>https://beta.classrex.com/config</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
 xml += `  <url>\n    <loc>https://beta.classrex.com/config/classes</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
 xml += `  <url>\n    <loc>https://beta.classrex.com/config/wordmanager</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+xml += `  <url>\n    <loc>https://beta.classrex.com/config/stats</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
 
 xml += `</urlset>`;
 fs.writeFileSync('./public/sitemap.xml', xml);

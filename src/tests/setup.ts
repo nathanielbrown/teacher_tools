@@ -31,6 +31,7 @@ global.cancelAnimationFrame = window.cancelAnimationFrame = vi.fn().mockImplemen
       frequency: { 
         value: 440, 
         setValueAtTime: vi.fn(), 
+        linearRampToValueAtTime: vi.fn(),
         exponentialRampToValueAtTime: vi.fn() 
       }
     }; 

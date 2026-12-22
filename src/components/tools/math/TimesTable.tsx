@@ -192,7 +192,7 @@ export const TimesTable = () => {
   };
 
   return (
-    <ToolPanel className="flex-col gap-4 lg:gap-6 p-4 lg:p-10" baseWidth={1200} baseHeight={900}>
+    <ToolPanel className="p-4 lg:p-10" baseWidth={1200} baseHeight={900}>
       <div className="w-full flex flex-col lg:flex-row gap-8 items-stretch justify-center">
         {/* Left Column: Question Area */}
         <div className="flex-1 bg-surface rounded-[2.5rem] lg:rounded-[3rem] border-4 border-border flex flex-col items-center justify-center p-6 lg:p-12 relative overflow-hidden">

@@ -1,311 +1,519 @@
-import React, { useRef } from 'react';
-import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { Trash2, Clock, CalendarRange } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { HISTORICAL_EMOJIS, MONTH_NAMES, TimelineEvent } from './types';
-import { validateBulkEvents } from './dateUtils';
+import { ModalDialog } from '@shared';
+import {
+  EVENT_COLORS,
+  HISTORICAL_EMOJIS,
+  MONTH_NAMES,
+  TimelineEvent,
+  TimelineEventColor,
+} from './types';
+import { getEventSortValue } from './dateUtils';
 
 export interface EventFormModalProps {
   isOpen: boolean;
-  editingEventId: string | null;
-  formDateType: TimelineEvent['dateType'];
-  formYear: number;
-  formMonth: number;
-  formDay: number;
-  formTime: string;
-  formIncludeTime: boolean;
-  formText: string;
-  formEmoji: string;
-  bulkText: string;
-  onDateTypeChange: (value: TimelineEvent['dateType']) => void;
-  onYearChange: (value: number) => void;
-  onMonthChange: (value: number) => void;
-  onDayChange: (value: number) => void;
-  onTimeChange: (value: string) => void;
-  onIncludeTimeChange: (value: boolean) => void;
-  onTextChange: (value: string) => void;
-  onEmojiChange: (value: string) => void;
-  onBulkTextChange: (value: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
+  initialEvent: TimelineEvent | null;
+  onSave: (eventData: Omit<TimelineEvent, 'id'>, existingId?: string) => void;
+  onDelete: (id: string) => void;
   onClose: () => void;
   onPlayTick: () => void;
 }
 
 /**
- * Dialog supporting both single-event creation/editing and bulk CSV-style event import.
+ * Child-friendly modal for adding or editing a single timeline event with optional time,
+ * date range, color category, and emoji.
  */
 export const EventFormModal: React.FC<EventFormModalProps> = ({
   isOpen,
-  editingEventId,
-  formDateType,
-  formYear,
-  formMonth,
-  formDay,
-  formTime,
-  formIncludeTime,
-  formText,
-  formEmoji,
-  bulkText,
-  onDateTypeChange,
-  onYearChange,
-  onMonthChange,
-  onDayChange,
-  onTimeChange,
-  onIncludeTimeChange,
-  onTextChange,
-  onEmojiChange,
-  onBulkTextChange,
-  onSubmit,
+  initialEvent,
+  onSave,
+  onDelete,
   onClose,
   onPlayTick,
 }) => {
   const intl = useIntl();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const bulkValidation = !editingEventId ? validateBulkEvents(bulkText) : null;
+  const [yearAbs, setYearAbs] = useState<string>('2026');
+  const [isBCE, setIsBCE] = useState<boolean>(false);
+  const [month, setMonth] = useState<number>(0);
+  const [day, setDay] = useState<number>(0);
+  const [includeTime, setIncludeTime] = useState<boolean>(false);
+  const [time, setTime] = useState<string>('12:00');
 
-  const handlePaletteEmojiClick = (em: string) => {
-    onPlayTick();
-    if (editingEventId) {
-      onEmojiChange(em);
-      return;
+  const [hasRange, setHasRange] = useState<boolean>(false);
+  const [endYearAbs, setEndYearAbs] = useState<string>('2026');
+  const [endIsBCE, setEndIsBCE] = useState<boolean>(false);
+  const [endMonth, setEndMonth] = useState<number>(0);
+  const [endDay, setEndDay] = useState<number>(0);
+
+  const [text, setText] = useState<string>('');
+  const [emoji, setEmoji] = useState<string>('🌍');
+  const [color, setColor] = useState<TimelineEventColor>('indigo');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialEvent) {
+      setYearAbs(String(Math.abs(initialEvent.year)));
+      setIsBCE(initialEvent.year < 0);
+      setMonth(initialEvent.month ?? 0);
+      setDay(initialEvent.day ?? 0);
+      setIncludeTime(initialEvent.dateType === 'datetime');
+      setTime(initialEvent.time ?? '12:00');
+
+      const hasEnd = initialEvent.endYear !== undefined;
+      setHasRange(hasEnd);
+      setEndYearAbs(String(Math.abs(initialEvent.endYear ?? initialEvent.year)));
+      setEndIsBCE((initialEvent.endYear ?? initialEvent.year) < 0);
+      setEndMonth(initialEvent.endMonth ?? 0);
+      setEndDay(initialEvent.endDay ?? 0);
+
+      setText(initialEvent.text);
+      setEmoji(initialEvent.emoji || 'ℹ️');
+      setColor(initialEvent.color ?? 'indigo');
+    } else {
+      const currentYear = new Date().getFullYear();
+      setYearAbs(String(currentYear));
+      setIsBCE(false);
+      setMonth(0);
+      setDay(0);
+      setIncludeTime(false);
+      setTime('12:00');
+
+      setHasRange(false);
+      setEndYearAbs(String(currentYear));
+      setEndIsBCE(false);
+      setEndMonth(0);
+      setEndDay(0);
+
+      setText('');
+      setEmoji('🌍');
+      setColor('indigo');
     }
+  }, [isOpen, initialEvent]);
 
-    const textarea = textareaRef.current;
-    if (!textarea) return;
+  const parsedStartYear = Number(yearAbs);
+  const signedStartYear = Number.isFinite(parsedStartYear)
+    ? isBCE
+      ? -Math.abs(Math.round(parsedStartYear))
+      : Math.abs(Math.round(parsedStartYear))
+    : NaN;
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const val = textarea.value;
-    const newVal = val.substring(0, start) + em + val.substring(end);
-    onBulkTextChange(newVal);
+  const parsedEndYear = Number(endYearAbs);
+  const signedEndYear = Number.isFinite(parsedEndYear)
+    ? endIsBCE
+      ? -Math.abs(Math.round(parsedEndYear))
+      : Math.abs(Math.round(parsedEndYear))
+    : NaN;
 
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + em.length, start + em.length);
-    }, 0);
+  const isStartValid = yearAbs.trim() !== '' && !Number.isNaN(signedStartYear);
+  const isEndValid = !hasRange || (endYearAbs.trim() !== '' && !Number.isNaN(signedEndYear));
+
+  const isRangeOrderValid = (() => {
+    if (!hasRange || !isStartValid || !isEndValid) return true;
+    const startSort = getEventSortValue({
+      dateType: includeTime ? 'datetime' : day > 0 ? 'date' : month > 0 ? 'month' : 'year',
+      year: signedStartYear,
+      month: month > 0 ? month : undefined,
+      day: day > 0 ? day : undefined,
+      time: includeTime ? time : undefined,
+      text: '',
+      emoji: 'ℹ️',
+    });
+    const endSort = getEventSortValue({
+      dateType: endDay > 0 ? 'date' : endMonth > 0 ? 'month' : 'year',
+      year: signedEndYear,
+      month: endMonth > 0 ? endMonth : undefined,
+      day: endDay > 0 ? endDay : undefined,
+      text: '',
+      emoji: 'ℹ️',
+    });
+    return endSort >= startSort;
+  })();
+
+  const canSave = Boolean(text.trim()) && isStartValid && isEndValid && isRangeOrderValid;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSave) return;
+
+    let resolvedDateType: TimelineEvent['dateType'] = 'year';
+    if (includeTime) resolvedDateType = 'datetime';
+    else if (day > 0) resolvedDateType = 'date';
+    else if (month > 0) resolvedDateType = 'month';
+
+    const resolvedMonth =
+      resolvedDateType === 'datetime' || resolvedDateType === 'date'
+        ? month || 1
+        : resolvedDateType === 'month'
+          ? month
+          : undefined;
+    const resolvedDay =
+      resolvedDateType === 'datetime' || resolvedDateType === 'date' ? day || 1 : undefined;
+
+    const eventData: Omit<TimelineEvent, 'id'> = {
+      dateType: resolvedDateType,
+      year: signedStartYear,
+      month: resolvedMonth,
+      day: resolvedDay,
+      time: resolvedDateType === 'datetime' ? time : undefined,
+      endYear: hasRange ? signedEndYear : undefined,
+      endMonth: hasRange && (endMonth > 0 || endDay > 0) ? endMonth || 1 : undefined,
+      endDay: hasRange && endDay > 0 ? endDay : undefined,
+      text: text.trim(),
+      emoji: emoji.trim() || 'ℹ️',
+      color,
+    };
+
+    onPlayTick();
+    onSave(eventData, initialEvent?.id);
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-background w-full max-w-lg rounded-[2.5rem] border-4 border-white flex flex-col overflow-hidden max-h-[90vh]"
-          >
-            <div className="px-6 py-4 bg-surface flex justify-between items-center border-b-4 border-border">
-              <h3 className="text-base font-black uppercase tracking-widest text-text">
-                {editingEventId ? (
-                  <FormattedMessage id="timeline.edit_event" defaultMessage="Edit Event" />
-                ) : (
-                  <FormattedMessage id="timeline.add_events" defaultMessage="Add Events" />
-                )}
-              </h3>
-              <button
-                onClick={onClose}
-                className="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-xl transition-colors"
-                aria-label="Close"
-              >
-                <X size={16} strokeWidth={3} />
-              </button>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-lg"
+      title={
+        initialEvent ? (
+          <FormattedMessage id="timeline.edit_event" defaultMessage="Edit Event" />
+        ) : (
+          <FormattedMessage id="timeline.add_event" defaultMessage="Add Event" />
+        )
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 text-left text-xs text-text">
+        {/* Start Date Row */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div className="sm:col-span-4 space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest text-text/60">
+                <FormattedMessage id="timeline.form.year" defaultMessage="Year" />{' '}
+                <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={yearAbs}
+                onChange={(e) => setYearAbs(e.target.value)}
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-3 py-2 font-bold text-text focus:border-primary focus:outline-none"
+                required
+              />
             </div>
 
-            <form
-              onSubmit={onSubmit}
-              className="p-6 overflow-y-auto space-y-4 text-left text-xs text-text font-bold no-scrollbar"
-            >
-              {editingEventId ? (
-                <>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Year <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        value={formYear}
-                        onChange={(e) => onYearChange(Number(e.target.value))}
-                        className="w-full bg-surface border-2 border-border rounded-xl px-3 py-2 focus:border-indigo-400 focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Month
-                      </label>
-                      <select
-                        value={formMonth}
-                        onChange={(e) => {
-                          onMonthChange(Number(e.target.value));
-                          if (formDateType === 'year') onDateTypeChange('month');
-                        }}
-                        className="w-full bg-surface border-2 border-border rounded-xl px-2 py-2 focus:border-indigo-400 focus:outline-none text-[11px]"
-                      >
-                        <option value="">--</option>
-                        {MONTH_NAMES.map((name, i) => (
-                          <option key={i + 1} value={i + 1}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Day
-                      </label>
-                      <select
-                        value={formDay}
-                        onChange={(e) => {
-                          onDayChange(Number(e.target.value));
-                          if (formDateType === 'year' || formDateType === 'month') {
-                            onDateTypeChange('date');
-                          }
-                        }}
-                        className="w-full bg-surface border-2 border-border rounded-xl px-2 py-2 focus:border-indigo-400 focus:outline-none text-[11px]"
-                      >
-                        <option value="">--</option>
-                        {Array.from({ length: 31 }, (_, i) => (
-                          <option key={i + 1} value={i + 1}>
-                            {i + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={formIncludeTime}
-                        onChange={(e) => onIncludeTimeChange(e.target.checked)}
-                        className="w-4 h-4 rounded border border-slate-300 text-indigo-600 focus:ring-indigo-400 focus:outline-none"
-                      />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                        Include Time
-                      </span>
-                    </label>
-
-                    {formIncludeTime && (
-                      <div className="space-y-1 pl-6">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block font-bold">
-                          Time
-                        </label>
-                        <input
-                          type="time"
-                          value={formTime}
-                          onChange={(e) => onTimeChange(e.target.value)}
-                          className="bg-surface border-2 border-border rounded-xl px-4 py-2 focus:border-indigo-400 focus:outline-none max-w-[150px] font-bold"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      <FormattedMessage id="timeline.description" defaultMessage="Description" />
-                    </label>
-                    <textarea
-                      value={formText}
-                      onChange={(e) => onTextChange(e.target.value)}
-                      placeholder={intl.formatMessage({
-                        id: 'timeline.placeholder_desc',
-                        defaultMessage: 'Explain what happened...',
-                      })}
-                      rows={5}
-                      className="w-full bg-surface border-2 border-border rounded-xl px-4 py-2 focus:border-indigo-400 focus:outline-none resize-none font-bold"
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      Events Data
-                    </label>
-                    <textarea
-                      ref={textareaRef}
-                      value={bulkText}
-                      onChange={(e) => onBulkTextChange(e.target.value)}
-                      placeholder={
-                        '1666,🔥,The Great Fire of London (With Emoji)\n1969,Moon Landing (Without Emoji)'
-                      }
-                      rows={9}
-                      className="w-full bg-surface border-2 border-border rounded-xl px-4 py-3 focus:border-indigo-400 focus:outline-none font-mono text-[11px] leading-relaxed resize-none"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1 pt-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                  {editingEventId ? (
-                    <FormattedMessage id="timeline.select_emoji" defaultMessage="Choose Symbol" />
-                  ) : (
-                    <FormattedMessage
-                      id="timeline.emoji_palette"
-                      defaultMessage="Emoji Palette"
-                    />
-                  )}
-                </label>
-                <div className="grid grid-rows-2 grid-flow-col auto-cols-max gap-1.5 bg-surface p-2 border-2 border-border rounded-xl overflow-x-auto no-scrollbar w-full justify-start items-center">
-                  {HISTORICAL_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => handlePaletteEmojiClick(em)}
-                      className={`w-8 h-8 rounded-lg text-lg flex items-center justify-center border transition-all shrink-0 ${
-                        editingEventId && formEmoji === em
-                          ? 'bg-indigo-50 border-indigo-600 scale-105'
-                          : 'bg-transparent border-transparent hover:border-slate-100 hover:bg-slate-50 active:scale-90'
-                      }`}
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
+            <div className="sm:col-span-3 space-y-1">
+              <span className="text-[10px] font-black uppercase tracking-widest text-text/60 block">
+                <FormattedMessage id="timeline.form.era" defaultMessage="Era" />
+              </span>
+              <div className="grid grid-cols-2 gap-1 bg-surface-muted p-1 rounded-xl border border-border">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPlayTick();
+                    setIsBCE(false);
+                  }}
+                  className={`py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${
+                    !isBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
+                  }`}
+                >
+                  CE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPlayTick();
+                    setIsBCE(true);
+                  }}
+                  className={`py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${
+                    isBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
+                  }`}
+                >
+                  BCE
+                </button>
               </div>
+            </div>
 
-              <div className="pt-2 space-y-3 shrink-0">
-                {!editingEventId && bulkText.trim() && bulkValidation && !bulkValidation.isValid && (
-                  <div className="p-3 bg-rose-50 border border-rose-100 text-rose-600 text-[10px] font-bold rounded-xl leading-normal">
-                    {bulkValidation.error}
-                  </div>
-                )}
+            <div className="sm:col-span-3 space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest text-text/60">
+                <FormattedMessage id="timeline.form.month" defaultMessage="Month" />
+              </label>
+              <select
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-xs"
+              >
+                <option value={0}>--</option>
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={name} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div className="flex gap-3">
+            <div className="sm:col-span-2 space-y-1">
+              <label className="text-[10px] font-black uppercase tracking-widest text-text/60">
+                <FormattedMessage id="timeline.form.day" defaultMessage="Day" />
+              </label>
+              <select
+                value={day}
+                onChange={(e) => setDay(Number(e.target.value))}
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-xs"
+              >
+                <option value={0}>--</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Optional Time & Range toggles */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onPlayTick();
+                setIncludeTime((prev) => !prev);
+              }}
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
+                includeTime
+                  ? 'bg-primary/15 border-primary text-primary'
+                  : 'bg-surface-muted border-border text-text/70 hover:text-text'
+              }`}
+            >
+              <Clock size={13} />
+              <FormattedMessage id="timeline.form.add_time" defaultMessage="Add Time" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onPlayTick();
+                setHasRange((prev) => !prev);
+              }}
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
+                hasRange
+                  ? 'bg-primary/15 border-primary text-primary'
+                  : 'bg-surface-muted border-border text-text/70 hover:text-text'
+              }`}
+            >
+              <CalendarRange size={13} />
+              <FormattedMessage id="timeline.form.date_range" defaultMessage="Date Range" />
+            </button>
+
+            {includeTime && (
+              <input
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="bg-surface-muted border-2 border-border rounded-xl px-3 py-1 font-bold text-text focus:border-primary focus:outline-none"
+              />
+            )}
+          </div>
+
+          {/* Optional End Date Row */}
+          {hasRange && (
+            <div className="p-3 bg-surface-muted rounded-2xl border border-border space-y-2">
+              <span className="text-[10px] font-black uppercase tracking-widest text-text/60 block">
+                <FormattedMessage id="timeline.form.end_date" defaultMessage="End Date" />
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div className="sm:col-span-4 space-y-1">
+                  <input
+                    type="number"
+                    min={0}
+                    value={endYearAbs}
+                    onChange={(e) => setEndYearAbs(e.target.value)}
+                    aria-label="End year"
+                    className="w-full bg-surface border-2 border-border rounded-xl px-3 py-1.5 font-bold text-text focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-3 grid grid-cols-2 gap-1 bg-surface p-1 rounded-xl border border-border">
                   <button
                     type="button"
-                    onClick={onClose}
-                    className="flex-1 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-text/80 transition-colors uppercase tracking-wider font-black"
+                    onClick={() => {
+                      onPlayTick();
+                      setEndIsBCE(false);
+                    }}
+                    className={`py-1 rounded-lg text-[10px] font-black uppercase transition-colors ${
+                      !endIsBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
+                    }`}
                   >
-                    <FormattedMessage id="timeline.close" defaultMessage="Cancel" />
+                    CE
                   </button>
                   <button
-                    type="submit"
-                    disabled={
-                      editingEventId
-                        ? !formText.trim()
-                        : !bulkText.trim() || !bulkValidation?.isValid
-                    }
-                    className="flex-1 py-3 rounded-2xl bg-indigo-600 border-4 border-indigo-400 text-white hover:bg-indigo-700 disabled:bg-slate-300 disabled:border-slate-200 disabled:text-slate-400 disabled:opacity-70 transition-all uppercase tracking-wider font-black active:scale-95"
+                    type="button"
+                    onClick={() => {
+                      onPlayTick();
+                      setEndIsBCE(true);
+                    }}
+                    className={`py-1 rounded-lg text-[10px] font-black uppercase transition-colors ${
+                      endIsBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
+                    }`}
                   >
-                    {editingEventId ? (
-                      <FormattedMessage id="timeline.save" defaultMessage="Save" />
-                    ) : (
-                      <FormattedMessage id="timeline.bulk_add" defaultMessage="Bulk Add" />
-                    )}
+                    BCE
                   </button>
                 </div>
+                <div className="sm:col-span-3">
+                  <select
+                    value={endMonth}
+                    onChange={(e) => setEndMonth(Number(e.target.value))}
+                    aria-label="End month"
+                    className="w-full bg-surface border-2 border-border rounded-xl px-2 py-1.5 font-bold text-text focus:border-primary focus:outline-none text-xs"
+                  >
+                    <option value={0}>--</option>
+                    {MONTH_NAMES.map((name, i) => (
+                      <option key={name} value={i + 1}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <select
+                    value={endDay}
+                    onChange={(e) => setEndDay(Number(e.target.value))}
+                    aria-label="End day"
+                    className="w-full bg-surface border-2 border-border rounded-xl px-2 py-1.5 font-bold text-text focus:border-primary focus:outline-none text-xs"
+                  >
+                    <option value={0}>--</option>
+                    {Array.from({ length: 31 }, (_, i) => (
+                      <option key={i + 1} value={i + 1}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </form>
-          </motion.div>
+              {!isRangeOrderValid && (
+                <p className="text-[11px] font-bold text-rose-500">
+                  <FormattedMessage
+                    id="timeline.form.range_error"
+                    defaultMessage="End date must be on or after the start date."
+                  />
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      )}
-    </AnimatePresence>
+
+        {/* Description */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-black uppercase tracking-widest text-text/60">
+            <FormattedMessage id="timeline.description" defaultMessage="What happened?" />{' '}
+            <span className="text-rose-500">*</span>
+          </label>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={intl.formatMessage({
+              id: 'timeline.placeholder_desc',
+              defaultMessage: 'Explain what happened...',
+            })}
+            rows={3}
+            className="w-full bg-surface-muted border-2 border-border rounded-xl px-3.5 py-2.5 font-bold text-text focus:border-primary focus:outline-none resize-none"
+          />
+        </div>
+
+        {/* Color Category */}
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-black uppercase tracking-widest text-text/60 block">
+            <FormattedMessage id="timeline.form.color" defaultMessage="Color" />
+          </span>
+          <div className="flex items-center gap-2.5">
+            {EVENT_COLORS.map((c) => {
+              const active = color === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    onPlayTick();
+                    setColor(c.id);
+                  }}
+                  aria-label={c.id}
+                  className={`w-7 h-7 rounded-full border-2 transition-transform ${
+                    active ? 'scale-110 border-text' : 'border-transparent hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Emoji Picker */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[10px] font-black uppercase tracking-widest text-text/60">
+              <FormattedMessage id="timeline.select_emoji" defaultMessage="Choose Emoji" />
+            </label>
+            <input
+              type="text"
+              value={emoji}
+              onChange={(e) => setEmoji(e.target.value)}
+              maxLength={4}
+              aria-label="Custom emoji"
+              className="w-12 text-center bg-surface-muted border border-border rounded-lg py-0.5 text-base focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div className="grid grid-cols-9 gap-1 bg-surface-muted p-2 border border-border rounded-xl max-h-28 overflow-y-auto custom-scrollbar">
+            {HISTORICAL_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                onClick={() => {
+                  onPlayTick();
+                  setEmoji(em);
+                }}
+                className={`h-8 rounded-lg text-lg flex items-center justify-center border transition-all ${
+                  emoji === em
+                    ? 'bg-primary/15 border-primary scale-105'
+                    : 'border-transparent hover:bg-surface active:scale-90'
+                }`}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="pt-2 flex flex-wrap items-center gap-2.5">
+          {initialEvent && (
+            <button
+              type="button"
+              onClick={() => {
+                onPlayTick();
+                onDelete(initialEvent.id);
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-colors font-black uppercase tracking-wider flex items-center gap-1.5"
+            >
+              <Trash2 size={14} />
+              <FormattedMessage id="timeline.delete" defaultMessage="Delete" />
+            </button>
+          )}
+          <div className="flex-1 flex gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-2xl bg-surface-muted border border-border text-text/80 hover:text-text transition-colors uppercase tracking-wider font-black"
+            >
+              <FormattedMessage id="timeline.close" defaultMessage="Close" />
+            </button>
+            <button
+              type="submit"
+              disabled={!canSave}
+              className="flex-1 py-2.5 rounded-2xl bg-primary text-white hover:opacity-90 disabled:opacity-40 transition-all uppercase tracking-wider font-black active:scale-95"
+            >
+              <FormattedMessage id="timeline.save" defaultMessage="Save Event" />
+            </button>
+          </div>
+        </div>
+      </form>
+    </ModalDialog>
   );
 };

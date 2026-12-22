@@ -42,7 +42,7 @@ Configured in `tsconfig.json` and `vite.config.ts`:
   - `math/` — Abacus, BalanceEquations, BinaryNumbers, FractionTool, FractionWall, HundredsChart, MABBlocks, MarbleCounting, Missing{Addition,Subtraction,Multiplication,Division}, MoneyTool (+ `MoneyTool/`), NumberLine, TeacherMath, TimesTable
   - `literacy/` — Crossword, FindTheWord, LetterTracing, RevealWord, Spelling (+ `Spelling/`), StoryStarters, TypingGame, WordBuilder, WordManager
   - `games/` — ClassRex, ColourHunt, DiceRoller (+ `DiceRoller/`), EmojiMatch, FlipCoin, GuessingGame, HigherOrLower, ImageReveal, NumberSpinner, PoolGame (+ `PoolGame/physics.ts`), ReactionTime, SimonGame, SimonSays, Sudoku, WouldYouRather
-  - `science/` — ChemicalFireworks (+ `ChemicalFireworks/`), EcosystemSimulation (+ `EcosystemSimulation/simulation.ts`), InkDiffusion, SandSimulation, SpringScales, StandingWaveSynthesis, ThermalConduction
+  - `science/` — ChemicalFireworks (+ `ChemicalFireworks/`), EcosystemSimulation (+ `EcosystemSimulation/simulation.ts`), InkDiffusion, SpringScales, StandingWaveSynthesis, ThermalConduction
   - `creative/` — ColourPicker, Metronome, QRCodeGenerator, SongMaker (+ `SongMaker/`), TimelineBuilder (+ `TimelineBuilder/`)
 - `src/data/tools/` — Tool registry split by main tab: `types.ts`, `sections.ts`, `teacherTools.tsx`, `classroomGames.tsx`, `studentTools.tsx`, `index.ts`. Educational info lives in `src/i18n/*.json` under `tool.<id>.info` (single source of truth; do not duplicate `infoContent` JSX in the registry).
 - `src/data/palettes.ts`, `src/data/storageKeys.ts`, `src/data/wordLists.ts` (+ `wordLists.json`), `src/data/wouldYouRather.ts` — Shared palettes, storage key constants, and static datasets.
@@ -64,7 +64,7 @@ Configured in `tsconfig.json` and `vite.config.ts`:
 - `useToolHeader({ help, info, onReset, hasConfig, onConfigToggle, actions })` (from `@contexts/HeaderContext`) — Declarative header registration with automatic cleanup.
 
 ### Shared UI (`@shared`)
-- `ToolPanel` — Scaled main stage container (fluid by default).
+- `ToolPanel` — Scaled main stage container (fluid by default; inner `div.z-10` is always `flex-col`). Pass `alignTop` + `baseWidth={isMobile ? 540 : 1200}` and place `gap-*`, `p-*`, `overflow-y-auto` on a single inner `flex-1 flex flex-col w-full h-full min-h-0` wrapper (or `contentClassName`), NEVER on `<ToolPanel className>` (enforced by ESLint + `ToolsSmokeTest`).
 - `SettingsPanel` — Slide-in config sidebar (already includes `AnimatePresence` + mobile fullscreen overlay — render directly as a flex sibling to `ToolPanel`, NEVER double-wrap it).
 - `ToolErrorBoundary` — React error boundary isolating tool crashes (sole intentional `class` component in `src/`).
 - `HelpSteps` — Standardized numbered help instructions (`titleId`/`titleDefault`, `steps`).
@@ -87,7 +87,9 @@ Configured in `tsconfig.json` and `vite.config.ts`:
 - **GDPR-aware storage only**: ESLint errors on `localStorage`, `window.localStorage`, and `globalThis.localStorage` outside `src/utils/storage.ts` and `src/tests/`.
 - **Semantic theme tokens (dark-mode safe)**: Prefer `bg-surface`, `bg-surface-muted`, `bg-background`, `text-text`, `border-border` over hardcoded `bg-white` / `bg-slate-*` / `text-slate-800` / `border-slate-200`.
 - **No shadows**: Never add `shadow-*`, `drop-shadow-*`, `boxShadow`, or `ctx.shadowBlur`.
-- **Simple language for children**: Minimalistic UI; `Help` explains *how to use* the tool (`<HelpSteps>`), `Info` explains *educational use* (`tool.<id>.info` in all 6 locales).
+- **Simple language for children**: Minimalistic UI tailored for younger or EAL students; `Help` explains *how to use* the tool (`<HelpSteps>`), `Info` explains *educational use* (`tool.<id>.info` in all 6 locales).
+- **Naming**: Use descriptive variable names with auxiliary verbs (e.g., `isLoading`, `hasError`, `canSubmit`).
+- **File structure**: Order React component files as: exported component, subcomponents, helpers, static content, types.
 - **Responsive**: Desktop-first (`1440x900`) while fully supporting iPads and phones (`640x1136`); use Pointer Events (`onPointerDown/Move/Up` + `touch-none`) for drag/canvas interactions.
 - **Memoize `useToolHeader` `actions`**: Always memoize JSX passed to `useToolHeader({ actions })` (and hoist static `HELP_CONTENT` outside the component) to avoid render loops.
 - **Strict unused checks**: Unused variables/imports fail lint unless prefixed with `_`.

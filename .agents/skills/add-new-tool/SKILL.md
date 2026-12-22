@@ -26,7 +26,7 @@ Always import shared modules via path aliases (`@shared`, `@hooks`, `@utils`, `@
 import React, { useCallback, useMemo } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
-import { useLocalStorage } from '@hooks';
+import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
@@ -44,6 +44,7 @@ const HELP_CONTENT = (
 
 export const MyTool: React.FC = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
   const [value, setValue] = useLocalStorage('my_tool_value', 1);
 
   const handleReset = useCallback(() => {
@@ -65,9 +66,17 @@ export const MyTool: React.FC = () => {
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
         {/* Settings controls */}
       </SettingsPanel>
-      <ToolPanel className="p-4 lg:p-8 bg-surface text-text border-border">
-        <FormattedMessage id="mytool.heading" defaultMessage="Ready!" />
-        <span className="ml-2 font-bold">{value}</span>
+      <ToolPanel
+        alignTop
+        fluid
+        baseWidth={isMobile ? 540 : 1200}
+        padding={16}
+        className="bg-surface text-text border-border"
+      >
+        <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
+          <FormattedMessage id="mytool.heading" defaultMessage="Ready!" />
+          <span className="font-bold">{value}</span>
+        </div>
       </ToolPanel>
     </div>
   );
@@ -96,4 +105,5 @@ Use `npm run i18n -- set-all` (see `.agents/skills/i18n-updates/SKILL.md`) to ad
 - No `shadow-*`, `drop-shadow-*`, `boxShadow`, or external URLs.
 - No ES6 `class` declarations, no explicit `any`, and no unused imports (all enforced by ESLint).
 - `SettingsPanel` is rendered directly as a flex sibling to `ToolPanel` (never wrapped in an extra `AnimatePresence`/`motion.div`).
+- Pass `alignTop fluid baseWidth={isMobile ? 540 : 1200} padding={16}` to `<ToolPanel>` and wrap children in a single `flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto` div. Without `alignTop`, `<ToolPanel>`'s inner scaled wrapper (`div.z-10`) defaults to `flex-row`, squeezing multiple sections onto a single horizontal line (and `flex-col`/`gap-*`/`p-*`/`overflow-y-auto` passed to `<ToolPanel className>` apply to the outer clipped `motion.div` instead of the content).
 - Run `npm run check` (`ToolsSmokeTest.test.tsx` automatically renders, checks `tool.<id>.info` + help, and triggers reset on every non-hidden tool) and `npm run i18n -- missing` (must report 0 missing across all locales).

@@ -1,4 +1,6 @@
 export { ToolPanel } from './ToolPanel';
+export { AnalogueClock } from './AnalogueClock';
+export type { AnalogueClockProps, ClockHandTime } from './AnalogueClock';
 export { ToolHeader } from './ToolHeader';
 export { ToolErrorBoundary } from './ToolErrorBoundary';
 export { SettingsPanel } from './SettingsPanel';

@@ -418,7 +418,7 @@ export const StarChart: React.FC = () => {
       <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden gap-4">
         <ToolPanel
           alignTop={true}
-          className="flex-1 p-4 flex flex-col relative overflow-hidden h-full order-1 lg:order-2"
+          className="flex-1 p-4 relative overflow-hidden h-full order-1 lg:order-2"
           fluid={true}
           baseWidth={isMobile ? 450 : 900}
           baseHeight={800}

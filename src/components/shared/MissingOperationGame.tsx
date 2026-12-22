@@ -179,7 +179,7 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
   };
 
   return (
-    <ToolPanel className="flex-col items-center justify-center p-4 lg:p-12 italic">
+    <ToolPanel className="items-center justify-center p-4 lg:p-12 italic">
       <AnimatePresence mode="wait">
         {quiz.gameState === 'menu' ? (
           <motion.div

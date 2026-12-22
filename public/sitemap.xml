@@ -56,6 +56,21 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/ClassroomGames/mathtugofwar</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/ClassroomGames/guesstime</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/ClassroomGames/guessangle</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/spelling</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -76,7 +91,17 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/StudentTools/typinggame</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/learnlines</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/sentencebuilder</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -86,12 +111,92 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/StudentTools/chemicalfireworks</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/molecularmodels</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/thermalconduction</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/roomconvection</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/ecosystem</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/springscales</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/inkdiffusion</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/StudentTools/standingwave</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/poolgame</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/gearsimulator</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/pulleysimulator</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/logicgates</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/sinkorfloat</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/circuits</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/periodictable</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/bohratom</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/kinematics</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/rayoptics</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -141,6 +246,36 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/StudentTools/galtonboard</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/tangram</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/tellingtime</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/areaperimeter</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/foldingnets</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/statsexplorer</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/simongame</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -151,7 +286,37 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/StudentTools/mathmatch</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/towersofhanoi</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/bridgecrossing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/sudoku</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/classrex</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/StudentTools/songmaker</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/StudentTools/snowflake</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -311,7 +476,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://beta.classrex.com/TeacherTools/teachermath</loc>
+    <loc>https://beta.classrex.com/TeacherTools/graph</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -366,6 +531,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://beta.classrex.com/TeacherTools/wordcloud</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://beta.classrex.com/TeacherTools</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -392,6 +562,11 @@
   </url>
   <url>
     <loc>https://beta.classrex.com/config/wordmanager</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beta.classrex.com/config/stats</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

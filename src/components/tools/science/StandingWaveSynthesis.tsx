@@ -1,392 +1,501 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { Activity, Waves, Zap, Sliders, Maximize2 } from 'lucide-react';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import { Activity, Waves, Zap, Sliders } from 'lucide-react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { HelpSteps, RangeSlider, PlayPauseHeaderButton } from '@shared';
-import { useAnimationFrame } from '@hooks';
+import {
+  HelpSteps,
+  SettingsPanel,
+  SettingsToggle,
+  RangeSlider,
+  PlayPauseHeaderButton,
+} from '@shared';
+import { useAnimationFrame, useCanvasResize, getCanvasPoint, useIsMobile } from '@hooks';
+import {
+  MIN_STRING_LENGTH,
+  MAX_STRING_LENGTH,
+  calculateStandingWaveMetrics,
+  getHarmonicFrequency,
+  getCanvasGeometry,
+  pxToStringLength,
+  drawStandingWaveCanvas,
+} from './StandingWaveSynthesis/simulation';
+
+const HARMONIC_PRESETS = [1, 2, 3, 4, 5] as const;
 
 export const StandingWaveSynthesis: React.FC = () => {
+  const intl = useIntl();
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
-  const [frequency, setFrequency] = useState(2); // Hz
-  const [amplitude, setAmplitude] = useState(40); // px
-  const [waveSpeed, setWaveSpeed] = useState(200); // px/s
+  const [frequency, setFrequency] = useState(2.0);
+  const [amplitude, setAmplitude] = useState(40);
+  const [waveSpeed, setWaveSpeed] = useState(2.0);
+  const [stringLengthMeters, setStringLengthMeters] = useState(1.0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [showComponents, setShowComponents] = useState(true);
   const [showTrace, setShowTrace] = useState(true);
   const [slowMotion, setSlowMotion] = useState(false);
-  const [stringLength, setStringLength] = useState(1000); // px
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 900, height: 380 });
+  const isDraggingRef = useRef(false);
   const timeRef = useRef(0);
+  const soundThemeRef = useRef(settings.soundTheme);
 
-  const wavelength = waveSpeed / frequency;
-  const k = (2 * Math.PI) / wavelength;
-  const omega = 2 * Math.PI * frequency;
-
-  const resetExperiment = useCallback(() => {
-    setFrequency(2);
-    setAmplitude(40);
-    setWaveSpeed(200);
-    setStringLength(1000);
-    timeRef.current = 0;
-    audioEngine.playTick(settings.soundTheme);
+  useEffect(() => {
+    soundThemeRef.current = settings.soundTheme;
   }, [settings.soundTheme]);
 
-  const helpContent = useMemo(
-    () => <HelpSteps title="How to Make Waves" steps={HELP_STEPS} />,
-    []
+  const simRef = useRef({
+    frequency,
+    amplitude,
+    waveSpeed,
+    stringLengthMeters,
+    isPlaying,
+    showComponents,
+    showTrace,
+    slowMotion,
+    isDark: settings.theme === 'dark',
+  });
+
+  useEffect(() => {
+    simRef.current = {
+      frequency,
+      amplitude,
+      waveSpeed,
+      stringLengthMeters,
+      isPlaying,
+      showComponents,
+      showTrace,
+      slowMotion,
+      isDark: settings.theme === 'dark',
+    };
+  }, [
+    frequency,
+    amplitude,
+    waveSpeed,
+    stringLengthMeters,
+    isPlaying,
+    showComponents,
+    showTrace,
+    slowMotion,
+    settings.theme,
+  ]);
+
+  const metrics = useMemo(
+    () =>
+      calculateStandingWaveMetrics({
+        frequency,
+        waveSpeed,
+        stringLengthMeters,
+      }),
+    [frequency, waveSpeed, stringLengthMeters]
   );
+
+  const resetExperiment = useCallback(() => {
+    setFrequency(2.0);
+    setAmplitude(40);
+    setWaveSpeed(2.0);
+    setStringLengthMeters(1.0);
+    setIsPlaying(true);
+    setShowComponents(true);
+    setShowTrace(true);
+    setSlowMotion(false);
+    timeRef.current = 0;
+    audioEngine.playTick(soundThemeRef.current);
+  }, []);
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-4 italic">
-        <PlayPauseHeaderButton
-          isPaused={!isPlaying}
-          onToggle={() => {
-            setIsPlaying((prev) => !prev);
-            audioEngine.playTick(settings.soundTheme);
-          }}
-          pausedLabel="Live"
-          runningLabel="Freeze"
-        />
-      </div>
+      <PlayPauseHeaderButton
+        isPaused={!isPlaying}
+        onToggle={() => {
+          setIsPlaying((prev) => !prev);
+          audioEngine.playTick(soundThemeRef.current);
+        }}
+        pausedLabel={<FormattedMessage id="standingwave.action.live" defaultMessage="Live" />}
+        runningLabel={<FormattedMessage id="standingwave.action.freeze" defaultMessage="Freeze" />}
+      />
     ),
-    [isPlaying, settings.soundTheme]
+    [isPlaying]
   );
 
-  useToolHeader({
-    help: helpContent,
+  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
+    help: HELP_CONTENT,
     onReset: resetExperiment,
+    hasConfig: true,
     actions: headerActions,
   });
 
-  const drawFrame = useCallback(
-    (deltaMs: number) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+  useEffect(() => {
+    setIsConfigOpen(!isMobile);
+  }, [isMobile, setIsConfigOpen]);
 
-      const deltaSeconds = Math.min(deltaMs, 100) / 1000;
-      if (isPlaying) {
-        timeRef.current += slowMotion ? deltaSeconds * 0.2 : deltaSeconds;
+  const renderCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const { width, height } = canvasSizeRef.current;
+    const sim = simRef.current;
+    drawStandingWaveCanvas(
+      ctx,
+      width,
+      height,
+      timeRef.current,
+      {
+        frequency: sim.frequency,
+        amplitude: sim.amplitude,
+        waveSpeed: sim.waveSpeed,
+        stringLengthMeters: sim.stringLengthMeters,
+      },
+      {
+        showComponents: sim.showComponents,
+        showTrace: sim.showTrace,
+        isDark: sim.isDark,
+        isDraggingHandle: isDraggingRef.current,
       }
+    );
+  }, []);
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const centerY = canvas.height / 2;
-      const t = timeRef.current;
-
-      // Horizontal axis
-      ctx.beginPath();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.moveTo(PADDING, centerY);
-      ctx.lineTo(PADDING + stringLength, centerY);
-      ctx.stroke();
-
-      // Nodes / Grid
-      if (showTrace) {
-        ctx.setLineDash([5, 10]);
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        for (let x = 0; x <= stringLength; x += wavelength / 2) {
-          ctx.beginPath();
-          ctx.moveTo(PADDING + x, centerY - 120);
-          ctx.lineTo(PADDING + x, centerY + 120);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      const resolution = 2;
-      const drawWave = (
-        color: string,
-        width: number,
-        dash: number[] = [],
-        calcY: (x: number) => number
-      ) => {
-        ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.setLineDash(dash);
-
-        for (let x = 0; x <= stringLength; x += resolution) {
-          const y = calcY(x);
-          if (x === 0) ctx.moveTo(PADDING + x, centerY + y);
-          else ctx.lineTo(PADDING + x, centerY + y);
-        }
-        ctx.stroke();
-      };
-
-      // Incident and Reflected Waves
-      if (showComponents) {
-        drawWave('rgba(79, 70, 229, 0.2)', 2, [], (x) => amplitude * Math.sin(k * x - omega * t));
-        const phaseShift = -2 * k * stringLength;
-        drawWave('rgba(16, 185, 129, 0.2)', 2, [], (x) =>
-          amplitude * Math.sin(k * x + omega * t + phaseShift)
-        );
-      }
-
-      // Envelope (Trace)
-      if (showTrace) {
-        ctx.beginPath();
-        ctx.strokeStyle = 'rgba(79, 70, 229, 0.05)';
-        ctx.fillStyle = 'rgba(79, 70, 229, 0.03)';
-
-        const path = new Path2D();
-        for (let x = 0; x <= stringLength; x += resolution) {
-          const env = 2 * amplitude * Math.sin(k * (x - stringLength));
-          if (x === 0) path.moveTo(PADDING + x, centerY + env);
-          else path.lineTo(PADDING + x, centerY + env);
-        }
-        for (let x = stringLength; x >= 0; x -= resolution) {
-          const env = -2 * amplitude * Math.sin(k * (x - stringLength));
-          path.lineTo(PADDING + x, centerY + env);
-        }
-        ctx.fill(path);
-      }
-
-      // Resultant Standing Wave
-      drawWave('#1e293b', 4, [], (x) => {
-        const y1 = amplitude * Math.sin(k * x - omega * t);
-        const y2 = amplitude * Math.sin(k * x + omega * t - 2 * k * stringLength);
-        return y1 + y2;
-      });
-
-      // Endpoints
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.arc(PADDING, centerY, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(PADDING + stringLength, centerY, 8, 0, Math.PI * 2);
-      ctx.fill();
+  const handleResize = useCallback(
+    (width: number, height: number) => {
+      if (width < 40 || height < 40) return;
+      canvasSizeRef.current = { width, height };
+      renderCanvas();
     },
-    [amplitude, isPlaying, showComponents, showTrace, slowMotion, stringLength, wavelength, k, omega]
+    [renderCanvas]
   );
 
-  useAnimationFrame(drawFrame, true);
+  useCanvasResize(canvasRef, stageRef, handleResize);
 
-  const sliderConfigs = [
-    {
-      id: 'frequency',
-      label: 'Wave Frequency',
-      value: frequency,
-      min: 0.5,
-      max: 5,
-      step: 0.1,
-      displayValue: `${frequency.toFixed(1)} Hz`,
-      accentColorClass: 'bg-gradient-to-r from-indigo-500 to-blue-500',
-      onChange: (val: number) => {
-        setFrequency(val);
-        audioEngine.playTick(settings.soundTheme);
-      },
+  const tick = useCallback(
+    (deltaMs: number) => {
+      const sim = simRef.current;
+      const dtSec = Math.min(deltaMs, 50) / 1000;
+      if (sim.isPlaying) {
+        timeRef.current += sim.slowMotion ? dtSec * 0.25 : dtSec;
+      }
+      renderCanvas();
     },
-    {
-      id: 'amplitude',
-      label: 'Wave Height',
-      value: amplitude,
-      min: 10,
-      max: 80,
-      step: 1,
-      displayValue: `${amplitude} px`,
-      accentColorClass: 'bg-gradient-to-r from-emerald-500 to-teal-500',
-      onChange: (val: number) => {
-        setAmplitude(Math.round(val));
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-    {
-      id: 'waveSpeed',
-      label: 'Wave Speed',
-      value: waveSpeed,
-      min: 50,
-      max: 500,
-      step: 1,
-      displayValue: `${waveSpeed} px/s`,
-      accentColorClass: 'bg-gradient-to-r from-rose-500 to-pink-500',
-      onChange: (val: number) => {
-        setWaveSpeed(Math.round(val));
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-  ];
+    [renderCanvas]
+  );
+
+  useAnimationFrame(tick, true);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { width, height } = canvasSizeRef.current;
+    const geo = getCanvasGeometry(width, height, simRef.current.stringLengthMeters);
+    const pt = getCanvasPoint(e.clientX, e.clientY, canvas);
+
+    if (Math.abs(pt.x - geo.endX) <= 36) {
+      isDraggingRef.current = true;
+      if (typeof canvas.setPointerCapture === 'function') {
+        canvas.setPointerCapture(e.pointerId);
+      }
+      const nextLen = pxToStringLength(pt.x, width, height);
+      setStringLengthMeters(nextLen);
+      audioEngine.playTick(soundThemeRef.current);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDraggingRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { width, height } = canvasSizeRef.current;
+    const pt = getCanvasPoint(e.clientX, e.clientY, canvas);
+    setStringLengthMeters(pxToStringLength(pt.x, width, height));
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (
+      canvas &&
+      typeof canvas.hasPointerCapture === 'function' &&
+      canvas.hasPointerCapture(e.pointerId)
+    ) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+    isDraggingRef.current = false;
+  };
+
+  const applyHarmonicPreset = (n: number) => {
+    const targetFreq = getHarmonicFrequency(n, waveSpeed, stringLengthMeters);
+    const clampedFreq = Math.max(0.5, Math.min(6.0, Number(targetFreq.toFixed(2))));
+    setFrequency(clampedFreq);
+    audioEngine.playReady(soundThemeRef.current);
+  };
 
   return (
-    <div className="tool-container flex flex-col lg:flex-row gap-8 h-full font-['Outfit'] select-none relative bg-surface rounded-[4rem] p-4 lg:p-12 italic overflow-hidden">
-      {/* Primary Simulation Stage */}
-      <div className="flex-1 flex flex-col gap-8 min-h-0">
-        <div className="flex-1 bg-slate-50/50 rounded-[4rem] border-4 border-white flex flex-col items-center justify-center relative overflow-hidden group">
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-            className="max-w-full h-auto z-10"
-          />
-
-          {/* Length Manipulator Handle */}
-          <div
-            className="absolute z-20 flex flex-col items-center gap-4 group/dragger cursor-ew-resize"
-            style={{
-              left: `calc(50% - ${CANVAS_WIDTH / 2}px + ${PADDING + stringLength}px)`,
-              top: '50%',
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            <div className="w-1.5 h-48 bg-slate-200 rounded-full group-hover/dragger:bg-indigo-400 transition-colors" />
-            <div className="w-12 h-12 bg-surface border-4 border-border rounded-[1.5rem] group-hover/dragger:border-indigo-400 flex items-center justify-center transition-all group-hover/dragger:scale-110 group-hover/dragger:rotate-90">
-              <Maximize2
-                size={20}
-                strokeWidth={3}
-                className="text-neutral-400 group-hover/dragger:text-primary"
-              />
-            </div>
-            <input
-              type="range"
-              min="200"
-              max="1000"
-              value={stringLength}
-              onChange={(e) => {
-                setStringLength(parseInt(e.target.value, 10));
-                audioEngine.playTick(settings.soundTheme);
-              }}
-              aria-label="String Length"
-              className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize"
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full min-h-0 overflow-hidden">
+      <SettingsPanel
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+        title={intl.formatMessage({
+          id: 'standingwave.config.title',
+          defaultMessage: 'Wave Settings',
+        })}
+        compact
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-surface border-2 border-border rounded-2xl">
+            <RangeSlider
+              label={
+                <FormattedMessage
+                  id="standingwave.config.frequency"
+                  defaultMessage="Frequency"
+                />
+              }
+              value={frequency}
+              min={0.5}
+              max={6.0}
+              step={0.1}
+              displayValue={`${frequency.toFixed(1)} Hz`}
+              accentColorClass="bg-indigo-500"
+              onChange={(val) => setFrequency(Number(val.toFixed(1)))}
             />
           </div>
+
+          <div className="p-4 bg-surface border-2 border-border rounded-2xl">
+            <RangeSlider
+              label={
+                <FormattedMessage
+                  id="standingwave.config.amplitude"
+                  defaultMessage="Wave Height"
+                />
+              }
+              value={amplitude}
+              min={15}
+              max={65}
+              step={1}
+              displayValue={`${amplitude}`}
+              accentColorClass="bg-emerald-500"
+              onChange={(val) => setAmplitude(Math.round(val))}
+            />
+          </div>
+
+          <div className="p-4 bg-surface border-2 border-border rounded-2xl">
+            <RangeSlider
+              label={
+                <FormattedMessage
+                  id="standingwave.config.speed"
+                  defaultMessage="Wave Speed"
+                />
+              }
+              value={waveSpeed}
+              min={1.0}
+              max={4.0}
+              step={0.2}
+              displayValue={`${waveSpeed.toFixed(1)} m/s`}
+              accentColorClass="bg-rose-500"
+              onChange={(val) => setWaveSpeed(Number(val.toFixed(1)))}
+            />
+          </div>
+
+          <div className="p-4 bg-surface border-2 border-border rounded-2xl">
+            <RangeSlider
+              label={
+                <FormattedMessage
+                  id="standingwave.config.length"
+                  defaultMessage="String Length"
+                />
+              }
+              value={stringLengthMeters}
+              min={MIN_STRING_LENGTH}
+              max={MAX_STRING_LENGTH}
+              step={0.05}
+              displayValue={`${stringLengthMeters.toFixed(2)} m`}
+              accentColorClass="bg-sky-500"
+              onChange={(val) => setStringLengthMeters(Number(val.toFixed(2)))}
+            />
+          </div>
+
+          <SettingsToggle
+            label={
+              <FormattedMessage
+                id="standingwave.config.show_waves"
+                defaultMessage="Component Waves"
+              />
+            }
+            isOn={showComponents}
+            onToggle={() => setShowComponents((prev) => !prev)}
+          />
+
+          <SettingsToggle
+            label={
+              <FormattedMessage
+                id="standingwave.config.show_outline"
+                defaultMessage="Nodes & Outline"
+              />
+            }
+            isOn={showTrace}
+            onToggle={() => setShowTrace((prev) => !prev)}
+          />
+
+          <SettingsToggle
+            label={
+              <FormattedMessage
+                id="standingwave.config.slow_motion"
+                defaultMessage="Slow Motion"
+              />
+            }
+            isOn={slowMotion}
+            onToggle={() => setSlowMotion((prev) => !prev)}
+          />
+        </div>
+      </SettingsPanel>
+
+      {/* Main Wave Stage */}
+      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+        {/* Harmonic Presets & Resonance Badge */}
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[11px] font-black text-slate-400 uppercase tracking-wider mr-1">
+              <FormattedMessage id="standingwave.hud.harmonics" defaultMessage="Harmonics" />
+            </span>
+            {HARMONIC_PRESETS.map((n) => {
+              const targetFreq = getHarmonicFrequency(n, waveSpeed, stringLengthMeters);
+              const disabled = targetFreq < 0.5 || targetFreq > 6.0;
+              const isCurrent = metrics.isResonant && metrics.nearestHarmonic === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => applyHarmonicPreset(n)}
+                  className={`min-h-[36px] px-3 py-1 rounded-xl border-2 text-xs font-black tabular-nums transition-all active:scale-95 disabled:opacity-35 ${
+                    isCurrent
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-surface-muted border-border text-text hover:border-primary/40'
+                  }`}
+                >
+                  n={n}
+                </button>
+              );
+            })}
+          </div>
+
+          {metrics.isResonant && (
+            <span className="px-3 py-1 rounded-xl bg-success-bg border border-success-border text-success text-xs font-black uppercase tracking-wider">
+              <FormattedMessage id="standingwave.hud.resonance" defaultMessage="Resonance!" />
+            </span>
+          )}
         </div>
 
-        {/* Real-time Physics Metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Frequency', value: frequency, unit: 'Hz', color: 'text-primary', icon: Waves },
-            {
-              label: 'Length',
-              value: wavelength.toFixed(1),
-              unit: 'px',
-              color: 'text-success',
-              icon: Activity,
-            },
-            { label: 'Speed', value: waveSpeed, unit: 'px/s', color: 'text-caution', icon: Zap },
-            {
-              label: 'Harmonic',
-              value: ((2 * stringLength) / wavelength).toFixed(1),
-              unit: 'n',
-              color: 'text-text',
-              icon: Sliders,
-            },
-          ].map((stat, i) => (
-            <div
-              key={i}
-              className="bg-surface p-6 rounded-[2.5rem] border-4 border-border flex items-center gap-5 italic group hover:border-primary/20 transition-all"
-            >
-              <div
-                className={`w-12 h-12 rounded-2xl bg-background flex items-center justify-center group-hover:scale-110 transition-transform ${stat.color}`}
-              >
-                <stat.icon size={24} strokeWidth={3} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">
-                  {stat.label}
-                </span>
-                <div className={`text-xl font-black ${stat.color} tabular-nums`}>
-                  {stat.value}
-                  <span className="text-[10px] ml-1 opacity-40 font-black">{stat.unit}</span>
-                </div>
-              </div>
+        {/* Responsive Wave Canvas */}
+        <div
+          ref={stageRef}
+          className="flex-1 min-h-[220px] rounded-3xl border-4 border-border bg-surface-muted/40 relative overflow-hidden"
+        >
+          <canvas
+            ref={canvasRef}
+            className="block w-full h-full touch-none cursor-ew-resize"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+          />
+          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none text-[11px] font-bold text-slate-400 whitespace-nowrap">
+            <FormattedMessage
+              id="standingwave.hud.drag_hint"
+              defaultMessage="Drag the blue clamp to change string length"
+            />
+          </p>
+        </div>
+
+        {/* Physics Readouts */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 shrink-0">
+          <div className="p-3 rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-info-bg text-info flex items-center justify-center shrink-0">
+              <Waves size={18} aria-hidden="true" />
             </div>
-          ))}
+            <div className="min-w-0">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage
+                  id="standingwave.config.frequency"
+                  defaultMessage="Frequency"
+                />
+              </span>
+              <span className="text-base font-black text-text tabular-nums">
+                {frequency.toFixed(1)} Hz
+              </span>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-success-bg text-success flex items-center justify-center shrink-0">
+              <Activity size={18} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage
+                  id="standingwave.hud.wavelength"
+                  defaultMessage="Wavelength"
+                />
+              </span>
+              <span className="text-base font-black text-text tabular-nums">
+                {metrics.wavelength.toFixed(2)} m
+              </span>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-caution-bg text-caution flex items-center justify-center shrink-0">
+              <Zap size={18} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage id="standingwave.config.speed" defaultMessage="Wave Speed" />
+              </span>
+              <span className="text-base font-black text-text tabular-nums">
+                {waveSpeed.toFixed(1)} m/s
+              </span>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Sliders size={18} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage id="standingwave.hud.harmonic" defaultMessage="Harmonic" />
+              </span>
+              <span className="text-base font-black text-primary tabular-nums">
+                {metrics.harmonic.toFixed(2)} n
+              </span>
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* Synthesis Control Sidebar */}
-      <aside className="w-full lg:w-[450px] shrink-0 flex flex-col gap-8 relative z-20 italic">
-        {/* Component Display Toggles */}
-        <div className="bg-dark-bg p-8 rounded-[4rem] border-4 border-dark-border flex flex-col gap-4 relative overflow-hidden shrink-0">
-          <div className="grid grid-cols-3 gap-3 relative z-10">
-            {[
-              {
-                id: 'components',
-                icon: Waves,
-                active: showComponents,
-                set: setShowComponents,
-                label: 'Waves',
-              },
-              {
-                id: 'trace',
-                icon: Activity,
-                active: showTrace,
-                set: setShowTrace,
-                label: 'Outline',
-              },
-              {
-                id: 'slowmo',
-                icon: Zap,
-                active: slowMotion,
-                set: setSlowMotion,
-                label: 'Slow Mo',
-              },
-            ].map((toggle) => (
-              <button
-                key={toggle.id}
-                onClick={() => {
-                  toggle.set(!toggle.active);
-                  audioEngine.playTick(settings.soundTheme);
-                }}
-                className={`flex flex-col items-center gap-3 p-6 rounded-[2.5rem] border-4 transition-all ${
-                  toggle.active
-                    ? 'bg-primary border-indigo-400 text-white'
-                    : 'bg-surface/5 border-white/5 text-slate-500 hover:text-white hover:bg-surface/10'
-                }`}
-              >
-                <toggle.icon size={24} strokeWidth={3} />
-                <span className="text-[9px] font-black uppercase tracking-widest leading-none">
-                  {toggle.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Dynamic Parameter Sliders */}
-        <div className="flex-1 bg-slate-50/50 p-10 rounded-[4rem] border-4 border-white flex flex-col gap-8 min-h-0">
-          <div className="flex-1 flex flex-col gap-8 overflow-y-auto no-scrollbar pr-2 pb-4">
-            {sliderConfigs.map((slider) => (
-              <div
-                key={slider.id}
-                className="p-5 bg-surface rounded-[2rem] border-2 border-white"
-              >
-                <RangeSlider
-                  label={slider.label}
-                  value={slider.value}
-                  min={slider.min}
-                  max={slider.max}
-                  step={slider.step}
-                  displayValue={slider.displayValue}
-                  onChange={slider.onChange}
-                  accentColorClass={slider.accentColorClass}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      </aside>
     </div>
   );
 };
 
-// Constants & Static Content
-const CANVAS_WIDTH = 1200;
-const CANVAS_HEIGHT = 400;
-const PADDING = 50;
-
-const HELP_STEPS = [
-  'Adjust the sliders to change how the waves look.',
-  <>Drag the <b>Blue Handle</b> on the right to stretch the wave.</>,
-  <>Toggle the buttons to see the <b>Invisible Waves</b> that make the pattern!</>,
-];
-
-
+const HELP_CONTENT = (
+  <HelpSteps
+    titleId="standingwave.help.title"
+    titleDefault="How to Make Standing Waves"
+    steps={[
+      {
+        id: 'standingwave.help.step1',
+        defaultMessage: 'Tap n=1, n=2, or n=3 to jump straight to clean wave loops.',
+      },
+      {
+        id: 'standingwave.help.step2',
+        defaultMessage: 'Drag the blue clamp on the right to change the string length.',
+      },
+      {
+        id: 'standingwave.help.step3',
+        defaultMessage: 'Open Settings to adjust frequency, height, speed, and component waves.',
+      },
+    ]}
+  />
+);

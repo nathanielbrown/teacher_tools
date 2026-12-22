@@ -7,6 +7,7 @@ import { SettingsProvider } from '../contexts/SettingsContext';
 import { HeaderProvider, useHeader } from '../contexts/HeaderContext';
 import { storage } from '@utils';
 import { CustomSpinner } from '../components/tools/games/CustomSpinner';
+import { computeSliceTextLayout } from '../components/shared/spinWheelLayout';
 import {
   computeSpinTargetRotation,
   parseSpinnerLines,
@@ -44,6 +45,19 @@ describe('CustomSpinner helpers', () => {
     const rot = computeSpinTargetRotation(0, 0, 4, 5, 0);
     // For 4 items, segment 0 center is at 45 deg -> aligned top pointer is 315 mod 360
     expect(Math.round(rot % 360)).toBe(315);
+  });
+
+  it('scales slice text font size down for longer labels and wraps multi-word labels cleanly', () => {
+    const shortLayout = computeSliceTextLayout('Hi', 6);
+    const mediumLayout = computeSliceTextLayout('Pick a Game', 6);
+    const longSingleWord = computeSliceTextLayout('Supercalifragilistic', 6);
+    const longMultiWord = computeSliceTextLayout('Do Ten Jumping Jacks Right Now', 6);
+
+    expect(shortLayout.fontSize).toBeGreaterThan(mediumLayout.fontSize);
+    expect(mediumLayout.fontSize).toBeGreaterThan(longSingleWord.fontSize);
+    expect(longSingleWord.fontSize).toBeGreaterThanOrEqual(1.9);
+    expect(longMultiWord.lines.length).toBe(2);
+    expect(longMultiWord.fontSize).toBeGreaterThanOrEqual(1.9);
   });
 });
 

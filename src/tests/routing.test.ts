@@ -17,6 +17,7 @@ describe('URL routing helpers (useAppRoute)', () => {
       expect(parseToolFromPath(['config'])).toBe('config');
       expect(parseToolFromPath(['config', 'wordmanager'])).toBe('config');
       expect(parseToolFromPath(['config', 'classes'])).toBe('config');
+      expect(parseToolFromPath(['config', 'stats'])).toBe('config');
     });
 
     it('returns the second segment for tabbed tool paths', () => {
@@ -49,6 +50,44 @@ describe('URL routing helpers (useAppRoute)', () => {
       expect(resolveRouteState(false, '/spelling', '')).toEqual({
         tool: 'spelling',
         tab: 'Student Tools',
+      });
+      // Renamed Graph tool and legacy teachermath alias
+      expect(resolveRouteState(false, '/TeacherTools/graph', '')).toEqual({
+        tool: 'graph',
+        tab: 'Teacher Tools',
+      });
+      expect(resolveRouteState(false, '/TeacherTools/teachermath', '')).toEqual({
+        tool: 'graph',
+        tab: 'Teacher Tools',
+      });
+      // Dual-tab tools preserve the requested tab while defaulting bare URLs to the first match
+      expect(resolveRouteState(false, '/ClassroomGames/guesstime', '')).toEqual({
+        tool: 'guesstime',
+        tab: 'Classroom Games',
+      });
+      expect(resolveRouteState(false, '/StudentTools/guesstime', '')).toEqual({
+        tool: 'guesstime',
+        tab: 'Student Tools',
+      });
+      expect(resolveRouteState(false, '/StudentTools/guessangle', '')).toEqual({
+        tool: 'guessangle',
+        tab: 'Student Tools',
+      });
+      expect(resolveRouteState(false, '/guesstime', '')).toEqual({
+        tool: 'guesstime',
+        tab: 'Classroom Games',
+      });
+      expect(resolveRouteState(false, '/ClassroomGames/targetnumber', '')).toEqual({
+        tool: 'targetnumber',
+        tab: 'Classroom Games',
+      });
+      expect(resolveRouteState(false, '/StudentTools/targetnumber', '')).toEqual({
+        tool: 'targetnumber',
+        tab: 'Student Tools',
+      });
+      expect(resolveRouteState(false, '/targetnumber', '')).toEqual({
+        tool: 'targetnumber',
+        tab: 'Classroom Games',
       });
     });
 
@@ -98,6 +137,9 @@ describe('URL routing helpers (useAppRoute)', () => {
       expect(buildExpectedPathname('config', 'Teacher Tools', '/')).toBe('/config');
       expect(buildExpectedPathname('config', 'Teacher Tools', '/config/wordmanager')).toBe(
         '/config/wordmanager'
+      );
+      expect(buildExpectedPathname('config', 'Teacher Tools', '/config/stats')).toBe(
+        '/config/stats'
       );
     });
   });

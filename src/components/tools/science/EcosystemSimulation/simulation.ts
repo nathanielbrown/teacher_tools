@@ -1,11 +1,14 @@
-export const WIDTH = 1000;
-export const HEIGHT = 600;
-export const INITIAL_RABBITS = 15;
-export const INITIAL_WOLVES = 3;
-export const INITIAL_GRASS = 40;
-export const BORDER_MARGIN = 40;
+export const BORDER_MARGIN = 24;
+export const MAX_GRASS = 200;
+export const MAX_RABBITS = 120;
+export const MAX_WOLVES = 36;
+
+export const INITIAL_GRASS = 65;
+export const INITIAL_RABBITS = 18;
+export const INITIAL_WOLVES = 4;
 
 export type EntityType = 'grass' | 'rabbit' | 'wolf';
+export type EcosystemPreset = 'balanced' | 'rabbitBoom' | 'wolfPack';
 
 export interface Point {
   x: number;
@@ -13,10 +16,10 @@ export interface Point {
 }
 
 export interface Animal extends Point {
-  health: number;
+  energy: number;
   age: number;
   heading: number;
-  divergeTicks?: number;
+  cooldownTicks: number;
 }
 
 export interface Corpse extends Point {
@@ -36,339 +39,544 @@ export interface SimulationState {
   grass: Point[];
   corpses: Corpse[];
   frameCount: number;
+  grassTimer: number;
 }
 
-export interface SpeciesStepConfig {
+export interface EcosystemParams {
   speed: number;
-  metabolism: number;
-  ageRate: number;
-  detectionRange: number;
-  fullHealth: number;
-  maxAge: number;
-  eatDistance: number;
-  foodHealth: number;
-  reproductionChance: number;
-  deathCorpseType: 'bone' | 'skull';
-  preyCorpseType?: 'bone' | 'skull';
+  plantGrowthRate: number;
+  rabbitReproductionChance: number;
+  wolfReproductionChance: number;
 }
 
 export const SIM_CONFIG = {
-  grass: { growthRate: 10, max: 2000, healthValue: 0.5 },
   rabbit: {
-    initialHealth: 1.5,
-    metabolism: 0.01,
-    speed: 1.2,
-    detectionRange: 150,
-    maxAge: 100,
-    fullHealth: 3,
+    initialEnergy: 65,
+    maxEnergy: 100,
+    metabolism: 0.08,
+    speed: 1.5,
+    detectionRange: 140,
+    fleeRange: 85,
+    eatDistance: 18,
+    eatGain: 28,
+    reproThreshold: 76,
+    reproCost: 34,
+    maxAge: 2800,
   },
   wolf: {
-    initialHealth: 2,
-    metabolism: 0.02,
-    speed: 2,
-    detectionRange: 200,
-    maxAge: 150,
-    fullHealth: 5,
+    initialEnergy: 75,
+    maxEnergy: 100,
+    metabolism: 0.11,
+    speed: 2.05,
+    detectionRange: 190,
+    eatDistance: 22,
+    eatGain: 40,
+    huntCooldown: 24,
+    reproThreshold: 82,
+    reproCost: 38,
+    maxAge: 3600,
   },
+} as const;
+
+const PRESET_COUNTS: Record<EcosystemPreset, { grass: number; rabbits: number; wolves: number }> = {
+  balanced: { grass: INITIAL_GRASS, rabbits: INITIAL_RABBITS, wolves: INITIAL_WOLVES },
+  rabbitBoom: { grass: 95, rabbits: 36, wolves: 2 },
+  wolfPack: { grass: 55, rabbits: 16, wolves: 9 },
 };
 
-export const createRandomPoint = (): Point => ({
-  x: BORDER_MARGIN + Math.random() * (WIDTH - BORDER_MARGIN * 2),
-  y: BORDER_MARGIN + Math.random() * (HEIGHT - BORDER_MARGIN * 2),
-});
+const clampVal = (val: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, val));
 
-export const createAnimal = (initialHealth: number, x?: number, y?: number): Animal => {
-  const pos = x !== undefined && y !== undefined ? { x, y } : createRandomPoint();
+export const createRandomPoint = (width: number, height: number): Point => {
+  const safeW = Math.max(BORDER_MARGIN * 2 + 20, width);
+  const safeH = Math.max(BORDER_MARGIN * 2 + 20, height);
   return {
-    x: pos.x,
-    y: pos.y,
-    health: initialHealth,
-    age: 0,
-    heading: Math.random() * Math.PI * 2,
+    x: BORDER_MARGIN + Math.random() * (safeW - BORDER_MARGIN * 2),
+    y: BORDER_MARGIN + Math.random() * (safeH - BORDER_MARGIN * 2),
   };
 };
 
-export const createInitialSimulation = (): SimulationState => ({
-  rabbits: Array.from({ length: INITIAL_RABBITS }, () =>
-    createAnimal(SIM_CONFIG.rabbit.initialHealth)
-  ),
-  wolves: Array.from({ length: INITIAL_WOLVES }, () =>
-    createAnimal(SIM_CONFIG.wolf.initialHealth)
-  ),
-  grass: Array.from({ length: INITIAL_GRASS }, () => createRandomPoint()),
-  corpses: [],
-  frameCount: 0,
-});
+export const createAnimal = (
+  initialEnergy: number,
+  width: number,
+  height: number,
+  x?: number,
+  y?: number
+): Animal => {
+  const pos =
+    x !== undefined && y !== undefined
+      ? {
+          x: clampVal(x, BORDER_MARGIN, Math.max(BORDER_MARGIN, width - BORDER_MARGIN)),
+          y: clampVal(y, BORDER_MARGIN, Math.max(BORDER_MARGIN, height - BORDER_MARGIN)),
+        }
+      : createRandomPoint(width, height);
 
-export const growGrass = (sim: SimulationState, plantGrowthRate: number): void => {
-  const newGrass: Point[] = [];
-  const allGrass = [...sim.grass];
+  return {
+    x: pos.x,
+    y: pos.y,
+    energy: initialEnergy,
+    age: 0,
+    heading: Math.random() * Math.PI * 2,
+    cooldownTicks: 0,
+  };
+};
 
-  const quadrants = [
-    { minX: BORDER_MARGIN, maxX: WIDTH / 2, minY: BORDER_MARGIN, maxY: HEIGHT / 2 },
-    { minX: WIDTH / 2, maxX: WIDTH - BORDER_MARGIN, minY: BORDER_MARGIN, maxY: HEIGHT / 2 },
-    { minX: BORDER_MARGIN, maxX: WIDTH / 2, minY: HEIGHT / 2, maxY: HEIGHT - BORDER_MARGIN },
-    {
-      minX: WIDTH / 2,
-      maxX: WIDTH - BORDER_MARGIN,
-      minY: HEIGHT / 2,
-      maxY: HEIGHT - BORDER_MARGIN,
-    },
-  ];
+export const createInitialSimulation = (
+  width = 800,
+  height = 450,
+  preset: EcosystemPreset = 'balanced'
+): SimulationState => {
+  const counts = PRESET_COUNTS[preset];
+  return {
+    rabbits: Array.from({ length: counts.rabbits }, () =>
+      createAnimal(SIM_CONFIG.rabbit.initialEnergy, width, height)
+    ),
+    wolves: Array.from({ length: counts.wolves }, () =>
+      createAnimal(SIM_CONFIG.wolf.initialEnergy, width, height)
+    ),
+    grass: Array.from({ length: counts.grass }, () => createRandomPoint(width, height)),
+    corpses: [],
+    frameCount: 0,
+    grassTimer: 0,
+  };
+};
 
-  quadrants.forEach((q) => {
-    if (allGrass.length >= SIM_CONFIG.grass.max) return;
-    let bestX = 0;
-    let bestY = 0;
-    let found = false;
-    for (let i = 0; i < 5; i++) {
-      const tx = q.minX + Math.random() * (q.maxX - q.minX);
-      const ty = q.minY + Math.random() * (q.maxY - q.minY);
-      const isNearExisting = allGrass.some((g) => Math.hypot(g.x - tx, g.y - ty) < 30);
-      if (!isNearExisting) {
-        bestX = tx;
-        bestY = ty;
-        found = true;
-        break;
-      }
-    }
-    if (found) {
-      newGrass.push({ x: bestX, y: bestY });
-      allGrass.push({ x: bestX, y: bestY });
-    }
-  });
+export const clampSimulationToBounds = (
+  sim: SimulationState,
+  width: number,
+  height: number
+): void => {
+  const maxX = Math.max(BORDER_MARGIN + 10, width - BORDER_MARGIN);
+  const maxY = Math.max(BORDER_MARGIN + 10, height - BORDER_MARGIN);
 
-  sim.grass.forEach((g) => {
-    if (Math.random() * 100 >= plantGrowthRate || allGrass.length >= SIM_CONFIG.grass.max) return;
+  for (const g of sim.grass) {
+    g.x = clampVal(g.x, BORDER_MARGIN, maxX);
+    g.y = clampVal(g.y, BORDER_MARGIN, maxY);
+  }
+  for (const r of sim.rabbits) {
+    r.x = clampVal(r.x, BORDER_MARGIN, maxX);
+    r.y = clampVal(r.y, BORDER_MARGIN, maxY);
+  }
+  for (const w of sim.wolves) {
+    w.x = clampVal(w.x, BORDER_MARGIN, maxX);
+    w.y = clampVal(w.y, BORDER_MARGIN, maxY);
+  }
+  for (const c of sim.corpses) {
+    c.x = clampVal(c.x, BORDER_MARGIN, maxX);
+    c.y = clampVal(c.y, BORDER_MARGIN, maxY);
+  }
+};
 
-    let neighbors = 0;
-    for (const og of allGrass) {
-      if (og !== g && Math.hypot(og.x - g.x, og.y - g.y) < 30) {
-        neighbors++;
-      }
-    }
-    if (neighbors >= 5) return;
+/**
+ * Logistic grass growth scaled by plantGrowthRate (0% stops spontaneous growth completely).
+ */
+export const growGrass = (
+  sim: SimulationState,
+  plantGrowthRate: number,
+  width: number,
+  height: number
+): void => {
+  if (plantGrowthRate <= 0 || sim.grass.length >= MAX_GRASS) return;
 
-    let bestX = g.x;
-    let bestY = g.y;
-    let maxMinDist = -1;
-    for (let i = 0; i < 4; i++) {
-      const dist = 15 + Math.random() * 15;
+  const capacityFactor = 1 - sim.grass.length / MAX_GRASS;
+  const rateFactor = plantGrowthRate / 100;
+  const baseSprouts = Math.max(1, Math.round(rateFactor * capacityFactor * 8));
+  const maxAllowed = Math.min(MAX_GRASS - sim.grass.length, baseSprouts);
+  const maxX = Math.max(BORDER_MARGIN + 10, width - BORDER_MARGIN);
+  const maxY = Math.max(BORDER_MARGIN + 10, height - BORDER_MARGIN);
+
+  for (let i = 0; i < maxAllowed; i++) {
+    let candidate: Point;
+    if (sim.grass.length > 0 && Math.random() < 0.72) {
+      const parent = sim.grass[Math.floor(Math.random() * sim.grass.length)];
       const angle = Math.random() * Math.PI * 2;
-      const nx = Math.max(BORDER_MARGIN, Math.min(WIDTH - BORDER_MARGIN, g.x + Math.cos(angle) * dist));
-      const ny = Math.max(BORDER_MARGIN, Math.min(HEIGHT - BORDER_MARGIN, g.y + Math.sin(angle) * dist));
-
-      let minDist = 9999;
-      for (const og of allGrass) {
-        const d = Math.hypot(og.x - nx, og.y - ny);
-        if (d < minDist) minDist = d;
-      }
-      if (minDist > maxMinDist) {
-        maxMinDist = minDist;
-        bestX = nx;
-        bestY = ny;
-      }
+      const dist = 18 + Math.random() * 44;
+      candidate = {
+        x: clampVal(parent.x + Math.cos(angle) * dist, BORDER_MARGIN, maxX),
+        y: clampVal(parent.y + Math.sin(angle) * dist, BORDER_MARGIN, maxY),
+      };
+    } else {
+      candidate = createRandomPoint(width, height);
     }
-    newGrass.push({ x: bestX, y: bestY });
-    allGrass.push({ x: bestX, y: bestY });
-  });
 
-  sim.grass.push(...newGrass);
+    const tooCrowded = sim.grass.some(
+      (g) => Math.hypot(g.x - candidate.x, g.y - candidate.y) < 16
+    );
+    if (!tooCrowded) {
+      sim.grass.push(candidate);
+    }
+  }
 };
 
-export const stepSpecies = (
-  animals: Animal[],
-  prey: Point[],
-  corpses: Corpse[],
-  config: SpeciesStepConfig,
-  simSpeed: number
-): Animal[] => {
-  const nextAnimals: Animal[] = [];
+const moveWithWallBounce = (
+  animal: Animal,
+  speed: number,
+  dt: number,
+  width: number,
+  height: number
+): void => {
+  animal.x += Math.cos(animal.heading) * speed * dt;
+  animal.y += Math.sin(animal.heading) * speed * dt;
 
-  animals.forEach((animal) => {
-    if (animal.divergeTicks && animal.divergeTicks > 0) {
-      animal.divergeTicks -= simSpeed;
-    } else if (animal.health < config.fullHealth) {
-      let target: Point | null = null;
-      let minDist = config.detectionRange;
-      prey.forEach((item) => {
-        const d = Math.hypot(animal.x - item.x, animal.y - item.y);
-        if (d < minDist) {
-          minDist = d;
-          target = item;
-        }
-      });
-      if (target) {
-        animal.heading = Math.atan2(
-          (target as Point).y - animal.y,
-          (target as Point).x - animal.x
-        );
-      } else {
-        animal.heading += (Math.random() - 0.5) * 0.2;
-      }
-    } else {
-      animal.heading += (Math.random() - 0.5) * 0.2;
-    }
+  const minX = BORDER_MARGIN;
+  const maxX = Math.max(BORDER_MARGIN + 10, width - BORDER_MARGIN);
+  const minY = BORDER_MARGIN;
+  const maxY = Math.max(BORDER_MARGIN + 10, height - BORDER_MARGIN);
 
-    animal.x += Math.cos(animal.heading) * config.speed * simSpeed;
-    animal.y += Math.sin(animal.heading) * config.speed * simSpeed;
-    animal.health -= config.metabolism * simSpeed;
-    animal.age += config.ageRate * simSpeed;
+  if (animal.x <= minX) {
+    animal.x = minX;
+    animal.heading = Math.PI - animal.heading;
+  } else if (animal.x >= maxX) {
+    animal.x = maxX;
+    animal.heading = Math.PI - animal.heading;
+  }
 
-    if (animal.x < 0) animal.x = WIDTH;
-    if (animal.x > WIDTH) animal.x = 0;
-    if (animal.y < 0) animal.y = HEIGHT;
-    if (animal.y > HEIGHT) animal.y = 0;
-
-    if (animal.health < config.fullHealth) {
-      const preyIdx = prey.findIndex(
-        (item) => Math.hypot(animal.x - item.x, animal.y - item.y) < config.eatDistance
-      );
-      if (preyIdx !== -1) {
-        prey.splice(preyIdx, 1);
-        if (config.preyCorpseType) {
-          corpses.push({ x: animal.x, y: animal.y, type: config.preyCorpseType, ticksLeft: 60 });
-        }
-        if (Math.random() * 100 < config.reproductionChance) {
-          const babyHealth = Math.max(1, config.foodHealth);
-          animal.health -= babyHealth - config.foodHealth;
-          nextAnimals.push({
-            ...animal,
-            health: babyHealth,
-            age: 0,
-            heading: animal.heading + Math.PI / 4,
-            divergeTicks: 60,
-          });
-        } else {
-          animal.health += config.foodHealth;
-        }
-      }
-    }
-
-    if (animal.health <= 0 || animal.age >= config.maxAge) {
-      corpses.push({ x: animal.x, y: animal.y, type: config.deathCorpseType, ticksLeft: 60 });
-    } else {
-      nextAnimals.push(animal);
-    }
-  });
-
-  return nextAnimals;
+  if (animal.y <= minY) {
+    animal.y = minY;
+    animal.heading = -animal.heading;
+  } else if (animal.y >= maxY) {
+    animal.y = maxY;
+    animal.heading = -animal.heading;
+  }
 };
 
+const findNearest = <T extends Point>(origin: Point, targets: T[], maxRange: number): T | null => {
+  let nearest: T | null = null;
+  let bestDist = maxRange;
+  for (const item of targets) {
+    const d = Math.hypot(origin.x - item.x, origin.y - item.y);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = item;
+    }
+  }
+  return nearest;
+};
+
+/**
+ * Advances one frame of the ecosystem simulation using delta-time normalization.
+ */
 export const stepEcosystem = (
   sim: SimulationState,
-  params: {
-    speed: number;
-    plantGrowthRate: number;
-    rabbitReproductionChance: number;
-    wolfReproductionChance: number;
-  }
+  params: EcosystemParams,
+  deltaMs = 16.67,
+  width = 800,
+  height = 450
 ): void => {
-  const { speed, plantGrowthRate, rabbitReproductionChance, wolfReproductionChance } = params;
-  sim.frameCount++;
+  const dt = (Math.min(deltaMs, 50) / 16.667) * Math.max(0.2, params.speed);
+  sim.frameCount += 1;
+  sim.grassTimer += dt;
 
+  // Decomposers turn organic remains into new grass when plant growth is enabled
   const nextCorpses: Corpse[] = [];
-  sim.corpses.forEach((corpse) => {
-    corpse.ticksLeft -= speed;
+  for (const corpse of sim.corpses) {
+    corpse.ticksLeft -= dt;
     if (corpse.ticksLeft <= 0) {
-      if (sim.grass.length < SIM_CONFIG.grass.max) {
+      if (params.plantGrowthRate > 0 && sim.grass.length < MAX_GRASS) {
         sim.grass.push({ x: corpse.x, y: corpse.y });
       }
     } else {
       nextCorpses.push(corpse);
     }
-  });
+  }
   sim.corpses = nextCorpses;
 
-  if (sim.frameCount % 60 === 0) {
-    growGrass(sim, plantGrowthRate);
+  if (sim.grassTimer >= 25) {
+    sim.grassTimer = 0;
+    growGrass(sim, params.plantGrowthRate, width, height);
   }
 
-  sim.rabbits = stepSpecies(
-    sim.rabbits,
-    sim.grass,
-    sim.corpses,
-    {
-      speed: SIM_CONFIG.rabbit.speed,
-      metabolism: SIM_CONFIG.rabbit.metabolism,
-      ageRate: 0.1,
-      detectionRange: SIM_CONFIG.rabbit.detectionRange,
-      fullHealth: SIM_CONFIG.rabbit.fullHealth,
-      maxAge: SIM_CONFIG.rabbit.maxAge,
-      eatDistance: 15,
-      foodHealth: SIM_CONFIG.grass.healthValue,
-      reproductionChance: rabbitReproductionChance,
-      deathCorpseType: 'bone',
-    },
-    speed
-  );
+  // Step Rabbits (herbivores)
+  const nextRabbits: Animal[] = [];
+  const rabbitCfg = SIM_CONFIG.rabbit;
 
-  sim.wolves = stepSpecies(
-    sim.wolves,
-    sim.rabbits,
-    sim.corpses,
-    {
-      speed: SIM_CONFIG.wolf.speed,
-      metabolism: SIM_CONFIG.wolf.metabolism,
-      ageRate: 0.05,
-      detectionRange: SIM_CONFIG.wolf.detectionRange,
-      fullHealth: SIM_CONFIG.wolf.fullHealth,
-      maxAge: SIM_CONFIG.wolf.maxAge,
-      eatDistance: 20,
-      foodHealth: 1.5,
-      reproductionChance: wolfReproductionChance,
-      deathCorpseType: 'skull',
-      preyCorpseType: 'bone',
-    },
-    speed
-  );
+  for (const rabbit of sim.rabbits) {
+    if (rabbit.cooldownTicks > 0) {
+      rabbit.cooldownTicks = Math.max(0, rabbit.cooldownTicks - dt);
+    }
+
+    const threat = findNearest(rabbit, sim.wolves, rabbitCfg.fleeRange);
+    if (threat) {
+      rabbit.heading = Math.atan2(rabbit.y - threat.y, rabbit.x - threat.x);
+    } else if (rabbit.energy < 85) {
+      const food = findNearest(rabbit, sim.grass, rabbitCfg.detectionRange);
+      if (food) {
+        rabbit.heading = Math.atan2(food.y - rabbit.y, food.x - rabbit.x);
+      } else {
+        rabbit.heading += (Math.random() - 0.5) * 0.25 * dt;
+      }
+    } else {
+      rabbit.heading += (Math.random() - 0.5) * 0.2 * dt;
+    }
+
+    const moveSpeed = threat ? rabbitCfg.speed * 1.25 : rabbitCfg.speed;
+    moveWithWallBounce(rabbit, moveSpeed, dt, width, height);
+
+    rabbit.energy -= rabbitCfg.metabolism * dt;
+    rabbit.age += dt;
+
+    if (rabbit.energy < rabbitCfg.maxEnergy) {
+      const grassIdx = sim.grass.findIndex(
+        (g) => Math.hypot(rabbit.x - g.x, rabbit.y - g.y) < rabbitCfg.eatDistance
+      );
+      if (grassIdx !== -1) {
+        sim.grass.splice(grassIdx, 1);
+        rabbit.energy = Math.min(rabbitCfg.maxEnergy, rabbit.energy + rabbitCfg.eatGain);
+
+        if (
+          rabbit.energy >= rabbitCfg.reproThreshold &&
+          sim.rabbits.length + nextRabbits.length < MAX_RABBITS &&
+          Math.random() * 100 < params.rabbitReproductionChance
+        ) {
+          rabbit.energy -= rabbitCfg.reproCost;
+          nextRabbits.push({
+            x: rabbit.x,
+            y: rabbit.y,
+            energy: rabbitCfg.reproCost + 14,
+            age: 0,
+            heading: rabbit.heading + Math.PI / 3,
+            cooldownTicks: 20,
+          });
+        }
+      }
+    }
+
+    if (rabbit.energy <= 0 || rabbit.age >= rabbitCfg.maxAge) {
+      sim.corpses.push({ x: rabbit.x, y: rabbit.y, type: 'bone', ticksLeft: 55 });
+    } else {
+      nextRabbits.push(rabbit);
+    }
+  }
+  sim.rabbits = nextRabbits;
+
+  // Step Wolves (predators)
+  const nextWolves: Animal[] = [];
+  const wolfCfg = SIM_CONFIG.wolf;
+
+  for (const wolf of sim.wolves) {
+    if (wolf.cooldownTicks > 0) {
+      wolf.cooldownTicks = Math.max(0, wolf.cooldownTicks - dt);
+    }
+
+    if (wolf.cooldownTicks <= 0 && wolf.energy < 88) {
+      const prey = findNearest(wolf, sim.rabbits, wolfCfg.detectionRange);
+      if (prey) {
+        wolf.heading = Math.atan2(prey.y - wolf.y, prey.x - wolf.x);
+      } else {
+        wolf.heading += (Math.random() - 0.5) * 0.2 * dt;
+      }
+    } else {
+      wolf.heading += (Math.random() - 0.5) * 0.2 * dt;
+    }
+
+    moveWithWallBounce(wolf, wolfCfg.speed, dt, width, height);
+
+    wolf.energy -= wolfCfg.metabolism * dt;
+    wolf.age += dt;
+
+    if (wolf.cooldownTicks <= 0 && wolf.energy < wolfCfg.maxEnergy) {
+      const preyIdx = sim.rabbits.findIndex(
+        (r) => Math.hypot(wolf.x - r.x, wolf.y - r.y) < wolfCfg.eatDistance
+      );
+      if (preyIdx !== -1) {
+        const caught = sim.rabbits[preyIdx];
+        sim.rabbits.splice(preyIdx, 1);
+        sim.corpses.push({ x: caught.x, y: caught.y, type: 'bone', ticksLeft: 55 });
+        wolf.energy = Math.min(wolfCfg.maxEnergy, wolf.energy + wolfCfg.eatGain);
+        wolf.cooldownTicks = wolfCfg.huntCooldown;
+
+        if (
+          wolf.energy >= wolfCfg.reproThreshold &&
+          sim.wolves.length + nextWolves.length < MAX_WOLVES &&
+          Math.random() * 100 < params.wolfReproductionChance
+        ) {
+          wolf.energy -= wolfCfg.reproCost;
+          nextWolves.push({
+            x: wolf.x,
+            y: wolf.y,
+            energy: wolfCfg.reproCost + 18,
+            age: 0,
+            heading: wolf.heading - Math.PI / 3,
+            cooldownTicks: wolfCfg.huntCooldown,
+          });
+        }
+      }
+    }
+
+    if (wolf.energy <= 0 || wolf.age >= wolfCfg.maxAge) {
+      sim.corpses.push({ x: wolf.x, y: wolf.y, type: 'skull', ticksLeft: 65 });
+    } else {
+      nextWolves.push(wolf);
+    }
+  }
+  sim.wolves = nextWolves;
 };
 
-export const drawSim = (ctx: CanvasRenderingContext2D, sim: SimulationState): void => {
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+const drawGrassTuft = (ctx: CanvasRenderingContext2D, x: number, y: number, isDark: boolean) => {
+  ctx.strokeStyle = isDark ? '#34d399' : '#16a34a';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 4);
+  ctx.lineTo(x - 5, y - 5);
+  ctx.moveTo(x, y + 4);
+  ctx.lineTo(x, y - 8);
+  ctx.moveTo(x, y + 4);
+  ctx.lineTo(x + 5, y - 5);
+  ctx.stroke();
+};
 
-  const borderHex =
-    typeof window !== 'undefined'
-      ? getComputedStyle(document.documentElement).getPropertyValue('--color-border').trim()
-      : '';
-  ctx.strokeStyle = borderHex || 'rgba(0,0,0,0.03)';
+const drawRabbit = (ctx: CanvasRenderingContext2D, rabbit: Animal, isDark: boolean) => {
+  const facing = Math.cos(rabbit.heading) < 0 ? -1 : 1;
+  ctx.save();
+  ctx.translate(rabbit.x, rabbit.y);
+  ctx.scale(facing, 1);
+
+  // Cotton tail
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(-8, 1, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = isDark ? '#f8fafc' : '#ffffff';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 1, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(6, -3, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  ctx.beginPath();
+  ctx.moveTo(4, -7);
+  ctx.lineTo(2, -15);
+  ctx.lineTo(6, -8);
+  ctx.moveTo(7, -7);
+  ctx.lineTo(7, -15);
+  ctx.lineTo(9, -7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Eye
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(7.5, -3.5, 1.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+};
+
+const drawWolf = (ctx: CanvasRenderingContext2D, wolf: Animal, isDark: boolean) => {
+  const facing = Math.cos(wolf.heading) < 0 ? -1 : 1;
+  ctx.save();
+  ctx.translate(wolf.x, wolf.y);
+  ctx.scale(facing, 1);
+
+  // Tail
+  ctx.strokeStyle = isDark ? '#94a3b8' : '#334155';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-9, 1);
+  ctx.lineTo(-15, -3);
+  ctx.stroke();
+
+  // Body
+  ctx.fillStyle = isDark ? '#64748b' : '#475569';
+  ctx.strokeStyle = isDark ? '#cbd5e1' : '#1e293b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 1, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head + Snout
+  ctx.beginPath();
+  ctx.moveTo(4, -6);
+  ctx.lineTo(15, -2);
+  ctx.lineTo(12, 2);
+  ctx.lineTo(4, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Pointed ears
+  ctx.beginPath();
+  ctx.moveTo(4, -6);
+  ctx.lineTo(3, -13);
+  ctx.lineTo(7, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Eye
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(8.5, -2.5, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+};
+
+const drawNutrientMarker = (ctx: CanvasRenderingContext2D, corpse: Corpse, isDark: boolean) => {
+  ctx.save();
+  ctx.translate(corpse.x, corpse.y);
+  ctx.strokeStyle = corpse.type === 'skull' ? '#fbbf24' : isDark ? '#94a3b8' : '#a8a29e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-4, -4);
+  ctx.lineTo(4, 4);
+  ctx.moveTo(4, -4);
+  ctx.lineTo(-4, 4);
+  ctx.stroke();
+  ctx.restore();
+};
+
+/**
+ * Draws the meadow, grid, plants, rabbits, wolves, and nutrient markers on the canvas.
+ */
+export const drawSim = (
+  ctx: CanvasRenderingContext2D,
+  sim: SimulationState,
+  width: number,
+  height: number,
+  isDark = false
+): void => {
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.fillStyle = isDark ? '#0f1f1c' : '#ecfdf5';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(16, 185, 129, 0.1)';
   ctx.lineWidth = 1;
-  for (let x = 0; x < WIDTH; x += 50) {
+  for (let x = 0; x < width; x += 50) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, HEIGHT);
+    ctx.lineTo(x, height);
     ctx.stroke();
   }
-  for (let y = 0; y < HEIGHT; y += 50) {
+  for (let y = 0; y < height; y += 50) {
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(WIDTH, y);
+    ctx.lineTo(width, y);
     ctx.stroke();
   }
 
-  sim.grass.forEach((g) => {
-    ctx.font = '16px serif';
-    ctx.fillText('🌱', g.x - 8, g.y + 8);
-  });
-  sim.rabbits.forEach((r) => {
-    ctx.font = '24px serif';
-    ctx.save();
-    ctx.translate(r.x, r.y);
-    ctx.fillText('🐇', -12, 12);
-    ctx.restore();
-  });
-  sim.wolves.forEach((w) => {
-    ctx.font = '32px serif';
-    ctx.save();
-    ctx.translate(w.x, w.y);
-    ctx.fillText('🐺', -16, 16);
-    ctx.restore();
-  });
-  sim.corpses.forEach((c) => {
-    ctx.font = '20px serif';
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.fillText(c.type === 'skull' ? '💀' : '🦴', -10, 10);
-    ctx.restore();
-  });
+  for (const g of sim.grass) {
+    drawGrassTuft(ctx, g.x, g.y, isDark);
+  }
+  for (const c of sim.corpses) {
+    drawNutrientMarker(ctx, c, isDark);
+  }
+  for (const r of sim.rabbits) {
+    drawRabbit(ctx, r, isDark);
+  }
+  for (const w of sim.wolves) {
+    drawWolf(ctx, w, isDark);
+  }
 };

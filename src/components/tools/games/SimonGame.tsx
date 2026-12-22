@@ -161,7 +161,7 @@ export const SimonGame = () => {
       baseHeight={isMobile ? 800 : 900} 
       fluid={isMobile}
       alignTop={isMobile}
-      className="flex-col items-center justify-center italic"
+      className="items-center justify-center italic"
     >
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (

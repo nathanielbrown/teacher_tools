@@ -101,22 +101,40 @@ describe('FlashcardPresenter component', () => {
     cancelMock.mockClear();
   });
 
-  it('flips single-word cards, navigates with arrows/buttons, and completes deck', () => {
+  it('hides single-word front behind a play button, auto-speaks by default, flips to reveal word, and navigates deck', () => {
     renderFlashcardPresenter();
 
-    expect(screen.getByTestId('flashcard-front-text')).toHaveTextContent('LION');
+    // Auto-speaks the first card by default
+    expect(speakMock).toHaveBeenCalledWith(expect.objectContaining({ text: 'LION' }));
     expect(screen.getByTestId('flashcard-counter')).toHaveTextContent('Card 1 of 5');
 
-    // Tap card to flip and show letter breakdown
+    // Front face hides the word and shows the Listen button
+    const frontFace = screen.getByTestId('flashcard-front-face');
+    expect(frontFace).toHaveAttribute('aria-hidden', 'false');
+    expect(frontFace).not.toHaveTextContent('LION');
+    expect(screen.getByTestId('flashcard-front-play')).toBeInTheDocument();
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'false');
+
+    // Clicking front play speaks without flipping the card
+    speakMock.mockClear();
+    fireEvent.click(screen.getByTestId('flashcard-front-play'));
+    expect(speakMock).toHaveBeenCalledWith(expect.objectContaining({ text: 'LION' }));
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'false');
+
+    // Tap card to flip and reveal word + letter breakdown
     fireEvent.click(screen.getByTestId('flashcard-stage'));
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'true');
+    expect(screen.getByTestId('flashcard-back-word')).toHaveTextContent('LION');
     expect(screen.getByTestId('flashcard-letter-breakdown')).toBeInTheDocument();
     expect(screen.getByText('4 letters')).toBeInTheDocument();
 
     // Navigate forward and backward using keyboard arrows
+    speakMock.mockClear();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByTestId('flashcard-front-text')).toHaveTextContent('TIGER');
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'false');
+    expect(speakMock).toHaveBeenCalledWith(expect.objectContaining({ text: 'TIGER' }));
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(screen.getByTestId('flashcard-front-text')).toHaveTextContent('LION');
+    expect(speakMock).toHaveBeenCalledWith(expect.objectContaining({ text: 'LION' }));
 
     // Advance to the end of the 5-card deck
     const nextBtn = screen.getByRole('button', { name: /next/i });
@@ -126,9 +144,10 @@ describe('FlashcardPresenter component', () => {
 
     expect(screen.getByTestId('flashcard-done')).toBeInTheDocument();
 
-    // Play again resets to card 1
+    // Play again resets to card 1 unflipped
     fireEvent.click(screen.getByRole('button', { name: /play again/i }));
-    expect(screen.getByTestId('flashcard-front-text')).toHaveTextContent('LION');
+    expect(screen.getByTestId('flashcard-counter')).toHaveTextContent('Card 1 of 5');
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'false');
   });
 
   it('loads two-sided starter deck, flips to back answer, and speaks card', () => {
@@ -141,10 +160,12 @@ describe('FlashcardPresenter component', () => {
 
     // Flip to reveal answer
     fireEvent.click(screen.getByTestId('flashcard-stage'));
+    expect(screen.getByTestId('flashcard-stage')).toHaveAttribute('data-flipped', 'true');
     expect(screen.getByTestId('flashcard-back-text')).toHaveTextContent('12');
 
     // Listen speaks current side
-    fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
-    expect(speakMock).toHaveBeenCalledTimes(1);
+    speakMock.mockClear();
+    fireEvent.click(screen.getByTestId('flashcard-back-face').querySelector('button')!);
+    expect(speakMock).toHaveBeenCalledWith(expect.objectContaining({ text: '12' }));
   });
 });

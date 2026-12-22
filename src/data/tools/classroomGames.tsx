@@ -1,4 +1,4 @@
-import { Palette, Users, Eye, HelpCircle, Image as ImageIcon, TrendingUp, Flame, EyeOff, Calculator } from 'lucide-react';
+import { Palette, Users, Eye, HelpCircle, Image as ImageIcon, TrendingUp, Flame, EyeOff, Calculator, ArrowLeftRight, Clock, Compass } from 'lucide-react';
 import type { Tool } from './types';
 import { HigherOrLower } from '../../components/tools/games/HigherOrLower';
 import { RevealWord } from '../../components/tools/literacy/RevealWord';
@@ -10,6 +10,9 @@ import { GuessingGame } from '../../components/tools/games/GuessingGame';
 import { HotSeat } from '../../components/tools/games/HotSeat';
 import { WhatsMissing } from '../../components/tools/games/WhatsMissing';
 import { TargetNumber } from '../../components/tools/games/TargetNumber';
+import { MathTugOfWar } from '../../components/tools/games/MathTugOfWar';
+import { GuessTime } from '../../components/tools/games/GuessTime';
+import { GuessAngle } from '../../components/tools/games/GuessAngle';
 
 export const classroomGames: Tool[] = [
 // Classroom Games
@@ -132,5 +135,41 @@ export const classroomGames: Tool[] = [
     yearRange: [2, 12],
     description: "Reach the target using the number tiles",
     component: TargetNumber
+  },
+  {
+    id: 'mathtugofwar',
+    name: 'Math Tug of War',
+    icon: ArrowLeftRight,
+    emoji: '🪢',
+    mainSection: 'Classroom Games',
+    section: 'Interactive Games',
+    color: '#2563eb',
+    yearRange: [0, 8],
+    description: 'Two teams race to solve missing-number sums and pull the bar',
+    component: MathTugOfWar,
+  },
+  {
+    id: 'guesstime',
+    name: 'Guess Time',
+    icon: Clock,
+    emoji: '⏱️',
+    mainSection: 'Classroom Games',
+    section: 'Interactive Games',
+    color: '#8b5cf6',
+    yearRange: [0, 12],
+    description: 'Count the hidden seconds and see whose guess is closest',
+    component: GuessTime,
+  },
+  {
+    id: 'guessangle',
+    name: 'Guess Angle',
+    icon: Compass,
+    emoji: '📐',
+    mainSection: 'Classroom Games',
+    section: 'Interactive Games',
+    color: '#f59e0b',
+    yearRange: [2, 12],
+    description: 'Estimate the angle size in degrees and find the closest guess',
+    component: GuessAngle,
   },
 ];

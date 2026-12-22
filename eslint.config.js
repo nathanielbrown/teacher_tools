@@ -51,10 +51,20 @@ export default tseslint.config(
           message: 'Use GDPR-aware `storage` (@utils) or `useLocalStorage` (@hooks) instead of globalThis.localStorage.',
         },
       ],
-      'no-restricted-syntax': ['error', {
-        selector: 'ClassDeclaration',
-        message: 'Prefer functional/declarative TypeScript over ES6 classes (only ToolErrorBoundary.tsx is exempt).',
-      }],
+      'no-restricted-syntax': ['error',
+        {
+          selector: 'ClassDeclaration',
+          message: 'Prefer functional/declarative TypeScript over ES6 classes (only ToolErrorBoundary.tsx is exempt).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="ToolPanel"] > JSXAttribute[name.name="className"] Literal[value=/\\b(flex-col|flex-row|overflow-y-auto)\\b|\\bgap-/]',
+          message: 'ToolPanel className styles the outer clipped card, not the scaled content wrapper. Use alignTop + an inner flex-col/overflow-y-auto wrapper div (or contentClassName) instead.',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="ToolPanel"] > JSXAttribute[name.name="className"] TemplateElement[value.raw=/\\b(flex-col|flex-row|overflow-y-auto)\\b|\\bgap-/]',
+          message: 'ToolPanel className styles the outer clipped card, not the scaled content wrapper. Use alignTop + an inner flex-col/overflow-y-auto wrapper div (or contentClassName) instead.',
+        },
+      ],
       'react-hooks/purity': 'off',
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/immutability': 'off',

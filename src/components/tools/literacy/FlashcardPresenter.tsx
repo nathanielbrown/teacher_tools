@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { motion } from 'framer-motion';
 import {
   BookOpen,
   ChevronLeft,
@@ -51,7 +52,7 @@ const HELP_CONTENT = (
       },
       {
         id: 'flashcards.help.step2',
-        defaultMessage: 'Tap the big <b>card</b> or press <b>Space</b> to flip it.',
+        defaultMessage: 'Listen to the word, then tap the <b>card</b> or press <b>Space</b> to flip and see it.',
       },
       {
         id: 'flashcards.help.step3',
@@ -357,6 +358,9 @@ export const FlashcardPresenter: React.FC = () => {
     activeCard && activeCard.back === null
       ? getLetterBreakdown(frontText)
       : [];
+  const isSingleWordFlip = Boolean(
+    activeCard && prefs.mode === 'flip' && activeCard.back === null
+  );
 
   const progressPct =
     deck.length > 0
@@ -673,115 +677,278 @@ export const FlashcardPresenter: React.FC = () => {
             ) : (
               activeCard && (
                 <div
-                  data-testid="flashcard-stage"
-                  onClick={handleCardTap}
-                  className={`w-full max-w-2xl min-h-[260px] sm:min-h-[340px] rounded-3xl border-4 p-6 sm:p-10 flex flex-col items-center justify-between cursor-pointer select-none transition-colors ${
-                    isFlipped
-                      ? 'bg-primary/5 border-primary'
-                      : 'bg-surface-muted border-border hover:border-primary/50'
-                  }`}
+                  className="w-full max-w-2xl"
+                  style={{ perspective: 1200 }}
                 >
-                  {/* Card Top Bar */}
-                  <div className="w-full flex items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-surface border border-border text-[10px] font-black uppercase tracking-widest text-text/60">
-                      {prefs.mode === 'flash' ? (
-                        <FormattedMessage
-                          id="flashcards.card.word"
-                          defaultMessage="Word"
-                        />
-                      ) : isFlipped ? (
-                        <FormattedMessage
-                          id="flashcards.card.back"
-                          defaultMessage="Back"
-                        />
-                      ) : (
-                        <FormattedMessage
-                          id="flashcards.card.front"
-                          defaultMessage="Front"
-                        />
-                      )}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSpeakCurrent();
-                      }}
-                      aria-label={intl.formatMessage({
-                        id: 'flashcards.action.speak',
-                        defaultMessage: 'Listen',
-                      })}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border-2 border-border text-xs font-black text-text/80 hover:border-primary/40 hover:text-primary transition-colors"
-                    >
-                      <Volume2 size={15} />
-                      <FormattedMessage
-                        id="flashcards.action.speak"
-                        defaultMessage="Listen"
-                      />
-                    </button>
-                  </div>
-
-                  {/* Card Center Content */}
-                  <div className="flex-1 flex flex-col items-center justify-center py-6 w-full text-center">
-                    {!isFlipped || prefs.mode === 'flash' ? (
-                      <span
-                        data-testid="flashcard-front-text"
-                        className={`font-black text-text leading-tight break-words max-w-full ${getAdaptiveFontClass(
-                          frontText
-                        )}`}
+                  {prefs.mode === 'flash' ? (
+                    <motion.div
+                      key={`flash-${currentIndex}-${activeCard.id}`}
+                        data-testid="flashcard-stage"
+                        data-flipped="false"
+                        onClick={handleCardTap}
+                        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96, y: -10 }}
+                        transition={{ duration: 0.2 }}
+                        className="w-full min-h-[260px] sm:min-h-[340px] rounded-3xl border-4 border-border bg-surface-muted hover:border-primary/50 p-6 sm:p-10 flex flex-col items-center justify-between cursor-pointer select-none transition-colors"
                       >
-                        {frontText}
-                      </span>
-                    ) : activeCard.back !== null ? (
-                      <span
-                        data-testid="flashcard-back-text"
-                        className={`font-black text-primary leading-tight break-words max-w-full ${getAdaptiveFontClass(
-                          backText
-                        )}`}
-                      >
-                        {backText}
-                      </span>
-                    ) : (
-                      <div
-                        data-testid="flashcard-letter-breakdown"
-                        className="flex flex-col items-center gap-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-center gap-2">
-                          {letterTiles.map((ch, idx) => (
-                            <span
-                              key={`${ch}-${idx}`}
-                              className="min-w-[44px] h-12 sm:min-w-[56px] sm:h-14 px-2.5 rounded-2xl bg-surface border-2 border-primary/40 flex items-center justify-center text-2xl sm:text-3xl font-black text-primary"
-                            >
-                              {ch}
-                            </span>
-                          ))}
+                        <div className="w-full flex items-center justify-between gap-2">
+                          <span className="px-3 py-1 rounded-full bg-surface border border-border text-[10px] font-black uppercase tracking-widest text-text/60">
+                            <FormattedMessage
+                              id="flashcards.card.word"
+                              defaultMessage="Word"
+                            />
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSpeakCurrent();
+                            }}
+                            aria-label={intl.formatMessage({
+                              id: 'flashcards.action.speak',
+                              defaultMessage: 'Listen',
+                            })}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border-2 border-border text-xs font-black text-text/80 hover:border-primary/40 hover:text-primary transition-colors"
+                          >
+                            <Volume2 size={15} />
+                            <FormattedMessage
+                              id="flashcards.action.speak"
+                              defaultMessage="Listen"
+                            />
+                          </button>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-surface border border-border text-xs font-bold text-text/70">
+
+                        <div className="flex-1 flex flex-col items-center justify-center py-6 w-full text-center">
+                          <span
+                            data-testid="flashcard-front-text"
+                            className={`font-black text-text leading-tight break-words max-w-full ${getAdaptiveFontClass(
+                              frontText
+                            )}`}
+                          >
+                            {frontText}
+                          </span>
+                        </div>
+
+                        <span className="text-xs font-bold text-text/45">
                           <FormattedMessage
-                            id="flashcards.card.letters"
-                            defaultMessage="{count} letters"
-                            values={{ count: letterTiles.length }}
+                            id="flashcards.card.tap_next"
+                            defaultMessage="Tap for next card"
                           />
                         </span>
-                      </div>
-                    )}
-                  </div>
+                      </motion.div>
+                  ) : (
+                    <motion.div
+                      key={`flip-${currentIndex}-${activeCard.id}`}
+                      data-testid="flashcard-stage"
+                      data-flipped={isFlipped ? 'true' : 'false'}
+                      onClick={handleCardTap}
+                      initial={{ rotateY: 0, opacity: 0, scale: 0.96 }}
+                      animate={{
+                        rotateY: isFlipped ? 180 : 0,
+                        opacity: 1,
+                        scale: 1,
+                      }}
+                      transition={{
+                        rotateY: {
+                          type: 'spring',
+                          stiffness: 260,
+                          damping: 22,
+                          mass: 0.9,
+                        },
+                        opacity: { duration: 0.18 },
+                        scale: { duration: 0.2 },
+                      }}
+                      style={{ transformStyle: 'preserve-3d' }}
+                      className="w-full grid grid-cols-1 grid-rows-1 cursor-pointer select-none"
+                    >
+                        {/* Front Face */}
+                        <div
+                          data-testid="flashcard-front-face"
+                          aria-hidden={isFlipped}
+                          style={{
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
+                          }}
+                          className={`col-start-1 row-start-1 w-full min-h-[260px] sm:min-h-[340px] rounded-3xl border-4 border-border bg-surface-muted hover:border-primary/50 p-6 sm:p-10 flex flex-col items-center justify-between transition-colors ${
+                            isFlipped ? 'pointer-events-none' : ''
+                          }`}
+                        >
+                          <div className="w-full flex items-center justify-between gap-2">
+                            <span className="px-3 py-1 rounded-full bg-surface border border-border text-[10px] font-black uppercase tracking-widest text-text/60">
+                              <FormattedMessage
+                                id="flashcards.card.front"
+                                defaultMessage="Front"
+                              />
+                            </span>
+                            {!isSingleWordFlip && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSpeakCurrent();
+                                }}
+                                aria-label={intl.formatMessage({
+                                  id: 'flashcards.action.speak',
+                                  defaultMessage: 'Listen',
+                                })}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border-2 border-border text-xs font-black text-text/80 hover:border-primary/40 hover:text-primary transition-colors"
+                              >
+                                <Volume2 size={15} />
+                                <FormattedMessage
+                                  id="flashcards.action.speak"
+                                  defaultMessage="Listen"
+                                />
+                              </button>
+                            )}
+                          </div>
 
-                  {/* Card Bottom Hint */}
-                  <span className="text-xs font-bold text-text/45">
-                    {prefs.mode === 'flash' ? (
-                      <FormattedMessage
-                        id="flashcards.card.tap_next"
-                        defaultMessage="Tap for next card"
-                      />
-                    ) : (
-                      <FormattedMessage
-                        id="flashcards.card.tap_flip"
-                        defaultMessage="Tap card to flip"
-                      />
+                          <div className="flex-1 flex flex-col items-center justify-center py-6 w-full text-center">
+                            {isSingleWordFlip ? (
+                              <div className="flex flex-col items-center gap-4">
+                                <button
+                                  type="button"
+                                  data-testid="flashcard-front-play"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSpeakCurrent();
+                                  }}
+                                  aria-label={intl.formatMessage({
+                                    id: 'flashcards.action.speak',
+                                    defaultMessage: 'Listen',
+                                  })}
+                                  className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-primary text-white border-4 border-surface flex flex-col items-center justify-center gap-1.5 hover:bg-primary/90 active:scale-95 transition-transform"
+                                >
+                                  <Volume2 size={44} strokeWidth={2.5} />
+                                  <span className="text-xs font-black uppercase tracking-widest">
+                                    <FormattedMessage
+                                      id="flashcards.action.speak"
+                                      defaultMessage="Listen"
+                                    />
+                                  </span>
+                                </button>
+                                <span className="text-xs font-bold text-text/55">
+                                  <FormattedMessage
+                                    id="flashcards.card.listen_hint"
+                                    defaultMessage="Listen, then flip to check"
+                                  />
+                                </span>
+                              </div>
+                            ) : (
+                              <span
+                                data-testid="flashcard-front-text"
+                                className={`font-black text-text leading-tight break-words max-w-full ${getAdaptiveFontClass(
+                                  frontText
+                                )}`}
+                              >
+                                {frontText}
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="text-xs font-bold text-text/45">
+                            <FormattedMessage
+                              id="flashcards.card.tap_flip"
+                              defaultMessage="Tap card to flip"
+                            />
+                          </span>
+                        </div>
+
+                        {/* Back Face */}
+                        <div
+                          data-testid="flashcard-back-face"
+                          aria-hidden={!isFlipped}
+                          style={{
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
+                            transform: 'rotateY(180deg)',
+                          }}
+                          className={`col-start-1 row-start-1 w-full min-h-[260px] sm:min-h-[340px] rounded-3xl border-4 border-primary bg-primary/5 p-6 sm:p-10 flex flex-col items-center justify-between ${
+                            !isFlipped ? 'pointer-events-none' : ''
+                          }`}
+                        >
+                          <div className="w-full flex items-center justify-between gap-2">
+                            <span className="px-3 py-1 rounded-full bg-surface border border-border text-[10px] font-black uppercase tracking-widest text-text/60">
+                              <FormattedMessage
+                                id="flashcards.card.back"
+                                defaultMessage="Back"
+                              />
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSpeakCurrent();
+                              }}
+                              aria-label={intl.formatMessage({
+                                id: 'flashcards.action.speak',
+                                defaultMessage: 'Listen',
+                              })}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border-2 border-border text-xs font-black text-text/80 hover:border-primary/40 hover:text-primary transition-colors"
+                            >
+                              <Volume2 size={15} />
+                              <FormattedMessage
+                                id="flashcards.action.speak"
+                                defaultMessage="Listen"
+                              />
+                            </button>
+                          </div>
+
+                          <div className="flex-1 flex flex-col items-center justify-center py-6 w-full text-center">
+                            {activeCard.back !== null ? (
+                              <span
+                                data-testid="flashcard-back-text"
+                                className={`font-black text-primary leading-tight break-words max-w-full ${getAdaptiveFontClass(
+                                  backText
+                                )}`}
+                              >
+                                {backText}
+                              </span>
+                            ) : (
+                              <div className="flex flex-col items-center gap-5 w-full">
+                                <span
+                                  data-testid="flashcard-back-word"
+                                  className={`font-black text-primary leading-tight break-words max-w-full ${getAdaptiveFontClass(
+                                    frontText
+                                  )}`}
+                                >
+                                  {frontText}
+                                </span>
+                                <div
+                                  data-testid="flashcard-letter-breakdown"
+                                  className="flex flex-col items-center gap-3"
+                                >
+                                  <div className="flex flex-wrap items-center justify-center gap-2">
+                                    {letterTiles.map((ch, idx) => (
+                                      <span
+                                        key={`${ch}-${idx}`}
+                                        className="min-w-[40px] h-11 sm:min-w-[48px] sm:h-12 px-2 rounded-2xl bg-surface border-2 border-primary/40 flex items-center justify-center text-xl sm:text-2xl font-black text-primary"
+                                      >
+                                        {ch}
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <span className="px-3 py-1 rounded-full bg-surface border border-border text-xs font-bold text-text/70">
+                                    <FormattedMessage
+                                      id="flashcards.card.letters"
+                                      defaultMessage="{count} letters"
+                                      values={{ count: letterTiles.length }}
+                                    />
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <span className="text-xs font-bold text-text/45">
+                            <FormattedMessage
+                              id="flashcards.card.tap_flip"
+                              defaultMessage="Tap card to flip"
+                            />
+                          </span>
+                        </div>
+                      </motion.div>
                     )}
-                  </span>
                 </div>
               )
             )}

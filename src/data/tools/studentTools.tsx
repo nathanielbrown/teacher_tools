@@ -1,4 +1,4 @@
-import { Activity, Sparkles, Gamepad2, PenTool, Zap, Calculator, Banknote, Minus, X, Divide, Circle, Cpu, Search, Rocket, Brain, Grid3X3, Music, History, Beaker, Thermometer, Leaf, ArrowDownUp, Droplets, Target, Scale, Theater } from 'lucide-react';
+import { Activity, Atom, Gamepad2, PenTool, Zap, Calculator, Banknote, Minus, X, Divide, Circle, Cpu, Search, Rocket, Brain, Grid3X3, Grid2X2, Music, History, Beaker, Thermometer, Leaf, ArrowDownUp, Droplets, Target, Scale, Theater, Clock, Compass, Layers, Footprints, BarChart3, Snowflake, Cog, Wind, Shapes, Anchor, AlignLeft, Box, Table2 } from 'lucide-react';
 import type { Tool } from './types';
 import { Spelling } from '../../components/tools/literacy/Spelling';
 import { LetterTracing } from '../../components/tools/literacy/LetterTracing';
@@ -6,14 +6,25 @@ import { FindTheWord } from '../../components/tools/literacy/FindTheWord';
 import { Crossword } from '../../components/tools/literacy/Crossword';
 import { TypingGame } from '../../components/tools/literacy/TypingGame';
 import { LearnLines } from '../../components/tools/literacy/LearnLines';
+import { SentenceBuilder } from '../../components/tools/literacy/SentenceBuilder';
 import { ReactionTime } from '../../components/tools/games/ReactionTime';
 import { ChemicalFireworks } from '../../components/tools/science/ChemicalFireworks';
+import { MolecularModels } from '../../components/tools/science/MolecularModels';
 import { ThermalConduction } from '../../components/tools/science/ThermalConduction';
+import { RoomConvection } from '../../components/tools/science/RoomConvection';
 import { EcosystemSimulation } from '../../components/tools/science/EcosystemSimulation';
 import { SpringScales } from '../../components/tools/science/SpringScales';
 import { InkDiffusion } from '../../components/tools/science/InkDiffusion';
 import { StandingWaveSynthesis } from '../../components/tools/science/StandingWaveSynthesis';
-import { SandSimulation } from '../../components/tools/science/SandSimulation';
+import { GearSimulator } from '../../components/tools/science/GearSimulator';
+import { PulleySimulator } from '../../components/tools/science/PulleySimulator';
+import { LogicGateSimulator } from '../../components/tools/science/LogicGateSimulator';
+import { SinkOrFloat } from '../../components/tools/science/SinkOrFloat';
+import { CircuitsBuilder } from '../../components/tools/science/CircuitsBuilder';
+import { PeriodicTable } from '../../components/tools/science/PeriodicTable';
+import { BohrAtom } from '../../components/tools/science/BohrAtom';
+import { KinematicsLab } from '../../components/tools/science/KinematicsLab';
+import { RayOptics } from '../../components/tools/science/RayOptics';
 import { PoolGame } from '../../components/tools/games/PoolGame';
 import { TimesTable } from '../../components/tools/math/TimesTable';
 import { MoneyTool } from '../../components/tools/math/MoneyTool';
@@ -24,11 +35,24 @@ import { MissingDivision } from '../../components/tools/math/MissingDivision';
 import { MarbleCounting } from '../../components/tools/math/MarbleCounting';
 import { BinaryNumbers } from '../../components/tools/math/BinaryNumbers';
 import { BalanceEquations } from '../../components/tools/math/BalanceEquations';
+import { GaltonBoard } from '../../components/tools/math/GaltonBoard';
+import { TangramBuilder } from '../../components/tools/math/TangramBuilder';
+import { TellingTime } from '../../components/tools/math/TellingTime';
+import { AreaPerimeterGrid } from '../../components/tools/math/AreaPerimeterGrid';
+import { FoldingNets } from '../../components/tools/math/FoldingNets';
+import { StatisticsExplorer } from '../../components/tools/math/StatisticsExplorer';
 import { SimonGame } from '../../components/tools/games/SimonGame';
 import { EmojiMatch } from '../../components/tools/games/EmojiMatch';
+import { MathMatch } from '../../components/tools/games/MathMatch';
+import { GuessTime } from '../../components/tools/games/GuessTime';
+import { GuessAngle } from '../../components/tools/games/GuessAngle';
+import { TargetNumber } from '../../components/tools/games/TargetNumber';
+import { TowersOfHanoi } from '../../components/tools/games/TowersOfHanoi';
+import { BridgeCrossing } from '../../components/tools/games/BridgeCrossing';
 import { Sudoku } from '../../components/tools/games/Sudoku';
 import { ClassRex } from '../../components/tools/games/ClassRex';
 import { SongMaker } from '../../components/tools/creative/SongMaker';
+import { SnowflakeMaker } from '../../components/tools/creative/SnowflakeMaker';
 import { TimelineBuilder } from '../../components/tools/creative/TimelineBuilder';
 
 export const studentTools: Tool[] = [
@@ -91,8 +115,7 @@ export const studentTools: Tool[] = [
     color: '#ff6b81', 
     yearRange: [2, 12],
     description: "WPM Analytics & Character Precision Trainer",
-    component: TypingGame,
-    hidden: true
+    component: TypingGame
   },
   { 
     id: 'learnlines', 
@@ -105,6 +128,18 @@ export const studentTools: Tool[] = [
     yearRange: [3, 12],
     description: 'Practice and learn play lines with voice cues',
     component: LearnLines
+  },
+  {
+    id: 'sentencebuilder',
+    name: 'Sentence Builder',
+    icon: AlignLeft,
+    emoji: '📝',
+    mainSection: 'Student Tools',
+    section: 'Literacy',
+    color: '#8b5cf6',
+    yearRange: [1, 8],
+    description: 'Build colour-coded sentences, unscramble puzzles, and identify parts of speech',
+    component: SentenceBuilder,
   },
   
   // Student Tools - Science
@@ -130,8 +165,19 @@ export const studentTools: Tool[] = [
     color: '#fa8231', 
     yearRange: [3, 12],
     description: "Atomic Emission & Spectrometry Lab",
-    component: ChemicalFireworks,
-    hidden: true
+    component: ChemicalFireworks
+  },
+  {
+    id: 'molecularmodels',
+    name: 'Molecular Models',
+    icon: Atom,
+    emoji: '⚛️',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#8b5cf6',
+    yearRange: [4, 12],
+    description: 'Build molecules from atoms and explore them in different views',
+    component: MolecularModels,
   },
   { 
     id: 'thermalconduction', 
@@ -143,8 +189,19 @@ export const studentTools: Tool[] = [
     color: '#ff4757', 
     yearRange: [5, 12],
     description: "Heat Transfer & Thermodynamics Simulation",
-    component: ThermalConduction,
-    hidden: true
+    component: ThermalConduction
+  },
+  {
+    id: 'roomconvection',
+    name: 'Room Convection',
+    icon: Wind,
+    emoji: '🌬️',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#0ea5e9',
+    yearRange: [3, 12],
+    description: 'Explore how air conditioners and stoves move warm and cool air',
+    component: RoomConvection,
   },
   { 
     id: 'ecosystem', 
@@ -156,8 +213,7 @@ export const studentTools: Tool[] = [
     color: '#2ed573', 
     yearRange: [5, 12],
     description: "Biological Interdependence & Population Dynamics",
-    component: EcosystemSimulation,
-    hidden: true
+    component: EcosystemSimulation
   },
   { 
     id: 'springscales', 
@@ -169,8 +225,7 @@ export const studentTools: Tool[] = [
     color: '#6366f1', 
     yearRange: [3, 10],
     description: "Hooke's Law & Force Measurement Lab",
-    component: SpringScales,
-    hidden: true
+    component: SpringScales
   },
   { 
     id: 'inkdiffusion', 
@@ -194,21 +249,7 @@ export const studentTools: Tool[] = [
     color: '#3b82f6', 
     yearRange: [7, 12],
     description: "Wave Mechanics & Frequency Simulation",
-    component: StandingWaveSynthesis,
-    hidden: true
-  },
-  { 
-    id: 'sandsim', 
-    name: 'Sand Simulation', 
-    icon: Sparkles, 
-    emoji: '🏜️', 
-    mainSection: 'Student Tools', 
-    section: 'Science', 
-    color: '#1e90ff', 
-    yearRange: [0, 12],
-    description: "Elemental Chemistry & Physics Sandbox",
-    component: SandSimulation,
-    hidden: true
+    component: StandingWaveSynthesis
   },
   { 
     id: 'poolgame', 
@@ -221,6 +262,114 @@ export const studentTools: Tool[] = [
     yearRange: [3, 12],
     description: "Physics-Based Collision & Momentum Lab",
     component: PoolGame
+  },
+  {
+    id: 'gearsimulator',
+    name: 'Gear Simulator',
+    icon: Cog,
+    emoji: '⚙️',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#f59e0b',
+    yearRange: [1, 10],
+    description: 'Build gear trains and explore speed and direction',
+    component: GearSimulator,
+  },
+  {
+    id: 'pulleysimulator',
+    name: 'Pulley Simulator',
+    icon: ArrowDownUp,
+    emoji: '🏗️',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#0ea5e9',
+    yearRange: [2, 10],
+    description: 'Lift loads with pulleys and compare force and distance',
+    component: PulleySimulator,
+  },
+  {
+    id: 'logicgates',
+    name: 'Logic Gates',
+    icon: Cpu,
+    emoji: '🔌',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#6366f1',
+    yearRange: [4, 12],
+    description: 'Build logic gate circuits, test inputs, and explore truth tables',
+    component: LogicGateSimulator,
+  },
+  {
+    id: 'sinkorfloat',
+    name: 'Sink or Float',
+    icon: Anchor,
+    emoji: '⚓',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#0284c7',
+    yearRange: [0, 6],
+    description: 'Predict, drop everyday objects into different liquids, and explore buoyancy and density',
+    component: SinkOrFloat,
+  },
+  {
+    id: 'circuits',
+    name: 'Circuits Builder',
+    icon: Zap,
+    emoji: '⚡',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#f59e0b',
+    yearRange: [3, 12],
+    description: 'Build simple or Ohm’s Law circuits with bulbs, switches, resistors, and meters',
+    component: CircuitsBuilder,
+  },
+  {
+    id: 'periodictable',
+    name: 'Interactive Periodic Table',
+    icon: Table2,
+    emoji: '🧪',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#14b8a6',
+    yearRange: [5, 12],
+    description: 'Explore all 118 elements, periodic trends, states of matter, and element quizzes',
+    component: PeriodicTable,
+  },
+  {
+    id: 'bohratom',
+    name: 'Bohr Atom Builder',
+    icon: Atom,
+    emoji: '⚛️',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#6366f1',
+    yearRange: [5, 12],
+    description: 'Build atoms, isotopes, and ions with interactive electron shells and challenges',
+    component: BohrAtom,
+  },
+  {
+    id: 'kinematics',
+    name: 'Kinematics Lab',
+    icon: Rocket,
+    emoji: '🚀',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#f97316',
+    yearRange: [8, 12],
+    description: 'Explore projectile trajectories, velocity vectors, and 1D SUVAT motion graphs',
+    component: KinematicsLab,
+  },
+  {
+    id: 'rayoptics',
+    name: 'Ray Optics Bench',
+    icon: Compass,
+    emoji: '🔦',
+    mainSection: 'Student Tools',
+    section: 'Science',
+    color: '#8b5cf6',
+    yearRange: [7, 12],
+    description: 'Trace principal rays through lenses and mirrors, and explore Snell’s Law refraction',
+    component: RayOptics,
   },
   
   // Student Tools - Math
@@ -332,6 +481,78 @@ export const studentTools: Tool[] = [
     description: "Algebraic Reasoning & Mathematical Equality",
     component: BalanceEquations
   },
+  {
+    id: 'galtonboard',
+    name: 'Galton Board',
+    icon: BarChart3,
+    emoji: '📊',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#0ea5e9',
+    yearRange: [4, 12],
+    description: 'Drop beads through pegs to explore the binomial distribution',
+    component: GaltonBoard
+  },
+  {
+    id: 'tangram',
+    name: 'Tangram Builder',
+    icon: Shapes,
+    emoji: '🧩',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#f97316',
+    yearRange: [0, 8],
+    description: 'Arrange the 7 classic shapes to solve puzzles or build your own designs',
+    component: TangramBuilder
+  },
+  {
+    id: 'tellingtime',
+    name: 'Telling Time Practice',
+    icon: Clock,
+    emoji: '🕒',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#0ea5e9',
+    yearRange: [0, 5],
+    description: 'Read clocks, drag hands to set times, and solve elapsed-time challenges',
+    component: TellingTime
+  },
+  {
+    id: 'areaperimeter',
+    name: 'Area & Perimeter Grid',
+    icon: Grid2X2,
+    emoji: '🟦',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#10b981',
+    yearRange: [2, 8],
+    description: 'Paint shapes on a grid to explore area, perimeter, and multiplication arrays',
+    component: AreaPerimeterGrid
+  },
+  {
+    id: 'foldingnets',
+    name: '3D Shapes & Folding Nets',
+    icon: Box,
+    emoji: '🧊',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#6366f1',
+    yearRange: [3, 10],
+    description: 'Fold 2D nets into 3D shapes, explore Euler’s formula, and test cube nets',
+    component: FoldingNets
+  },
+  {
+    id: 'statsexplorer',
+    name: 'Statistics Explorer',
+    icon: BarChart3,
+    emoji: '📈',
+    mainSection: 'Student Tools',
+    section: 'Math',
+    color: '#0ea5e9',
+    yearRange: [6, 12],
+    description: 'Explore mean, median, quartiles, outliers, and spread across synchronized plots',
+    component: StatisticsExplorer,
+  },
   
   // Student Tools - Memory & Games
   { 
@@ -358,6 +579,78 @@ export const studentTools: Tool[] = [
     description: "Visual Memory & Pattern Recognition Lab",
     component: EmojiMatch
   },
+  {
+    id: 'mathmatch',
+    name: 'Math Match',
+    icon: Calculator,
+    emoji: '🧮',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#10b981',
+    yearRange: [0, 8],
+    description: 'Match each math calculation with its answer',
+    component: MathMatch,
+  },
+  {
+    id: 'guesstime',
+    name: 'Guess Time',
+    icon: Clock,
+    emoji: '⏱️',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#8b5cf6',
+    yearRange: [0, 12],
+    description: 'Count the hidden seconds and see whose guess is closest',
+    component: GuessTime,
+  },
+  {
+    id: 'guessangle',
+    name: 'Guess Angle',
+    icon: Compass,
+    emoji: '📐',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#f59e0b',
+    yearRange: [2, 12],
+    description: 'Estimate the angle size in degrees and find the closest guess',
+    component: GuessAngle,
+  },
+  {
+    id: 'targetnumber',
+    name: 'Target Number',
+    icon: Calculator,
+    emoji: '🎯',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#0fb9b1',
+    yearRange: [2, 12],
+    description: 'Reach the target using the number tiles',
+    component: TargetNumber,
+  },
+  {
+    id: 'towersofhanoi',
+    name: 'Towers of Hanoi',
+    icon: Layers,
+    emoji: '🗼',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#8b5cf6',
+    yearRange: [2, 12],
+    description: 'Move the stack of rings to the last pole',
+    component: TowersOfHanoi,
+  },
+  {
+    id: 'bridgecrossing',
+    name: 'Bridge Crossing',
+    icon: Footprints,
+    emoji: '🦊',
+    mainSection: 'Student Tools',
+    section: 'Memory & Games',
+    color: '#f97316',
+    yearRange: [1, 10],
+    description: 'Carry the fox, chicken, and food safely across the bridge',
+    component: BridgeCrossing,
+  },
   { 
     id: 'sudoku', 
     name: 'Sudoku', 
@@ -368,8 +661,7 @@ export const studentTools: Tool[] = [
     color: '#ff6b81', 
     yearRange: [2, 12],
     description: "Logical Deductions & Numerical Strategy",
-    component: Sudoku,
-    hidden: true
+    component: Sudoku
   },
   { 
     id: 'classrex', 
@@ -381,8 +673,7 @@ export const studentTools: Tool[] = [
     color: '#2ed573', 
     yearRange: [0, 12],
     description: "Endless Runner & Reaction Mastery",
-    component: ClassRex,
-    hidden: true
+    component: ClassRex
   },
   
   // Student Tools - Arts & Music
@@ -397,6 +688,18 @@ export const studentTools: Tool[] = [
     yearRange: [0, 12],
     description: "Interactive Step Sequencer & Composition Suite",
     component: SongMaker
+  },
+  {
+    id: 'snowflake',
+    name: 'Make a Snowflake',
+    icon: Snowflake,
+    emoji: '❄️',
+    mainSection: 'Student Tools',
+    section: 'Arts & Music',
+    color: '#38bdf8',
+    yearRange: [0, 12],
+    description: 'Fold and cut paper to create a symmetrical snowflake',
+    component: SnowflakeMaker,
   },
   { 
     id: 'timeline', 

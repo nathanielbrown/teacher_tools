@@ -29,6 +29,8 @@ interface DifficultySpec {
   ops: readonly MathOp[];
 }
 
+const ALL_OPS: readonly MathOp[] = ['+', '-', '×', '÷'];
+
 const SMALL_POOL: readonly number[] = [
   1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10,
 ];
@@ -71,16 +73,16 @@ const DIFFICULTY_SPECS: Record<TargetDifficulty, DifficultySpec> = {
 
 const FALLBACK_PUZZLES: Record<TargetDifficulty, TargetPuzzle> = {
   easy: {
-    target: 28,
+    target: 29,
     tiles: [3, 4, 5, 7, 8],
     solutionSteps: [
-      { left: 4, op: '×', right: 5, result: 20 },
-      { left: 20, op: '+', right: 8, result: 28 },
+      { left: 3, op: '×', right: 7, result: 21 },
+      { left: 21, op: '+', right: 8, result: 29 },
     ],
     difficulty: 'easy',
   },
   medium: {
-    target: 145,
+    target: 146,
     tiles: [25, 2, 3, 5, 7, 9],
     solutionSteps: [
       { left: 25, op: '×', right: 5, result: 125 },
@@ -90,7 +92,7 @@ const FALLBACK_PUZZLES: Record<TargetDifficulty, TargetPuzzle> = {
     difficulty: 'medium',
   },
   hard: {
-    target: 372,
+    target: 370,
     tiles: [75, 50, 2, 4, 6, 8],
     solutionSteps: [
       { left: 75, op: '×', right: 4, result: 300 },
@@ -102,10 +104,6 @@ const FALLBACK_PUZZLES: Record<TargetDifficulty, TargetPuzzle> = {
     difficulty: 'hard',
   },
 };
-
-// Fix fallback medium/hard targets so every fallback matches its own steps cleanly
-FALLBACK_PUZZLES.medium.target = 146;
-FALLBACK_PUZZLES.hard.target = 370;
 
 /**
  * Applies a binary arithmetic operation for Target Number, returning null for
@@ -128,6 +126,32 @@ export const applyOperation = (
   }
 };
 
+interface PoolItem {
+  value: number;
+  usedStepIndices: number[];
+}
+
+/**
+ * Checks whether the target can be reached with a single arithmetic operation
+ * between two distinct starting tiles.
+ */
+export const isSolvableInOneStep = (
+  tiles: readonly number[],
+  target: number
+): boolean => {
+  for (let i = 0; i < tiles.length; i++) {
+    for (let j = 0; j < tiles.length; j++) {
+      if (i === j) continue;
+      for (const op of ALL_OPS) {
+        if (applyOperation(tiles[i], op, tiles[j]) === target) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+};
+
 const drawTiles = (spec: DifficultySpec): number[] => {
   const large = shuffle([...spec.largePool]).slice(0, spec.largeCount);
   const small = shuffle([...SMALL_POOL]).slice(0, spec.smallCount);
@@ -140,9 +164,12 @@ const drawTiles = (spec: DifficultySpec): number[] => {
 export const generateTargetPuzzle = (difficulty: TargetDifficulty): TargetPuzzle => {
   const spec = DIFFICULTY_SPECS[difficulty];
 
-  for (let attempt = 0; attempt < 80; attempt++) {
+  for (let attempt = 0; attempt < 200; attempt++) {
     const tiles = drawTiles(spec);
-    const pool = [...tiles];
+    const pool: PoolItem[] = tiles.map((value) => ({
+      value,
+      usedStepIndices: [],
+    }));
     const steps: EquationStep[] = [];
     const targetSteps =
       spec.minSteps + Math.floor(Math.random() * (spec.maxSteps - spec.minSteps + 1));
@@ -153,8 +180,8 @@ export const generateTargetPuzzle = (difficulty: TargetDifficulty): TargetPuzzle
       for (let i = 0; i < pool.length; i++) {
         for (let j = 0; j < pool.length; j++) {
           if (i === j) continue;
-          const a = pool[i];
-          const b = pool[j];
+          const a = pool[i].value;
+          const b = pool[j].value;
 
           for (const op of spec.ops) {
             if ((op === '×' || op === '÷') && b === 1) continue;
@@ -176,23 +203,37 @@ export const generateTargetPuzzle = (difficulty: TargetDifficulty): TargetPuzzle
       if (candidates.length === 0) break;
 
       const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      const leftItem = pool[picked.i];
+      const rightItem = pool[picked.j];
+      const stepIdx = steps.length;
       const highIdx = Math.max(picked.i, picked.j);
       const lowIdx = Math.min(picked.i, picked.j);
+
       pool.splice(highIdx, 1);
       pool.splice(lowIdx, 1);
-      pool.push(picked.step.result);
       steps.push(picked.step);
 
+      const createdItem: PoolItem = {
+        value: picked.step.result,
+        usedStepIndices: [...leftItem.usedStepIndices, ...rightItem.usedStepIndices, stepIdx],
+      };
+      pool.push(createdItem);
+
+      const essentialSteps = [...createdItem.usedStepIndices]
+        .sort((a, b) => a - b)
+        .map((idx) => steps[idx]);
+
       if (
-        steps.length >= spec.minSteps &&
+        essentialSteps.length >= spec.minSteps &&
         picked.step.result >= spec.minTarget &&
         picked.step.result <= spec.maxTarget &&
-        !tiles.includes(picked.step.result)
+        !tiles.includes(picked.step.result) &&
+        !isSolvableInOneStep(tiles, picked.step.result)
       ) {
         return {
           target: picked.step.result,
           tiles,
-          solutionSteps: steps,
+          solutionSteps: essentialSteps,
           difficulty,
         };
       }

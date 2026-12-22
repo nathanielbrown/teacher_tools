@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, useAnimation } from 'framer-motion';
 import { WHEEL_PALETTE } from '../../data/palettes';
+import { computeSliceTextLayout } from './spinWheelLayout';
 
 interface SpinWheelProps {
   items: Array<string | number>;
@@ -16,7 +17,7 @@ interface SpinWheelProps {
 }
 
 /**
- * Shared trigonometric SVG pie-slice wheel used by NamePicker and NumberSpinner.
+ * Shared trigonometric SVG pie-slice wheel used by NamePicker, NumberSpinner, and CustomSpinner.
  */
 export const SpinWheel: React.FC<SpinWheelProps> = ({
   items,
@@ -27,21 +28,11 @@ export const SpinWheel: React.FC<SpinWheelProps> = ({
   onClick,
   sizeClassName = 'w-full aspect-square',
   pointerSize = 'md',
-  maxLabelChars = 14,
+  maxLabelChars,
   centerHub,
 }) => {
   const count = Math.max(1, items.length);
   const angle = 360 / count;
-
-  const getFontSize = () => {
-    if (count > 30) return 2.4;
-    if (count > 20) return 3.2;
-    if (count > 12) return 4.2;
-    if (count > 6) return 5.5;
-    return 7;
-  };
-
-  const fontSize = getFontSize();
 
   return (
     <div
@@ -87,9 +78,11 @@ export const SpinWheel: React.FC<SpinWheelProps> = ({
                 : `M 50 50 L ${x1} ${y1} A 50 50 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
 
             const midAngle = startAngle + angle / 2;
-            const rawText = String(item);
-            const label =
-              rawText.length > maxLabelChars ? `${rawText.slice(0, maxLabelChars - 1)}…` : rawText;
+            const { lines, fontSize, textX } = computeSliceTextLayout(
+              String(item),
+              count,
+              maxLabelChars
+            );
 
             return (
               <g key={i}>
@@ -100,7 +93,7 @@ export const SpinWheel: React.FC<SpinWheelProps> = ({
                   strokeWidth="0.5"
                 />
                 <text
-                  x={count === 1 ? 50 : 72}
+                  x={textX}
                   y={50}
                   fill="white"
                   fontSize={fontSize}
@@ -110,7 +103,18 @@ export const SpinWheel: React.FC<SpinWheelProps> = ({
                   transform={count === 1 ? undefined : `rotate(${midAngle}, 50, 50)`}
                   className="select-none pointer-events-none"
                 >
-                  {label}
+                  {lines.length === 1 ? (
+                    lines[0]
+                  ) : (
+                    <>
+                      <tspan x={textX} dy={-fontSize * 0.58}>
+                        {lines[0]}
+                      </tspan>
+                      <tspan x={textX} dy={fontSize * 1.16}>
+                        {lines[1]}
+                      </tspan>
+                    </>
+                  )}
                 </text>
               </g>
             );

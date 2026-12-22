@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Shuffle,
   RotateCcw,
+  Users,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocalStorage, useIsMobile } from '@hooks';
@@ -9,7 +10,7 @@ import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { audioEngine, navigateTo, shuffle } from '@utils';
 import { ToolPanel, ClassPanel, HelpSteps, PaginationBar } from '@shared';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 
 // Help Content
 const HELP_CONTENT = (
@@ -39,9 +40,16 @@ const HELP_CONTENT = (
 
 export const GroupMaker = () => {
   const { settings } = useSettings();
+  const intl = useIntl();
   const isMobile = useIsMobile();
-  const [selectedClassId, setSelectedClassId] = useLocalStorage('group_maker_class_id', 'blank');
-  const [editedStudents, setEditedStudents] = useLocalStorage<string[]>('group_maker_students', []);
+  const defaultClassId = settings.classes[0]?.id ?? 'blank';
+  const defaultStudents = useMemo(
+    () => settings.classes.find((c) => c.id === defaultClassId)?.students ?? [],
+    [settings.classes, defaultClassId]
+  );
+
+  const [selectedClassId, setSelectedClassId] = useLocalStorage('group_maker_class_id', defaultClassId);
+  const [editedStudents, setEditedStudents] = useLocalStorage<string[]>('group_maker_students', defaultStudents);
   const [mode, setMode] = useLocalStorage<'groups' | 'students'>('group_maker_mode', 'groups');
   const [count, setCount] = useLocalStorage('group_maker_count', 4);
   const [groups, setGroups] = useLocalStorage<string[][]>('group_maker_groups', []);
@@ -133,19 +141,44 @@ export const GroupMaker = () => {
   const prevClassIdRef = useRef(selectedClassId);
 
   useEffect(() => {
-    // Only initialize/switch class if it's the first time or the class ID actually changed
-    if (editedStudents.length === 0 || prevClassIdRef.current !== selectedClassId) {
-      const cls = settings.classes.find(c => c.id === selectedClassId);
+    if (selectedClassId !== 'blank' && !settings.classes.some((c) => c.id === selectedClassId)) {
+      setSelectedClassId(defaultClassId);
+      return;
+    }
+
+    if (prevClassIdRef.current !== selectedClassId) {
+      const cls = settings.classes.find((c) => c.id === selectedClassId);
       if (cls) {
         setEditedStudents(cls.students);
-        setGroups([]); // Reset groups when class changes
+        setGroups([]);
       } else if (selectedClassId === 'blank') {
         setEditedStudents([]);
         setGroups([]);
       }
       prevClassIdRef.current = selectedClassId;
+    } else if (selectedClassId !== 'blank' && editedStudents.length === 0) {
+      const cls = settings.classes.find((c) => c.id === selectedClassId);
+      if (cls && cls.students.length > 0) {
+        setEditedStudents(cls.students);
+      }
     }
-  }, [selectedClassId, settings.classes, editedStudents.length, setEditedStudents, setGroups]);
+  }, [
+    selectedClassId,
+    defaultClassId,
+    settings.classes,
+    editedStudents.length,
+    setSelectedClassId,
+    setEditedStudents,
+    setGroups,
+  ]);
+
+  const activeClass = useMemo(
+    () => settings.classes.find((c) => c.id === selectedClassId),
+    [settings.classes, selectedClassId]
+  );
+  const selectedClassName = activeClass
+    ? activeClass.name
+    : intl.formatMessage({ id: 'classpanel.option.blank', defaultMessage: '(Blank)' });
 
   const makeGroups = () => {
     if (!editedStudents.length) return;
@@ -226,22 +259,43 @@ export const GroupMaker = () => {
         alignTop
       >
         <div className="w-full flex flex-col gap-2 md:gap-4 relative z-10 h-full overflow-hidden p-2.5 md:p-6">
-          
+          {/* Selected Class Indicator */}
+          <div className="flex items-center justify-center shrink-0">
+            <button
+              type="button"
+              data-testid="groupmaker-selected-class"
+              onClick={() => {
+                setIsClassPanelOpen((prev) => !prev);
+                audioEngine.playTick(settings.soundTheme);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface border-2 border-border hover:border-primary/50 transition-colors text-xs md:text-sm font-black text-text"
+            >
+              <Users size={15} className="text-primary shrink-0" />
+              <span className="text-text/60 uppercase tracking-wider">
+                <FormattedMessage id="groupmaker.selected_class" defaultMessage="Class:" />
+              </span>
+              <span className="text-primary">{selectedClassName}</span>
+              <span className="px-2 py-0.5 rounded-full bg-surface-muted text-text/70 text-[11px] tabular-nums">
+                {editedStudents.length}
+              </span>
+            </button>
+          </div>
+
           {/* Top Control Bar (Config) */}
-          <div className="h-auto md:h-[120px] p-2.5 md:p-0 flex items-center justify-center bg-surface/60 backdrop-blur-md rounded-[1.5rem] md:rounded-[3rem] border-2 md:border-4 border-white shrink-0 w-full">
+          <div className="h-auto md:h-[120px] p-2.5 md:p-0 flex items-center justify-center bg-surface/60 backdrop-blur-md rounded-[1.5rem] md:rounded-[3rem] border-2 md:border-4 border-border shrink-0 w-full">
             <div className="flex flex-col md:flex-row items-center gap-2 md:gap-8 w-full md:w-auto">
               <div className="flex flex-row items-center gap-2 md:gap-8 w-full md:w-auto justify-between md:justify-start">
                 {/* Mode Toggle */}
-                <div className="flex-1 md:flex-none bg-surface/60 p-1 md:p-2 rounded-[1.25rem] md:rounded-[2.5rem] flex items-center h-11 md:h-20 border-2 md:border-4 border-white shrink-0">
+                <div className="flex-1 md:flex-none bg-surface/60 p-1 md:p-2 rounded-[1.25rem] md:rounded-[2.5rem] flex items-center h-11 md:h-20 border-2 md:border-4 border-border shrink-0">
                   <button 
                     onClick={() => { setMode('groups'); audioEngine.playTick(settings.soundTheme); }}
-                    className={`w-1/2 md:w-auto h-full px-2 md:px-8 rounded-[0.75rem] md:rounded-2xl text-[9px] md:text-base font-black uppercase tracking-widest transition-all ${mode === 'groups' ? 'bg-primary text-white scale-105 z-10' : 'text-neutral-400 hover:text-slate-600'}`}
+                    className={`w-1/2 md:w-auto h-full px-2 md:px-8 rounded-[0.75rem] md:rounded-2xl text-[9px] md:text-base font-black uppercase tracking-widest transition-all ${mode === 'groups' ? 'bg-primary text-white scale-105 z-10' : 'text-neutral-400 hover:text-text'}`}
                   >
                     <FormattedMessage id="groupmaker.mode.groups" defaultMessage="Total Groups" />
                   </button>
                   <button 
                     onClick={() => { setMode('students'); audioEngine.playTick(settings.soundTheme); }}
-                    className={`w-1/2 md:w-auto h-full px-2 md:px-10 rounded-[0.75rem] md:rounded-2xl text-[9px] md:text-base font-black uppercase tracking-widest transition-all ${mode === 'students' ? 'bg-primary text-white scale-105 z-10' : 'text-neutral-400 hover:text-slate-600'}`}
+                    className={`w-1/2 md:w-auto h-full px-2 md:px-10 rounded-[0.75rem] md:rounded-2xl text-[9px] md:text-base font-black uppercase tracking-widest transition-all ${mode === 'students' ? 'bg-primary text-white scale-105 z-10' : 'text-neutral-400 hover:text-text'}`}
                   >
                     <FormattedMessage id="groupmaker.mode.size" defaultMessage="Size Limit" />
                   </button>
@@ -255,7 +309,7 @@ export const GroupMaker = () => {
                     min={1}
                     max={editedStudents.length || 100}
                     onChange={(e) => { setCount(parseInt(e.target.value) || 1); audioEngine.playTick(settings.soundTheme); }}
-                    className="w-full md:w-28 h-full bg-surface/80 border-2 md:border-4 border-white focus:border-indigo-400 rounded-[1rem] md:rounded-2xl text-center font-black text-xl md:text-4xl text-black outline-none transition-all italic"
+                    className="w-full md:w-28 h-full bg-surface/80 border-2 md:border-4 border-border focus:border-primary rounded-[1rem] md:rounded-2xl text-center font-black text-xl md:text-4xl text-text outline-none transition-all italic"
                   />
                 </div>
               </div>
@@ -304,9 +358,9 @@ export const GroupMaker = () => {
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ delay: index * 0.05 }}
-                        className="bg-surface rounded-[1rem] md:rounded-[2rem] border-2 md:border-4 border-white overflow-hidden flex flex-col h-fit transition-all group/card"
+                        className="bg-surface rounded-[1rem] md:rounded-[2rem] border-2 md:border-4 border-border overflow-hidden flex flex-col h-fit transition-all group/card"
                       >
-                        <div className="px-2.5 md:px-5 py-1.5 md:py-3.5 flex flex-col md:flex-row items-center justify-between border-b-2 md:border-b-4 border-border bg-slate-50/50 shrink-0 gap-1 md:gap-0">
+                        <div className="px-2.5 md:px-5 py-1.5 md:py-3.5 flex flex-col md:flex-row items-center justify-between border-b-2 md:border-b-4 border-border bg-surface-muted/60 shrink-0 gap-1 md:gap-0">
                           <h3 className="font-black text-primary text-xs md:text-base tracking-widest text-center md:text-left">
                             <FormattedMessage id="groupmaker.team" defaultMessage="Team {n}" values={{ n: idx + 1 }} />
                           </h3>
@@ -349,7 +403,7 @@ export const GroupMaker = () => {
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="h-full flex flex-col items-center justify-center py-20 bg-surface/10 rounded-[5rem] border-8 border-dashed border-white/40"
+                  className="h-full flex flex-col items-center justify-center py-20 bg-surface/10 rounded-[5rem] border-8 border-dashed border-border"
                 />
               )}
             </AnimatePresence>
@@ -363,7 +417,7 @@ export const GroupMaker = () => {
               setCurrentPage(page);
               audioEngine.playTick(settings.soundTheme);
             }}
-            className="pt-1.5 md:pt-3 border-t-2 md:border-t-4 border-white select-none w-full bg-surface/40 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 rounded-[1rem] md:rounded-2xl justify-between"
+            className="pt-1.5 md:pt-3 border-t-2 md:border-t-4 border-border select-none w-full bg-surface/40 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 rounded-[1rem] md:rounded-2xl justify-between"
             label={
               <FormattedMessage
                 id="starchart.pagination.page"

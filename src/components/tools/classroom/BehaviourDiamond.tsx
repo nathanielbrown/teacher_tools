@@ -407,7 +407,7 @@ export const BehaviourDiamond = () => {
           RIGHT: MAIN CONTENT AREA (Behaviour Diamond Flex Row Stack)
           ======================================================== */}
       <ToolPanel
-        className={`${isConfigOpen && isMobile ? 'hidden' : 'flex-1'} p-6 flex flex-col relative overflow-hidden`}
+        className={`${isConfigOpen && isMobile ? 'hidden' : 'flex-1'} p-6 relative overflow-hidden`}
         fluid={true}
       >
         {selectedClassId === 'blank' || studentsList.length === 0 ? (

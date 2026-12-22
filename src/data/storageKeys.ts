@@ -9,4 +9,5 @@ export const STORAGE_KEYS = {
   ACTIVE_TAB: 'app_active_tab',
   SIDEBAR_MODE: 'layout_sidebar_mode',
   WORD_LISTS: 'word_manager_lists',
+  USAGE_STATS: 'app_usage_stats',
 } as const;

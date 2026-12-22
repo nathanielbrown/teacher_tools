@@ -1,514 +1,509 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Grid3X3, RotateCcw, Trophy, Volume2, Target } from 'lucide-react';
+import { Lightbulb, Plus, Trophy, Grid3X3 } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useLocalStorage } from '@hooks';
-import { audioEngine, shuffle } from '@utils';
-import { ToolPanel, HelpSteps } from '@shared';
+import { useLocalStorage, useIsMobile } from '@hooks';
+import { audioEngine } from '@utils';
+import { HelpSteps, SettingsPanel, SettingsToggle } from '@shared';
+import {
+  SudokuMode,
+  getSudokuConfig,
+  createEmptyGrid,
+  hasConflict,
+  generatePuzzle,
+  isGridValid,
+  isPuzzleSolved,
+  findHintCell,
+} from './Sudoku/engine';
 
-const DIFFICULTIES = ['Easy', 'Medium', 'Hard'] as const;
+export const Sudoku: React.FC = () => {
+  const intl = useIntl();
+  const { settings } = useSettings();
+  const isMobile = useIsMobile();
+
+  const [mode, setMode] = useLocalStorage<SudokuMode>('sudoku_mode', 'easy9');
+  const [grid, setGrid] = useLocalStorage<number[][]>('sudoku_grid', createEmptyGrid(9));
+  const [initialGrid, setInitialGrid] = useLocalStorage<number[][]>(
+    'sudoku_initial_grid',
+    createEmptyGrid(9)
+  );
+  const [solution, setSolution] = useLocalStorage<number[][] | null>('sudoku_solution', null);
+  const [status, setStatus] = useLocalStorage<'playing' | 'solved'>('sudoku_status', 'playing');
+  const [showMistakes, setShowMistakes] = useLocalStorage<boolean>('sudoku_show_mistakes', true);
+  const [stats, setStats] = useLocalStorage<Record<string, number>>('sudoku_stats', {
+    kid4: 0,
+    junior6: 0,
+    easy9: 0,
+    medium9: 0,
+    hard9: 0,
+  });
+
+  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
+  const [hintCell, setHintCell] = useState<{ row: number; col: number } | null>(null);
+
+  const soundThemeRef = useRef(settings.soundTheme);
+  useEffect(() => {
+    soundThemeRef.current = settings.soundTheme;
+  }, [settings.soundTheme]);
+
+  const config = getSudokuConfig(mode);
+  const { size, boxRows, boxCols } = config;
+
+  const startNewPuzzle = useCallback(
+    (targetMode: SudokuMode = mode) => {
+      const generated = generatePuzzle(targetMode);
+      setGrid(generated.puzzle.map((row) => [...row]));
+      setInitialGrid(generated.puzzle.map((row) => [...row]));
+      setSolution(generated.solution);
+      setStatus('playing');
+      setSelected(null);
+      setHintCell(null);
+    },
+    [mode, setGrid, setInitialGrid, setSolution, setStatus]
+  );
+
+  // Guard against empty or mismatched grids from previous versions / mode switches
+  useEffect(() => {
+    const hasValidDimensions =
+      isGridValid(grid, size) &&
+      isGridValid(initialGrid, size) &&
+      isGridValid(solution, size);
+    const hasAnyClues =
+      hasValidDimensions && initialGrid.some((row) => row.some((cell) => cell !== 0));
+
+    if (!hasValidDimensions || !hasAnyClues) {
+      startNewPuzzle(mode);
+    }
+  }, [grid, initialGrid, solution, size, mode, startNewPuzzle]);
+
+  const activeGrid = isGridValid(grid, size) ? grid : createEmptyGrid(size);
+  const activeInitial = isGridValid(initialGrid, size) ? initialGrid : createEmptyGrid(size);
+  const activeSolution = isGridValid(solution, size) ? solution : null;
+
+  const applyWinCheck = useCallback(
+    (nextGrid: number[][]) => {
+      if (isPuzzleSolved(nextGrid, activeSolution, boxRows, boxCols)) {
+        setStatus('solved');
+        setStats((prev) => ({ ...prev, [mode]: (prev[mode] || 0) + 1 }));
+        setSelected(null);
+        audioEngine.playSuccess(soundThemeRef.current);
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.65 } });
+      }
+    },
+    [activeSolution, boxRows, boxCols, mode, setStats, setStatus]
+  );
+
+  const handleNumberInput = useCallback(
+    (num: number) => {
+      if (!selected || status !== 'playing') return;
+      if (num < 0 || num > size) return;
+      if (activeInitial[selected.row]?.[selected.col] !== 0) return;
+
+      const nextGrid = activeGrid.map((row, rIdx) =>
+        rIdx === selected.row
+          ? row.map((val, cIdx) => (cIdx === selected.col ? num : val))
+          : [...row]
+      );
+      setGrid(nextGrid);
+      setHintCell(null);
+      audioEngine.playTick(soundThemeRef.current);
+      applyWinCheck(nextGrid);
+    },
+    [selected, status, size, activeInitial, activeGrid, setGrid, applyWinCheck]
+  );
+
+  const handleCellClick = useCallback(
+    (r: number, c: number) => {
+      if (status !== 'playing') return;
+      setSelected({ row: r, col: c });
+      if (activeInitial[r]?.[c] !== 0) return;
+
+      const nextVal = ((activeGrid[r]?.[c] ?? 0) + 1) % (size + 1);
+      const nextGrid = activeGrid.map((row, rIdx) =>
+        rIdx === r ? row.map((val, cIdx) => (cIdx === c ? nextVal : val)) : [...row]
+      );
+      setGrid(nextGrid);
+      setHintCell(null);
+      audioEngine.playTick(soundThemeRef.current);
+      applyWinCheck(nextGrid);
+    },
+    [status, activeInitial, activeGrid, size, setGrid, applyWinCheck]
+  );
+
+  const handleCellContextMenu = useCallback(
+    (e: React.MouseEvent, r: number, c: number) => {
+      e.preventDefault();
+      if (status !== 'playing') return;
+      setSelected({ row: r, col: c });
+      if (activeInitial[r]?.[c] !== 0) return;
+
+      const nextVal = ((activeGrid[r]?.[c] ?? 0) + size) % (size + 1);
+      const nextGrid = activeGrid.map((row, rIdx) =>
+        rIdx === r ? row.map((val, cIdx) => (cIdx === c ? nextVal : val)) : [...row]
+      );
+      setGrid(nextGrid);
+      setHintCell(null);
+      audioEngine.playTick(soundThemeRef.current);
+      applyWinCheck(nextGrid);
+    },
+    [status, activeInitial, activeGrid, size, setGrid, applyWinCheck]
+  );
+
+  const handleHint = useCallback(() => {
+    if (status !== 'playing' || !activeSolution) return;
+    const hint = findHintCell(activeGrid, activeInitial, activeSolution, selected);
+    if (!hint) return;
+
+    const nextGrid = activeGrid.map((row, rIdx) =>
+      rIdx === hint.row
+        ? row.map((val, cIdx) => (cIdx === hint.col ? hint.value : val))
+        : [...row]
+    );
+    setGrid(nextGrid);
+    setSelected({ row: hint.row, col: hint.col });
+    setHintCell({ row: hint.row, col: hint.col });
+    audioEngine.playReady(soundThemeRef.current);
+    applyWinCheck(nextGrid);
+  }, [status, activeSolution, activeGrid, activeInitial, selected, setGrid, applyWinCheck]);
+
+  const handleReset = useCallback(() => {
+    setGrid(activeInitial.map((row) => [...row]));
+    setStatus('playing');
+    setSelected(null);
+    setHintCell(null);
+    audioEngine.playTick(soundThemeRef.current);
+  }, [activeInitial, setGrid, setStatus]);
+
+  const handleModeChange = useCallback(
+    (nextMode: SudokuMode) => {
+      setMode(nextMode);
+      startNewPuzzle(nextMode);
+      audioEngine.playTick(soundThemeRef.current);
+    },
+    [setMode, startNewPuzzle]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      if (status !== 'playing') return;
+
+      if (e.key >= '1' && e.key <= String(size)) {
+        handleNumberInput(parseInt(e.key, 10));
+      } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+        handleNumberInput(0);
+      } else if (selected) {
+        if (e.key === 'ArrowUp' && selected.row > 0) {
+          e.preventDefault();
+          setSelected({ row: selected.row - 1, col: selected.col });
+        } else if (e.key === 'ArrowDown' && selected.row < size - 1) {
+          e.preventDefault();
+          setSelected({ row: selected.row + 1, col: selected.col });
+        } else if (e.key === 'ArrowLeft' && selected.col > 0) {
+          e.preventDefault();
+          setSelected({ row: selected.row, col: selected.col - 1 });
+        } else if (e.key === 'ArrowRight' && selected.col < size - 1) {
+          e.preventDefault();
+          setSelected({ row: selected.row, col: selected.col + 1 });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [status, size, selected, handleNumberInput]);
+
+  const headerActions = useMemo(
+    () => (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleHint}
+          disabled={status !== 'playing' || !activeSolution}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-info-bg border-2 border-info-border text-info font-black text-xs uppercase tracking-wider disabled:opacity-40 transition-all active:scale-95"
+        >
+          <Lightbulb size={14} aria-hidden="true" />
+          <span className="hidden sm:inline">
+            <FormattedMessage id="sudoku.action.hint" defaultMessage="Hint" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            startNewPuzzle(mode);
+            audioEngine.playTick(soundThemeRef.current);
+          }}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider transition-all active:scale-95"
+        >
+          <Plus size={14} aria-hidden="true" />
+          <span className="hidden sm:inline">
+            <FormattedMessage id="sudoku.action.new_game" defaultMessage="New Puzzle" />
+          </span>
+        </button>
+      </div>
+    ),
+    [handleHint, status, activeSolution, startNewPuzzle, mode]
+  );
+
+  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
+    onReset: handleReset,
+    help: HELP_CONTENT,
+    hasConfig: true,
+    actions: headerActions,
+  });
+
+  useEffect(() => {
+    setIsConfigOpen(!isMobile);
+  }, [isMobile, setIsConfigOpen]);
+
+  const totalSolved = Object.values(stats).reduce((sum, val) => sum + Number(val || 0), 0);
+  const selectedVal = selected ? activeGrid[selected.row]?.[selected.col] || 0 : 0;
+
+  return (
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full min-h-0 overflow-hidden">
+      <SettingsPanel
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+        title={intl.formatMessage({
+          id: 'sudoku.config.title',
+          defaultMessage: 'Puzzle Settings',
+        })}
+        compact
+      >
+        <div className="space-y-5">
+          <div className="space-y-2.5">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+              <FormattedMessage id="sudoku.config.level" defaultMessage="Grid & Level" />
+            </span>
+            <div className="grid grid-cols-1 gap-2">
+              {MODE_OPTIONS.map((option) => {
+                const isActive = mode === option.mode;
+                return (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    onClick={() => handleModeChange(option.mode)}
+                    className={`flex items-center justify-between px-4 py-3 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition-all active:scale-[0.99] ${
+                      isActive
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-surface text-text border-border hover:border-primary/40'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Grid3X3 size={14} aria-hidden="true" />
+                      <FormattedMessage id={option.labelId} defaultMessage={option.defaultLabel} />
+                    </span>
+                    <span className={`text-[11px] tabular-nums ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
+                      {stats[option.mode] || 0}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <SettingsToggle
+            label={
+              <FormattedMessage id="sudoku.config.show_mistakes" defaultMessage="Show Mistakes" />
+            }
+            isOn={showMistakes}
+            onToggle={() => setShowMistakes((prev) => !prev)}
+          />
+
+          <div className="p-4 rounded-2xl bg-surface-muted border-2 border-border flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+              <FormattedMessage id="sudoku.stats.solved" defaultMessage="Solved" />
+            </span>
+            <span className="text-2xl font-black text-primary tabular-nums">{totalSolved}</span>
+          </div>
+        </div>
+      </SettingsPanel>
+
+      {/* Main Board Stage */}
+      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 lg:p-6 flex flex-col items-center justify-between gap-3 overflow-y-auto">
+        <div className="flex items-center justify-between w-full max-w-lg shrink-0">
+          <div className="px-3 py-1.5 rounded-xl bg-info-bg border border-info-border text-info text-xs font-black uppercase tracking-wider">
+            <FormattedMessage
+              id={MODE_OPTIONS.find((m) => m.mode === mode)?.labelId ?? 'sudoku.mode.easy9'}
+              defaultMessage={MODE_OPTIONS.find((m) => m.mode === mode)?.defaultLabel ?? '9×9 Easy'}
+            />
+          </div>
+          <p className="text-xs font-bold text-slate-400 text-right">
+            <FormattedMessage
+              id="sudoku.status.tap_hint"
+              defaultMessage="Tap a box to change its number"
+            />
+          </p>
+        </div>
+
+        {/* Square Sudoku Grid */}
+        <div className="relative w-full max-w-[min(520px,64vh)] aspect-square shrink-0 my-auto">
+          <div
+            className="grid w-full h-full rounded-2xl border-4 border-text bg-surface overflow-hidden"
+            style={{
+              gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
+            }}
+          >
+            {activeGrid.map((row, r) =>
+              row.map((cell, c) => {
+                const isSelected = selected?.row === r && selected?.col === c;
+                const isInitial = activeInitial[r][c] !== 0;
+                const isHinted = hintCell?.row === r && hintCell?.col === c;
+                const sameGroup =
+                  selected &&
+                  (selected.row === r ||
+                    selected.col === c ||
+                    (Math.floor(selected.row / boxRows) === Math.floor(r / boxRows) &&
+                      Math.floor(selected.col / boxCols) === Math.floor(c / boxCols)));
+                const sameNumber = selectedVal !== 0 && cell === selectedVal;
+
+                const hasBoxConflict =
+                  showMistakes &&
+                  cell !== 0 &&
+                  hasConflict(activeGrid, r, c, cell, boxRows, boxCols, true);
+                const matchesWrongSolution =
+                  showMistakes &&
+                  cell !== 0 &&
+                  !isInitial &&
+                  activeSolution !== null &&
+                  activeSolution[r]?.[c] !== cell;
+                const isWrong = hasBoxConflict || matchesWrongSolution;
+
+                const rightBorder =
+                  c === size - 1
+                    ? ''
+                    : (c + 1) % boxCols === 0
+                    ? 'border-r-2 border-r-text'
+                    : 'border-r border-r-border';
+                const bottomBorder =
+                  r === size - 1
+                    ? ''
+                    : (r + 1) % boxRows === 0
+                    ? 'border-b-2 border-b-text'
+                    : 'border-b border-b-border';
+
+                let cellStyle = isInitial
+                  ? 'bg-surface-muted text-text font-black'
+                  : 'bg-surface text-primary font-extrabold';
+                if (sameGroup && !isSelected) {
+                  cellStyle = isInitial
+                    ? 'bg-primary/10 text-text font-black'
+                    : 'bg-primary/5 text-primary font-extrabold';
+                }
+                if (sameNumber && !isSelected) {
+                  cellStyle = 'bg-primary/20 text-primary font-black';
+                }
+                if (isHinted && !isSelected) {
+                  cellStyle = 'bg-success-bg text-success font-black';
+                }
+                if (isWrong && !isSelected) {
+                  cellStyle = 'bg-caution-bg text-caution font-black';
+                }
+                if (isSelected) {
+                  cellStyle = isWrong
+                    ? 'bg-caution text-white font-black'
+                    : 'bg-primary text-white font-black';
+                }
+
+                const fontSizeClass =
+                  size === 4
+                    ? 'text-2xl sm:text-3xl'
+                    : size === 6
+                    ? 'text-xl sm:text-2xl'
+                    : 'text-lg sm:text-2xl';
+
+                return (
+                  <button
+                    key={`${r}-${c}`}
+                    type="button"
+                    aria-label={`Row ${r + 1} Column ${c + 1}${cell ? ` value ${cell}` : ' empty'}`}
+                    onClick={() => handleCellClick(r, c)}
+                    onContextMenu={(e) => handleCellContextMenu(e, r, c)}
+                    className={`flex items-center justify-center tabular-nums transition-colors select-none ${fontSizeClass} ${rightBorder} ${bottomBorder} ${cellStyle}`}
+                  >
+                    {cell !== 0 ? cell : ''}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          <AnimatePresence>
+            {status === 'solved' && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 bg-surface/95 backdrop-blur-md rounded-2xl border-4 border-success-border flex flex-col items-center justify-center p-6 text-center z-20 gap-4"
+              >
+                <div className="w-20 h-20 rounded-3xl bg-amber-400 text-white flex items-center justify-center">
+                  <Trophy size={44} strokeWidth={2.5} aria-hidden="true" />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-text uppercase tracking-tight">
+                  <FormattedMessage id="sudoku.status.winner" defaultMessage="You Solved It!" />
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    startNewPuzzle(mode);
+                    audioEngine.playTick(soundThemeRef.current);
+                  }}
+                  className="px-8 py-3.5 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-wider active:scale-95 transition-transform"
+                >
+                  <FormattedMessage id="sudoku.status.next_puzzle" defaultMessage="Next Puzzle" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ModeOption {
+  mode: SudokuMode;
+  labelId: string;
+  defaultLabel: string;
+}
+
+const MODE_OPTIONS: readonly ModeOption[] = [
+  { mode: 'kid4', labelId: 'sudoku.mode.kid4', defaultLabel: '4×4 Kid' },
+  { mode: 'junior6', labelId: 'sudoku.mode.junior6', defaultLabel: '6×6 Junior' },
+  { mode: 'easy9', labelId: 'sudoku.mode.easy9', defaultLabel: '9×9 Easy' },
+  { mode: 'medium9', labelId: 'sudoku.mode.medium9', defaultLabel: '9×9 Medium' },
+  { mode: 'hard9', labelId: 'sudoku.mode.hard9', defaultLabel: '9×9 Hard' },
+];
 
 const HELP_CONTENT = (
   <HelpSteps
-    title="How to Play"
+    titleId="sudoku.help.title"
+    titleDefault="How to Play Sudoku"
     steps={[
       {
-        content: (
-          <>
-            Fill the grid so every <b>Row</b>, <b>Column</b>, and <b>3x3 Square</b> has the numbers 1 to 9.
-          </>
-        ),
+        id: 'sudoku.help.step1',
+        defaultMessage:
+          'Fill every row, column, and box with each number once (1–4, 1–6, or 1–9).',
       },
       {
-        content: 'Click a box and type a number (1-9) or click to change it.',
+        id: 'sudoku.help.step2',
+        defaultMessage: 'Tap an empty box to cycle through numbers, or type on your keyboard.',
       },
       {
-        content: (
-          <>
-            Red marks show where numbers are in the <b>wrong</b> place.
-          </>
-        ),
+        id: 'sudoku.help.step3',
+        defaultMessage: 'Red numbers show a mistake. Use Hint if you get stuck!',
       },
       {
-        content: (
-          <>
-            Fill the whole grid correctly to <b>win</b>!
-          </>
-        ),
+        id: 'sudoku.help.step4',
+        defaultMessage: 'Fill the whole grid without mistakes to win!',
       },
     ]}
   />
 );
-
-const createEmptyGrid = (): number[][] => Array.from({ length: 9 }, () => Array(9).fill(0));
-
-const hasConflict = (
-  grid: number[][],
-  row: number,
-  col: number,
-  val: number,
-  ignoreSelf = false
-): boolean => {
-  if (val === 0) return false;
-  for (let x = 0; x < 9; x++) {
-    if ((!ignoreSelf || x !== col) && grid[row][x] === val) return true;
-    if ((!ignoreSelf || x !== row) && grid[x][col] === val) return true;
-  }
-  const startRow = row - (row % 3);
-  const startCol = col - (col % 3);
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < 3; j++) {
-      const r = i + startRow;
-      const c = j + startCol;
-      if ((!ignoreSelf || r !== row || c !== col) && grid[r][c] === val) return true;
-    }
-  }
-  return false;
-};
-
-const countSolutions = (grid: number[][], count = { val: 0 }) => {
-  for (let row = 0; row < 9; row++) {
-    for (let col = 0; col < 9; col++) {
-      if (grid[row][col] === 0) {
-        for (let num = 1; num <= 9; num++) {
-          if (!hasConflict(grid, row, col, num, false)) {
-            grid[row][col] = num;
-            countSolutions(grid, count);
-            if (count.val > 1) return count.val;
-            grid[row][col] = 0;
-          }
-        }
-        return count.val;
-      }
-    }
-  }
-  count.val++;
-  return count.val;
-};
-
-const generateFullGrid = () => {
-  const grid = createEmptyGrid();
-  const fill = (g: number[][]): boolean => {
-    for (let row = 0; row < 9; row++) {
-      for (let col = 0; col < 9; col++) {
-        if (g[row][col] === 0) {
-          const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-          for (const num of nums) {
-            if (!hasConflict(g, row, col, num, false)) {
-              g[row][col] = num;
-              if (fill(g)) return true;
-              g[row][col] = 0;
-            }
-          }
-          return false;
-        }
-      }
-    }
-    return true;
-  };
-  fill(grid);
-  return grid;
-};
-
-const generatePuzzle = (difficulty: string) => {
-  const grid = generateFullGrid();
-  const solvedGrid = grid.map((row) => [...row]);
-  let attempts = difficulty === 'Easy' ? 25 : difficulty === 'Medium' ? 45 : 60;
-
-  const cells = shuffle(Array.from({ length: 81 }, (_, i) => i));
-
-  while (attempts > 0 && cells.length > 0) {
-    const cellIdx = cells.pop()!;
-    const row = Math.floor(cellIdx / 9);
-    const col = cellIdx % 9;
-    const backup = grid[row][col];
-    grid[row][col] = 0;
-    const tempGrid = grid.map((r) => [...r]);
-    if (countSolutions(tempGrid) !== 1) {
-      grid[row][col] = backup;
-      attempts--;
-    }
-  }
-
-  const emptyCells: { r: number; c: number }[] = [];
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-      if (grid[r][c] === 0) emptyCells.push({ r, c });
-    }
-  }
-  const shuffledEmptyCells = shuffle(emptyCells);
-  const bonusCount = difficulty === 'Easy' ? 10 : difficulty === 'Medium' ? 5 : 0;
-  for (let i = 0; i < Math.min(bonusCount, shuffledEmptyCells.length); i++) {
-    const { r, c } = shuffledEmptyCells[i];
-    grid[r][c] = solvedGrid[r][c];
-  }
-  return { puzzle: grid, solution: solvedGrid };
-};
-
-export const Sudoku = () => {
-  const { settings } = useSettings();
-
-  const [grid, setGrid] = useLocalStorage<number[][]>('sudoku_grid', createEmptyGrid());
-  const [initialGrid, setInitialGrid] = useLocalStorage<number[][]>('sudoku_initial_grid', createEmptyGrid());
-  const [solution, setSolution] = useLocalStorage<number[][] | null>('sudoku_solution', null);
-  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
-  const [difficulty, setDifficulty] = useLocalStorage('sudoku_difficulty', 'Easy');
-  const [status, setStatus] = useLocalStorage('sudoku_status', 'loading');
-  const [stats, setStats] = useLocalStorage<Record<string, number>>('sudoku_stats', {
-    Easy: 0,
-    Medium: 0,
-    Hard: 0,
-  });
-
-  const initGame = useCallback(
-    (level = difficulty) => {
-      setStatus('loading');
-      setTimeout(() => {
-        const { puzzle, solution: nextSolution } = generatePuzzle(level);
-        setGrid(puzzle.map((row) => [...row]));
-        setInitialGrid(puzzle.map((row) => [...row]));
-        setSolution(nextSolution);
-        setStatus('playing');
-        setSelected(null);
-      }, 100);
-    },
-    [difficulty, setGrid, setInitialGrid, setSolution, setStatus]
-  );
-
-  useEffect(() => {
-    if (status === 'loading') {
-      initGame(difficulty);
-    }
-  }, [difficulty, initGame, status]);
-
-  const checkSolved = useCallback(
-    (currentGrid: number[][]) => {
-      if (solution && currentGrid.every((row, r) => row.every((val, c) => val === solution[r][c]))) {
-        setStatus('solved');
-        setStats((prev) => ({ ...prev, [difficulty]: (prev[difficulty] || 0) + 1 }));
-        setSelected(null);
-        audioEngine.playSuccess(settings.soundTheme);
-      }
-    },
-    [solution, difficulty, settings.soundTheme, setStatus, setStats]
-  );
-
-  const handleCellClick = (row: number, col: number) => {
-    if (status !== 'playing') return;
-    setSelected({ row, col });
-    if (initialGrid[row][col] !== 0) return;
-
-    const currentVal = grid[row][col];
-    let nextVal: number;
-    if (difficulty === 'Easy') {
-      const validNums: number[] = [];
-      for (let n = 1; n <= 9; n++) {
-        if (!hasConflict(grid, row, col, n, true)) validNums.push(n);
-      }
-      const options = [0, ...validNums];
-      const currentIndex = options.indexOf(currentVal);
-      nextVal = currentIndex === -1 ? options[1] || 0 : options[(currentIndex + 1) % options.length];
-    } else {
-      nextVal = (currentVal + 1) % 10;
-    }
-
-    const newGrid = grid.map((r, rIdx) =>
-      rIdx === row ? r.map((c, cIdx) => (cIdx === col ? nextVal : c)) : [...r]
-    );
-    setGrid(newGrid);
-    audioEngine.playTick(settings.soundTheme);
-    checkSolved(newGrid);
-  };
-
-  const handleNumberInput = useCallback(
-    (num: number) => {
-      if (!selected || status !== 'playing' || initialGrid[selected.row][selected.col] !== 0) return;
-      const newGrid = grid.map((row, r) =>
-        r === selected.row ? row.map((c, cIdx) => (cIdx === selected.col ? num : c)) : [...row]
-      );
-      setGrid(newGrid);
-      audioEngine.playTick(settings.soundTheme);
-      checkSolved(newGrid);
-    },
-    [selected, status, initialGrid, grid, settings.soundTheme, checkSolved, setGrid]
-  );
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!selected || status !== 'playing') return;
-      if (e.key >= '1' && e.key <= '9') handleNumberInput(parseInt(e.key, 10));
-      else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') handleNumberInput(0);
-      else if (e.key === 'ArrowUp' && selected.row > 0)
-        setSelected((prev) => (prev ? { ...prev, row: prev.row - 1 } : null));
-      else if (e.key === 'ArrowDown' && selected.row < 8)
-        setSelected((prev) => (prev ? { ...prev, row: prev.row + 1 } : null));
-      else if (e.key === 'ArrowLeft' && selected.col > 0)
-        setSelected((prev) => (prev ? { ...prev, col: prev.col - 1 } : null));
-      else if (e.key === 'ArrowRight' && selected.col < 8)
-        setSelected((prev) => (prev ? { ...prev, col: prev.col + 1 } : null));
-    },
-    [selected, status, handleNumberInput]
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
-
-  const resetGame = useCallback(() => {
-    setGrid(initialGrid.map((row) => [...row]));
-    setSelected(null);
-    audioEngine.playTick(settings.soundTheme);
-  }, [initialGrid, settings.soundTheme, setGrid]);
-
-  const headerActions = useMemo(
-    () => (
-      <div className="flex items-center gap-4 italic">
-        <div className="flex bg-surface p-1.5 rounded-2xl border-2 border-border">
-          {DIFFICULTIES.map((level) => (
-            <button
-              key={level}
-              onClick={() => {
-                setDifficulty(level);
-                initGame(level);
-                audioEngine.playTick(settings.soundTheme);
-              }}
-              className={`px-6 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${
-                difficulty === level ? 'bg-primary text-white' : 'text-slate-300 hover:text-primary'
-              }`}
-            >
-              {level}
-            </button>
-          ))}
-        </div>
-      </div>
-    ),
-    [difficulty, initGame, settings.soundTheme, setDifficulty]
-  );
-
-  useToolHeader({
-    onReset: resetGame,
-    help: HELP_CONTENT,
-    actions: headerActions,
-  });
-
-  const totalSolved = Object.values(stats).reduce((sum, count) => sum + count, 0);
-
-  return (
-    <ToolPanel className="flex-row gap-8 p-4 lg:p-12 italic">
-      {/* Primary Interaction Stage */}
-      <div className="flex-1 bg-slate-50/50 rounded-[4rem] border-4 border-white flex flex-col items-center justify-center relative overflow-hidden group">
-        <div className="tool-grid-bg opacity-20 pointer-events-none" />
-
-        <AnimatePresence mode="wait">
-          {status === 'loading' ? (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex flex-col items-center gap-6 z-10"
-            >
-              <div className="w-20 h-20 border-8 border-primary/20 border-t-indigo-600 rounded-full animate-spin" />
-              <p className="text-xs font-black text-neutral-400 uppercase tracking-[0.4em] animate-pulse">
-                Loading...
-              </p>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="game"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex flex-col items-center gap-12 z-10 w-full max-w-4xl"
-            >
-              <div className="relative p-6 bg-dark-bg rounded-[4rem] overflow-hidden border-[12px] border-dark-border group/board">
-                <div className="tool-grid-bg-dark opacity-10 pointer-events-none" />
-
-                <div className="grid grid-cols-9 gap-[4px] bg-slate-700 border-4 border-slate-700 rounded-[2.5rem] overflow-hidden p-1 relative z-10">
-                  {grid.map((row, r) =>
-                    row.map((cell, c) => {
-                      const isSelected = selected?.row === r && selected?.col === c;
-                      const isInitial = initialGrid[r][c] !== 0;
-                      const isInGroup =
-                        selected &&
-                        (selected.row === r ||
-                          selected.col === c ||
-                          (Math.floor(selected.row / 3) === Math.floor(r / 3) &&
-                            Math.floor(selected.col / 3) === Math.floor(c / 3)));
-                      const isConflicted =
-                        (difficulty === 'Easy' || difficulty === 'Medium') &&
-                        hasConflict(grid, r, c, cell, true);
-
-                      return (
-                        <button
-                          key={`${r}-${c}`}
-                          onClick={() => handleCellClick(r, c)}
-                          className={`
-                            w-12 h-12 md:w-16 md:h-16 flex items-center justify-center text-3xl font-black transition-all relative italic
-                            ${r % 3 === 0 && r !== 0 ? 'mt-[8px]' : ''}
-                            ${c % 3 === 0 && c !== 0 ? 'ml-[8px]' : ''}
-                            ${isInitial ? 'bg-background text-text' : 'bg-surface text-primary'}
-                            ${isInGroup && !isSelected ? 'bg-primary/5' : ''}
-                            ${isConflicted ? 'bg-caution-bg text-caution' : ''}
-                            ${isSelected ? 'z-10 bg-primary text-white scale-110 rounded-2xl' : ''}
-                            hover:z-20 hover:scale-105 hover:rounded-xl transition-all
-                          `}
-                        >
-                          {cell !== 0 ? cell : ''}
-                          {isConflicted && (
-                            <div className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-pulse" />
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-
-                <AnimatePresence>
-                  {status === 'solved' && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="absolute inset-0 bg-dark-bg/95 backdrop-blur-xl flex flex-col items-center justify-center z-30 p-12 text-center italic"
-                    >
-                      <div className="relative mb-10">
-                        <div className="absolute inset-0 bg-amber-400 blur-[80px] opacity-20" />
-                        <div className="relative w-40 h-40 bg-amber-400 rounded-[3.5rem] text-white flex items-center justify-center rotate-12 border-8 border-white">
-                          <Trophy size={80} strokeWidth={2.5} />
-                        </div>
-                      </div>
-                      <h3 className="text-6xl font-black text-white tracking-tighter uppercase leading-none mb-4 italic">
-                        Winner!
-                      </h3>
-                      <p className="text-primary/70 font-black text-xs uppercase tracking-[0.4em] mb-12">Solved!</p>
-                      <button
-                        onClick={() => initGame()}
-                        className="w-full max-w-sm h-24 bg-primary text-white rounded-[3rem] font-black uppercase tracking-[0.2em] text-xl hover:bg-surface hover:text-primary transition-all flex items-center justify-center gap-6"
-                      >
-                        Next Puzzle
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Game Operation Interface */}
-              <div className="flex gap-6 w-full max-w-2xl px-8">
-                <button
-                  onClick={resetGame}
-                  className="flex-1 h-20 bg-surface border-4 border-border text-slate-300 rounded-[2.5rem] font-black uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all active:scale-95 flex items-center justify-center gap-4"
-                >
-                  <RotateCcw size={20} strokeWidth={3} /> Clear
-                </button>
-                <button
-                  onClick={() => initGame()}
-                  className="flex-1 h-20 bg-slate-950 text-white rounded-[2.5rem] font-black uppercase tracking-widest hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-4"
-                >
-                  New Game
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Progress Sidebar */}
-      <div className="w-full lg:w-[450px] shrink-0 flex flex-col gap-8 relative z-20 italic">
-        {/* Mastery Registry */}
-        <div className="bg-dark-bg p-12 rounded-[4rem] border-4 border-dark-border flex flex-col items-center gap-10 relative overflow-hidden shrink-0">
-          <div className="tool-grid-bg-dark opacity-10 pointer-events-none" />
-
-          <div className="flex items-center justify-between w-full relative z-10">
-            <span className="text-[10px] font-black text-primary/70 uppercase tracking-[0.5em]">Score</span>
-          </div>
-
-          <div className="relative z-10 w-full flex flex-col items-center">
-            <div className="flex items-baseline gap-2 mb-8">
-              <span className="text-[8rem] font-black text-white italic tracking-tighter leading-none tabular-nums">
-                {totalSolved}
-              </span>
-              <span className="text-3xl font-black text-slate-500 uppercase tracking-widest">TOTAL</span>
-            </div>
-            <div className="w-full h-px bg-surface/10 mb-8" />
-            <div className="grid grid-cols-3 gap-4 w-full">
-              {Object.entries(stats).map(([level, count]) => (
-                <div
-                  key={level}
-                  className="p-6 bg-surface/5 rounded-[2rem] border border-white/5 flex flex-col items-center gap-2"
-                >
-                  <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{level}</span>
-                  <span className="text-2xl font-black text-primary/70 italic tabular-nums">{count}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Objectives & Protocol Block */}
-        <div className="flex-1 bg-slate-50/50 p-10 rounded-[4rem] border-4 border-white flex flex-col gap-8 min-h-0">
-          <div className="flex items-center gap-4 shrink-0 border-b-4 border-white pb-6">
-            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white">
-              <Target size={24} strokeWidth={3} />
-            </div>
-            <h4 className="text-xl font-black text-text uppercase tracking-tight leading-none">Levels</h4>
-          </div>
-
-          <div className="flex-1 flex flex-col gap-8 overflow-y-auto no-scrollbar pr-2 pb-4">
-            {Object.entries(stats).map(([level, count]) => {
-              const totalPossible = 25;
-              const percentage = Math.min((Number(count) / totalPossible) * 100, 100);
-
-              return (
-                <div key={level} className="bg-surface p-8 rounded-[3rem] border-4 border-white space-y-5">
-                  <div className="flex justify-between items-end">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          level === 'Easy'
-                            ? 'bg-emerald-100 text-success'
-                            : level === 'Medium'
-                            ? 'bg-amber-100 text-warning'
-                            : 'bg-rose-100 text-caution'
-                        }`}
-                      >
-                        <Grid3X3 size={18} strokeWidth={3} />
-                      </div>
-                      <span className="text-sm font-black uppercase tracking-tight text-text">{level}</span>
-                    </div>
-                    <span className="text-xl font-black text-neutral-400 tabular-nums">
-                      {count} <span className="text-[9px] uppercase tracking-widest opacity-60">Solved</span>
-                    </span>
-                  </div>
-                  <div className="w-full h-4 bg-background rounded-full p-1 border-2 border-border relative overflow-hidden">
-                    <motion.div
-                      className={`h-full rounded-full ${
-                        level === 'Easy' ? 'bg-emerald-500' : level === 'Medium' ? 'bg-amber-500' : 'bg-rose-500'
-                      }`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="p-8 bg-primary rounded-[3.5rem] text-white space-y-6 relative overflow-hidden shrink-0 mt-auto">
-            <div className="tool-grid-bg opacity-10 pointer-events-none" />
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-10 h-10 rounded-xl bg-surface/20 flex items-center justify-center text-white border border-white/20">
-                <Volume2 size={20} strokeWidth={3} />
-              </div>
-              <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">Status</h4>
-            </div>
-            <p className="text-xs font-black leading-relaxed italic text-indigo-100 uppercase tracking-widest relative z-10">
-              Playing Sudoku. <br />
-              Good luck!
-            </p>
-          </div>
-        </div>
-      </div>
-    </ToolPanel>
-  );
-};

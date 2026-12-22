@@ -315,12 +315,12 @@ export const CustomSpinner: React.FC = () => {
             {winner && (
               <div
                 data-testid="spinner-winner"
-                className="px-6 py-3 rounded-2xl bg-primary/10 border-2 border-primary text-center"
+                className="px-6 py-3 rounded-2xl bg-primary/10 border-2 border-primary text-center max-w-full"
               >
                 <span className="text-[10px] font-black uppercase tracking-widest text-primary block">
                   <FormattedMessage id="customspinner.winner.label" defaultMessage="Winner" />
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-text">
+                <span className="text-xl sm:text-2xl font-black text-text break-words max-w-full block">
                   {winner}
                 </span>
               </div>

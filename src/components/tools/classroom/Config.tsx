@@ -5,6 +5,7 @@ import { audioEngine, SOUND_THEMES, downloadJSON, storage } from '@utils';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { FlagIcon } from '@shared';
 import { WordManager } from '../literacy/WordManager';
+import { StatsDashboard } from './Config/StatsDashboard';
 import { useToolHeader } from '@contexts/HeaderContext';
 
 const SOUND_THEME_META: Record<string, { defaultLabel: string; emoji: string }> = {
@@ -31,12 +32,25 @@ export const Config = () => {
   const [newClassStudents, setNewClassStudents] = useState('');
   
   const currentPath = window.location.pathname;
-  const initialTab = currentPath.includes('/wordmanager') ? 'words' : currentPath.includes('/classes') ? 'classes' : 'general';
+  const initialTab = currentPath.includes('/wordmanager')
+    ? 'words'
+    : currentPath.includes('/classes')
+      ? 'classes'
+      : currentPath.includes('/stats')
+        ? 'stats'
+        : 'general';
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const navigateToTab = useCallback((tab: string) => {
     setActiveTab(tab);
-    const path = tab === 'words' ? '/config/wordmanager' : tab === 'classes' ? '/config/classes' : '/config';
+    const path =
+      tab === 'words'
+        ? '/config/wordmanager'
+        : tab === 'classes'
+          ? '/config/classes'
+          : tab === 'stats'
+            ? '/config/stats'
+            : '/config';
     window.history.pushState({}, '', path);
   }, []);
 
@@ -45,6 +59,7 @@ export const Config = () => {
       { id: 'general', name: intl.formatMessage({ id: 'config.tabs.general', defaultMessage: 'General' }), emoji: '⚙️' },
       { id: 'classes', name: intl.formatMessage({ id: 'config.tabs.classes', defaultMessage: 'Class Manager' }), emoji: '👥' },
       { id: 'words', name: intl.formatMessage({ id: 'config.tabs.words', defaultMessage: 'Word Manager' }), emoji: '📖' },
+      { id: 'stats', name: intl.formatMessage({ id: 'config.tabs.stats', defaultMessage: 'Stats' }), emoji: '📊' },
     ];
 
     return (
@@ -73,7 +88,7 @@ export const Config = () => {
             <button
               key={tab.id}
               onClick={() => navigateToTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all duration-300 ${
+              className={`flex items-center gap-2 px-3 lg:px-4 py-2 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all duration-300 ${
                 activeTab === tab.id
                   ? 'bg-primary text-white '
                   : 'text-neutral-400 hover:text-slate-600 hover:bg-surface/80'
@@ -102,6 +117,7 @@ export const Config = () => {
       const path = window.location.pathname;
       if (path.includes('/wordmanager')) setActiveTab('words');
       else if (path.includes('/classes')) setActiveTab('classes');
+      else if (path.includes('/stats')) setActiveTab('stats');
       else setActiveTab('general');
     };
     window.addEventListener('popstate', handlePopState);
@@ -224,7 +240,7 @@ export const Config = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {activeTab !== 'words' && <ConfigHeaderSync actions={headerActions} />}
+      {activeTab !== 'words' && activeTab !== 'stats' && <ConfigHeaderSync actions={headerActions} />}
       {activeTab === 'general' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div className="space-y-8">
@@ -544,6 +560,10 @@ export const Config = () => {
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 flex-1 w-full md:h-[calc(100vh-280px)]">
         <WordManager preActions={configTabs} />
       </div>
+    )}
+
+    {activeTab === 'stats' && (
+      <StatsDashboard preActions={configTabs} onOpenWordManager={() => navigateToTab('words')} />
     )}
     </div>
   );

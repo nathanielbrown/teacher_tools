@@ -1,4 +1,4 @@
-import { Clock, Timer, Hourglass, Dices, Coins, Loader, Palette, Activity, Users, CalendarDays, Award, Trophy, Sparkles, PieChart, Grid3X3, Volume2, QrCode, History, MoveRight, TrendingUp, Smile, Layers, Hash, Layout, Settings2, LayoutGrid, Pentagon, SquareStack, Armchair, PenTool, ClipboardList, BarChart3, Grid2X2, Disc, Presentation } from 'lucide-react';
+import { Clock, Timer, Hourglass, Dices, Coins, Loader, Palette, Activity, Users, CalendarDays, Award, Trophy, Sparkles, PieChart, Grid3X3, Volume2, QrCode, History, MoveRight, TrendingUp, Smile, Layers, Hash, Layout, Settings2, LayoutGrid, Pentagon, SquareStack, Armchair, PenTool, ClipboardList, BarChart3, Grid2X2, Disc, Presentation, Cloud } from 'lucide-react';
 import type { Tool } from './types';
 import { AnalogueDigitalClock } from '../../components/tools/timers/AnalogueDigitalClock';
 import { StopWatch } from '../../components/tools/timers/StopWatch';
@@ -29,7 +29,7 @@ import { QRCodeGenerator } from '../../components/tools/creative/QRCodeGenerator
 import { WordBuilder } from '../../components/tools/literacy/WordBuilder';
 import { GraphicOrganizer } from '../../components/tools/literacy/GraphicOrganizer';
 import { FlashcardPresenter } from '../../components/tools/literacy/FlashcardPresenter';
-import { TeacherMath } from '../../components/tools/math/TeacherMath';
+import { Graph } from '../../components/tools/math/Graph';
 import { Geoboard } from '../../components/tools/math/Geoboard';
 import { Config } from '../../components/tools/classroom/Config';
 import { NamePicker } from '../../components/tools/classroom/NamePicker';
@@ -42,6 +42,7 @@ import { ClassPoll } from '../../components/tools/classroom/ClassPoll';
 import { TenFrame } from '../../components/tools/math/TenFrame';
 import { CustomSpinner } from '../../components/tools/games/CustomSpinner';
 import { LessonBoard } from '../../components/tools/classroom/LessonBoard';
+import { WordCloud } from '../../components/tools/literacy/WordCloud';
 
 export const teacherTools: Tool[] = [
 // Teacher Tools - Time & Scheduling
@@ -430,8 +431,8 @@ export const teacherTools: Tool[] = [
 
   // Teacher Tools - Teaching Aids (additional)
   { 
-    id: 'teachermath', 
-    name: 'Cartesian Plane', 
+    id: 'graph', 
+    name: 'Graph', 
     icon: TrendingUp, 
     emoji: '📉', 
     mainSection: 'Teacher Tools', 
@@ -439,7 +440,7 @@ export const teacherTools: Tool[] = [
     color: '#0984e3', 
     yearRange: [3, 12],
     description: "Explore coordinates and equations",
-    component: TeacherMath
+    component: Graph
   },
   // Duplicated Tools for Teachers & Students
   { 
@@ -561,5 +562,17 @@ export const teacherTools: Tool[] = [
     yearRange: [0, 12],
     description: 'Project lesson goals, checklists, Now & Next, or big messages',
     component: LessonBoard
+  },
+  {
+    id: 'wordcloud',
+    name: 'Word Cloud',
+    icon: Cloud,
+    emoji: '☁️',
+    mainSection: 'Teacher Tools',
+    section: 'Teaching Aids',
+    color: '#0ea5e9',
+    yearRange: [0, 12],
+    description: 'Turn pasted text or a web page into a shaped word cloud',
+    component: WordCloud
   },
 ];

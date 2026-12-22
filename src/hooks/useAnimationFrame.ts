@@ -20,7 +20,7 @@ export const useAnimationFrame = (
     let lastTime = performance.now();
 
     const tick = (now: number) => {
-      const deltaMs = now - lastTime;
+      const deltaMs = Math.max(0, now - lastTime);
       lastTime = now;
       callbackRef.current(deltaMs, now);
       frameId = requestAnimationFrame(tick);

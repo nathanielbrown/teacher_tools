@@ -100,18 +100,23 @@ export const Layout: React.FC<LayoutProps> = ({
 
   useEffect(() => {
     if (currentTool && currentTool !== 'home') {
-      const activeGroup = toolGroups.find((g) => g.items.some((i) => i.id === currentTool));
+      const activeGroup =
+        toolGroups.find(
+          (g) => g.mainSection === activeTab && g.items.some((i) => i.id === currentTool)
+        ) ?? toolGroups.find((g) => g.items.some((i) => i.id === currentTool));
       if (activeGroup && activeGroup.title) {
         setExpandedSections({ [activeGroup.title]: true });
       }
     } else {
       setExpandedSections({});
     }
+  }, [currentTool, activeTab, toolGroups]);
 
+  useEffect(() => {
     return () => {
       clearHeader();
     };
-  }, [currentTool, clearHeader, toolGroups]);
+  }, [currentTool, clearHeader]);
 
   const toggleSection = (title: string) => {
     setExpandedSections((prev) => (prev[title] ? {} : { [title]: true }));

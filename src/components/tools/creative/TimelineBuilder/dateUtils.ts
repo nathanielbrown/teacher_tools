@@ -1,6 +1,9 @@
 import {
   MONTH_NAMES,
+  TimelineDateGroup,
   TimelineEvent,
+  TimelineEventColor,
+  TimelineGroupGranularity,
   TimelineRenderNode,
   TimelineScale,
   TimelineZoom,
@@ -9,8 +12,13 @@ import {
 export const formatCompactYear = (year: number): string => {
   const era = year < 0 ? ' BCE' : '';
   const absYear = Math.abs(year);
-  const yearStr =
-    absYear >= 1000000 ? `${(absYear / 1000000).toFixed(0)}M` : absYear.toLocaleString();
+  let yearStr: string;
+  if (absYear >= 1000000) {
+    const millions = absYear / 1000000;
+    yearStr = Number.isInteger(millions) ? `${millions}M` : `${millions.toFixed(1)}M`;
+  } else {
+    yearStr = absYear.toLocaleString();
+  }
   return `${yearStr}${era}`;
 };
 
@@ -45,6 +53,25 @@ export const formatEventDate = (
   return yearWithEra;
 };
 
+export const formatEventDateRange = (event: Omit<TimelineEvent, 'id'>): string => {
+  const start = formatEventDate(
+    event.dateType,
+    event.year,
+    event.month,
+    event.day,
+    event.time
+  );
+  if (event.endYear === undefined) return start;
+
+  const endDateType: TimelineEvent['dateType'] = event.endDay
+    ? 'date'
+    : event.endMonth
+      ? 'month'
+      : 'year';
+  const end = formatEventDate(endDateType, event.endYear, event.endMonth, event.endDay);
+  return `${start} – ${end}`;
+};
+
 export const getEventSortValue = (event: Omit<TimelineEvent, 'id'>): number => {
   const shiftedYear = event.year + 1000000000;
   const monthVal = event.month ?? 0;
@@ -67,6 +94,14 @@ export const getEventLinearValue = (event: Omit<TimelineEvent, 'id'>): number =>
     t = ((h || 0) * 60 + (min || 0)) / 1440;
   }
   return y + m / 12 + d / 365 + t / 365;
+};
+
+export const getEventEndLinearValue = (event: Omit<TimelineEvent, 'id'>): number | null => {
+  if (event.endYear === undefined) return null;
+  const y = event.endYear;
+  const m = (event.endMonth ?? 1) - 1;
+  const d = (event.endDay ?? 1) - 1;
+  return y + m / 12 + d / 365;
 };
 
 export const getLinearDateDetails = (val: number) => {
@@ -258,188 +293,116 @@ export const computeTimelineViewScale = (
   };
 };
 
-export interface BulkValidationResult {
-  isValid: boolean;
-  error?: string;
-  parsedEvents: Omit<TimelineEvent, 'id'>[];
-}
-
-const isEmojiToken = (str: string): boolean => {
-  if (!str) return false;
-  const charCode = str.charCodeAt(0);
-  return str.length <= 2 && (charCode > 127 || /\p{Emoji}/u.test(str));
-};
-
-export const validateBulkEvents = (text: string): BulkValidationResult => {
-  if (!text.trim()) {
-    return { isValid: false, parsedEvents: [] };
+/**
+ * Computes scale bounds and ticks across all events (including optional range end dates)
+ * for Proportional view.
+ */
+export const computeProportionalScale = (sortedEvents: TimelineEvent[]): TimelineScaleResult => {
+  if (sortedEvents.length === 0) {
+    return { scale: 'dynamic', startBound: 0, endBound: 100, ticks: [] };
   }
 
-  const lines = text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const parsedEvents: Omit<TimelineEvent, 'id'>[] = [];
+  let minVal = Infinity;
+  let maxVal = -Infinity;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const parts = line.split(',');
-    if (parts.length < 2) {
-      return {
-        isValid: false,
-        error: `Line ${i + 1}: Must contain date and description, separated by a comma (e.g. "1969, details").`,
-        parsedEvents: [],
-      };
+  for (const ev of sortedEvents) {
+    const start = getEventLinearValue(ev);
+    const end = getEventEndLinearValue(ev);
+    if (start < minVal) minVal = start;
+    if (start > maxVal) maxVal = start;
+    if (end !== null) {
+      if (end < minVal) minVal = end;
+      if (end > maxVal) maxVal = end;
     }
+  }
 
-    const datePart = parts[0].trim();
-    let emoji = 'ℹ️';
-    let details = '';
-    const secondPart = parts[1].trim();
+  const distance = maxVal - minVal;
 
-    if (isEmojiToken(secondPart)) {
-      emoji = secondPart;
-      details = parts.slice(2).join(',').trim();
-    } else {
-      details = parts.slice(1).join(',').trim();
-    }
-
-    if (!details) {
-      return {
-        isValid: false,
-        error: `Line ${i + 1}: Description cannot be empty.`,
-        parsedEvents: [],
-      };
-    }
-
-    let year = NaN;
-    let month: number | undefined;
-    let day: number | undefined;
-    let time: string | undefined;
-    let dateType: 'year' | 'month' | 'date' | 'datetime' = 'year';
-
-    const isBCE = datePart.toLowerCase().includes('bce');
-    const cleanBCEStr = datePart.toLowerCase().replace('bce', '').trim();
-
-    const parseYearToken = (tok: string): number => {
-      if (tok.toLowerCase().endsWith('m')) {
-        const num = parseFloat(tok.slice(0, -1));
-        return isBCE ? -Math.round(num * 1000000) : Math.round(num * 1000000);
-      }
-      const num = parseInt(tok, 10);
-      return isBCE ? -Math.abs(num) : num;
+  if (distance === 0) {
+    return {
+      scale: 'dynamic',
+      startBound: minVal - 5,
+      endBound: maxVal + 5,
+      ticks: [],
     };
-
-    if (cleanBCEStr.includes('/')) {
-      const slashParts = cleanBCEStr.split('/');
-      if (slashParts.length >= 2) {
-        year = parseYearToken(slashParts[0].trim());
-        month = parseInt(slashParts[1].trim(), 10);
-        dateType = 'month';
-
-        if (slashParts.length >= 3) {
-          const dayTimeTokens = slashParts[2].trim().split(/\s+/).filter(Boolean);
-          if (dayTimeTokens.length >= 1) {
-            day = parseInt(dayTimeTokens[0], 10);
-            dateType = 'date';
-          }
-          if (dayTimeTokens.length >= 2) {
-            time = dayTimeTokens[1];
-            dateType = 'datetime';
-          }
-        }
-      }
-    } else {
-      const dateTokens = cleanBCEStr.split(/\s+/).filter(Boolean);
-      if (dateTokens.length === 1) {
-        year = parseYearToken(dateTokens[0]);
-        dateType = 'year';
-      } else if (dateTokens.length >= 2) {
-        const findMonth = (tok: string) => {
-          const t = tok.toLowerCase().slice(0, 3);
-          return MONTH_NAMES.findIndex((m) => m.toLowerCase() === t);
-        };
-
-        const m0 = findMonth(dateTokens[0]);
-        const m1 = findMonth(dateTokens[1]);
-
-        if (m1 !== -1) {
-          year = parseYearToken(dateTokens[0]);
-          month = m1 + 1;
-          dateType = 'month';
-        } else if (m0 !== -1) {
-          year = parseYearToken(dateTokens[1]);
-          month = m0 + 1;
-          dateType = 'month';
-        } else {
-          const m1Three = dateTokens.length >= 3 ? findMonth(dateTokens[1]) : -1;
-          if (m1Three !== -1) {
-            day = parseInt(dateTokens[0], 10);
-            month = m1Three + 1;
-            year = parseYearToken(dateTokens[2]);
-            dateType = 'date';
-            if (dateTokens.length >= 4) {
-              time = dateTokens[3];
-              dateType = 'datetime';
-            }
-          } else {
-            return {
-              isValid: false,
-              error: `Line ${i + 1}: Invalid date format "${datePart}". Supports: year, year/month, year/month/day, year/month/day time, year month.`,
-              parsedEvents: [],
-            };
-          }
-        }
-      }
-    }
-
-    if (Number.isNaN(year)) {
-      return {
-        isValid: false,
-        error: `Line ${i + 1}: Year is invalid or missing in date "${datePart}".`,
-        parsedEvents: [],
-      };
-    }
-    if (month !== undefined && (Number.isNaN(month) || month < 1 || month > 12)) {
-      return {
-        isValid: false,
-        error: `Line ${i + 1}: Month must be a number between 1 and 12, or a valid month name.`,
-        parsedEvents: [],
-      };
-    }
-    if (day !== undefined && (Number.isNaN(day) || day < 1 || day > 31)) {
-      return {
-        isValid: false,
-        error: `Line ${i + 1}: Day must be between 1 and 31.`,
-        parsedEvents: [],
-      };
-    }
-
-    parsedEvents.push({
-      dateType,
-      year,
-      month,
-      day,
-      time,
-      text: details,
-      emoji,
-    });
   }
 
-  return { isValid: true, parsedEvents };
+  if (distance <= 1 / 365) {
+    const margin = Math.max(1 / 1440, distance * 0.15);
+    const startBound = minVal - margin;
+    const endBound = maxVal + margin;
+    const step = 1 / 2190; // ~4 hours
+    const ticks: number[] = [];
+    for (let t = Math.ceil(startBound / step) * step; t < endBound; t += step) {
+      if (t > startBound + margin * 0.2 && t < endBound - margin * 0.2) ticks.push(t);
+    }
+    return { scale: 'daily', startBound, endBound, ticks: ticks.slice(0, 8) };
+  }
+
+  if (distance <= 1 / 12) {
+    const margin = Math.max(1 / 365, distance * 0.12);
+    const startBound = minVal - margin;
+    const endBound = maxVal + margin;
+    const step = 5 / 365;
+    const ticks: number[] = [];
+    for (let t = Math.ceil(startBound / step) * step; t < endBound; t += step) {
+      if (t > startBound + margin * 0.2 && t < endBound - margin * 0.2) ticks.push(t);
+    }
+    return { scale: 'monthly', startBound, endBound, ticks: ticks.slice(0, 8) };
+  }
+
+  if (distance <= 1.2) {
+    const margin = Math.max(1 / 24, distance * 0.1);
+    const startBound = minVal - margin;
+    const endBound = maxVal + margin;
+    const step = 1 / 12;
+    const ticks: number[] = [];
+    for (let t = Math.ceil(startBound / step) * step; t < endBound; t += step) {
+      if (t > startBound + margin * 0.2 && t < endBound - margin * 0.2) ticks.push(t);
+    }
+    return { scale: 'yearly', startBound, endBound, ticks: ticks.slice(0, 10) };
+  }
+
+  const margin = distance * 0.06;
+  const startBound = minVal - margin;
+  const endBound = maxVal + margin;
+
+  let step = 1;
+  if (distance > 100000000) step = 50000000;
+  else if (distance > 10000000) step = 5000000;
+  else if (distance > 1000000) step = 500000;
+  else if (distance > 100000) step = 50000;
+  else if (distance > 10000) step = 5000;
+  else if (distance > 1000) step = 500;
+  else if (distance > 150) step = 100;
+  else if (distance > 30) step = 10;
+  else if (distance > 10) step = 5;
+
+  const scale: TimelineScale =
+    distance <= 10 ? 'decade' : distance <= 100 ? 'century' : 'dynamic';
+
+  return {
+    scale,
+    startBound,
+    endBound,
+    ticks: getCappedIncrements(startBound, endBound, step),
+  };
 };
 
 /**
- * Compacts overlapping card clusters around each cluster's median pivot so cards never collide.
+ * Compacts overlapping card clusters on each side of the axis and clamps card centers inside
+ * `[size/2 + edgePad, axisLengthPx - size/2 - edgePad]` so cards never clip off container edges.
  */
 export const computeAxisOffsets = (
   renderNodes: TimelineRenderNode[],
   axisLengthPx: number,
   getPositionPercent: (val: number) => number,
   getCardSize: (node: TimelineRenderNode) => number,
-  gap = 10
+  gap = 10,
+  edgePad = 8
 ): number[] => {
   const offsets = new Array<number>(renderNodes.length).fill(0);
+  if (axisLengthPx <= 0) return offsets;
 
   [true, false].forEach((sideEven) => {
     const sideIndices = renderNodes
@@ -486,10 +449,239 @@ export const computeAxisOffsets = (
       }
     });
 
+    // Forward pass to ensure no overlap between adjacent clusters after compaction
+    for (let k = 1; k < sideIndices.length; k++) {
+      const minAllowed = compacted[k - 1] + (sizes[k - 1] + sizes[k]) / 2 + gap;
+      if (compacted[k] < minAllowed) {
+        compacted[k] = minAllowed;
+      }
+    }
+
+    // Clamp to axis edges if total span fits within axisLengthPx
+    const minCenterFirst = sizes[0] / 2 + edgePad;
+    const maxCenterLast = axisLengthPx - sizes[sizes.length - 1] / 2 - edgePad;
+    const totalOccupied =
+      sizes.reduce((sum, s) => sum + s, 0) + Math.max(0, sideIndices.length - 1) * gap;
+
+    if (totalOccupied + edgePad * 2 <= axisLengthPx) {
+      if (compacted[0] < minCenterFirst) {
+        compacted[0] = minCenterFirst;
+        for (let k = 1; k < sideIndices.length; k++) {
+          const minAllowed = compacted[k - 1] + (sizes[k - 1] + sizes[k]) / 2 + gap;
+          if (compacted[k] < minAllowed) compacted[k] = minAllowed;
+        }
+      }
+      const lastIdx = sideIndices.length - 1;
+      if (compacted[lastIdx] > maxCenterLast) {
+        compacted[lastIdx] = maxCenterLast;
+        for (let k = lastIdx - 1; k >= 0; k--) {
+          const maxAllowed = compacted[k + 1] - (sizes[k] + sizes[k + 1]) / 2 - gap;
+          if (compacted[k] > maxAllowed) compacted[k] = maxAllowed;
+        }
+      }
+    }
+
     sideIndices.forEach(({ index }, k) => {
       offsets[index] = compacted[k] - originals[k];
     });
   });
 
   return offsets;
+};
+
+const extractHourToken = (time?: string): string => {
+  if (!time) return '';
+  const match = time.trim().match(/^(\d{1,2}):\d{2}$/);
+  if (!match) return '';
+  const hh = Number(match[1]);
+  if (!Number.isInteger(hh) || hh < 0 || hh > 23) return '';
+  return String(hh).padStart(2, '0');
+};
+
+/**
+ * Computes a grouping key for events at the given granularity
+ * (`century`, `decade`, `year`, `month`, `day`, or `hour`).
+ */
+export const getEventDateGroupKey = (
+  event: Omit<TimelineEvent, 'id'>,
+  granularity: TimelineGroupGranularity = 'day'
+): string => {
+  switch (granularity) {
+    case 'century': {
+      const c =
+        event.year >= 0
+          ? Math.floor(event.year / 100) * 100
+          : -Math.floor(Math.abs(event.year) / 100) * 100;
+      return `${c}`;
+    }
+    case 'decade': {
+      const d =
+        event.year >= 0
+          ? Math.floor(event.year / 10) * 10
+          : -Math.floor(Math.abs(event.year) / 10) * 10;
+      return `${d}`;
+    }
+    case 'year':
+      return `${event.year}`;
+    case 'month':
+      return `${event.year}|${event.month ?? 0}`;
+    case 'hour':
+      return `${event.year}|${event.month ?? 0}|${event.day ?? 0}|${extractHourToken(event.time)}`;
+    case 'day':
+    default:
+      return `${event.year}|${event.month ?? 0}|${event.day ?? 0}`;
+  }
+};
+
+interface GranularityEvaluation {
+  granularity: TimelineGroupGranularity;
+  buckets: Map<string, TimelineEvent[]>;
+  maxBlobRatio: number;
+}
+
+const GRANULARITIES: readonly TimelineGroupGranularity[] = [
+  'century',
+  'decade',
+  'year',
+  'month',
+  'day',
+  'hour',
+];
+
+const evaluateGranularity = (
+  sortedEvents: TimelineEvent[],
+  granularity: TimelineGroupGranularity
+): GranularityEvaluation => {
+  const buckets = new Map<string, TimelineEvent[]>();
+  for (const ev of sortedEvents) {
+    const key = getEventDateGroupKey(ev, granularity);
+    const list = buckets.get(key);
+    if (list) {
+      list.push(ev);
+    } else {
+      buckets.set(key, [ev]);
+    }
+  }
+
+  const total = sortedEvents.length;
+  let maxGroupSize = 0;
+  for (const list of buckets.values()) {
+    if (list.length > maxGroupSize) maxGroupSize = list.length;
+  }
+
+  return {
+    granularity,
+    buckets,
+    maxBlobRatio: total > 0 ? maxGroupSize / total : 0,
+  };
+};
+
+/**
+ * Tries grouping by `century`, `decade`, `year`, `month`, `day`, then `hour`,
+ * selecting the first granularity that does not put more than 50% of events in a single group.
+ */
+export const selectSmartGroupGranularity = (
+  sortedEvents: TimelineEvent[]
+): TimelineGroupGranularity => {
+  if (sortedEvents.length === 0) return 'year';
+  if (sortedEvents.length === 1) {
+    const only = sortedEvents[0];
+    if (only.day) return 'day';
+    if (only.month) return 'month';
+    return 'year';
+  }
+
+  for (const granularity of GRANULARITIES) {
+    const { maxBlobRatio } = evaluateGranularity(sortedEvents, granularity);
+    if (maxBlobRatio <= 0.5) {
+      return granularity;
+    }
+  }
+
+  return sortedEvents.some((ev) => Boolean(extractHourToken(ev.time))) ? 'hour' : 'day';
+};
+
+const formatPlainYear = (year: number): string => {
+  if (Math.abs(year) >= 1000000) return formatCompactYear(year);
+  if (year < 0) return `${Math.abs(year)} BCE`;
+  return `${year}`;
+};
+
+const formatGroupLabel = (
+  events: TimelineEvent[],
+  granularity: TimelineGroupGranularity
+): string => {
+  const first = events[0];
+
+  if (granularity === 'century') {
+    if (Math.abs(first.year) >= 1000000) return formatCompactYear(first.year);
+    if (first.year < 0) return `${Math.floor(Math.abs(first.year) / 100) * 100}s BCE`;
+    return `${Math.floor(first.year / 100) * 100}s`;
+  }
+
+  if (granularity === 'decade') {
+    if (Math.abs(first.year) >= 1000000) return formatCompactYear(first.year);
+    if (first.year < 0) return `${Math.floor(Math.abs(first.year) / 10) * 10}s BCE`;
+    return `${Math.floor(first.year / 10) * 10}s`;
+  }
+
+  const yearLabel = formatPlainYear(first.year);
+  if (granularity === 'year') {
+    return yearLabel;
+  }
+
+  const monthLabel = first.month ? `${MONTH_NAMES[first.month - 1]} ${yearLabel}` : yearLabel;
+  if (granularity === 'month') {
+    return monthLabel;
+  }
+
+  const dayLabel =
+    first.day && first.month
+      ? `${first.day} ${MONTH_NAMES[first.month - 1]} ${yearLabel}`
+      : monthLabel;
+
+  if (granularity === 'hour') {
+    const hh = extractHourToken(first.time);
+    if (hh && first.day && first.month) {
+      return `${dayLabel} ${hh}:00`;
+    }
+  }
+
+  return dayLabel;
+};
+
+/**
+ * Groups chronologically sorted events using smart granularity selection for Collapsed mode.
+ */
+export const groupEventsByDate = (sortedEvents: TimelineEvent[]): TimelineDateGroup[] => {
+  if (sortedEvents.length === 0) return [];
+
+  const granularity = selectSmartGroupGranularity(sortedEvents);
+  const { buckets } = evaluateGranularity(sortedEvents, granularity);
+
+  const groups: TimelineDateGroup[] = [];
+  for (const [rawKey, events] of buckets.entries()) {
+    const first = events[0];
+    const colors: TimelineEventColor[] = [];
+    for (const ev of events) {
+      const c = ev.color ?? 'indigo';
+      if (!colors.includes(c)) colors.push(c);
+    }
+    groups.push({
+      key: `${granularity}:${rawKey}`,
+      label: formatGroupLabel(events, granularity),
+      linearVal: getEventLinearValue(first),
+      endLinearVal:
+        granularity === 'century' || granularity === 'decade'
+          ? null
+          : events.length === 1
+            ? getEventEndLinearValue(first)
+            : null,
+      events,
+      colors,
+      granularity,
+    });
+  }
+
+  return groups;
 };

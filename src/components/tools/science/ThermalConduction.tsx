@@ -1,313 +1,655 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { HelpSteps } from '@shared';
-import { useAnimationFrame, useCanvasResize, getCanvasPoint } from '@hooks';
+import {
+  HelpSteps,
+  SettingsPanel,
+  SettingsToggle,
+  RangeSlider,
+  PlayPauseHeaderButton,
+} from '@shared';
+import {
+  useAnimationFrame,
+  useCanvasResize,
+  getCanvasPoint,
+  useIsMobile,
+  useLocalStorage,
+} from '@hooks';
+import {
+  ThermalBlock,
+  ThermalMaterialId,
+  ThermalShapeId,
+  createInitialBlocks,
+  createThermalItem,
+  findSpawnPosition,
+  getResponsiveSpacing,
+  clampBlocksToCanvas,
+  hitTestBlock,
+  moveBlockWithoutOverlap,
+  touchBlocksTogether,
+  separateBlocks,
+  areBlocksTouching,
+  getAvgEnergy,
+  getHeatColor,
+  stepThermalSimulation,
+  drawThermalCanvas,
+} from './ThermalConduction/simulation';
+
+const MAX_ITEMS = 8;
+
+interface ItemSummary {
+  id: number;
+  shape: ThermalShapeId;
+  material: ThermalMaterialId;
+  avg: number;
+}
 
 export const ThermalConduction: React.FC = () => {
+  const intl = useIntl();
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [blocks, setBlocks] = useState<ThermalBlock[]>(createInitialBlocks);
 
-  const blocksRef = useRef<ThermalBlock[]>(blocks);
-  const dragOffsetRef = useRef({ x: 0, y: 0 });
+  const [newShape, setNewShape] = useState<ThermalShapeId>('rod');
+  const [newMaterial, setNewMaterial] = useState<ThermalMaterialId>('copper');
+  const [newTemp, setNewTemp] = useState<number>(80);
+  const [showArrows, setShowArrows] = useLocalStorage<boolean>('thermal_show_arrows', true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [selectedId, setSelectedId] = useState<number | null>(1);
+
+  const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 700, height: 420 });
+  const spacingRef = useRef<number>(getResponsiveSpacing(700, 420));
+  const nextIdRef = useRef<number>(3);
+  const blocksRef = useRef<ThermalBlock[]>(createInitialBlocks(700, 420));
+
+  const [itemSummaries, setItemSummaries] = useState<ItemSummary[]>(() => [
+    { id: 1, shape: 'square', material: 'copper', avg: 100 },
+    { id: 2, shape: 'square', material: 'copper', avg: 5 },
+  ]);
+  const [isTouching, setIsTouching] = useState<boolean>(false);
+
   const draggedBlockIdRef = useRef<number | null>(null);
-  const frameCounterRef = useRef(0);
+  const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const frameCounterRef = useRef<number>(0);
+  const timeSecRef = useRef<number>(0);
+  const soundThemeRef = useRef(settings.soundTheme);
 
-  const resetExperiment = useCallback(() => {
-    const initial = createInitialBlocks();
-    blocksRef.current = initial;
-    setBlocks(initial);
-    audioEngine.playTick(settings.soundTheme);
+  useEffect(() => {
+    soundThemeRef.current = settings.soundTheme;
   }, [settings.soundTheme]);
 
-  const helpContent = useMemo(
-    () => <HelpSteps title="How Heat Moves" steps={HELP_STEPS} />,
-    []
-  );
-
-  useToolHeader({
-    help: helpContent,
-    onReset: resetExperiment,
+  const simConfigRef = useRef({
+    isPlaying,
+    showArrows,
+    selectedId,
   });
 
-  useCanvasResize(canvasRef, stageRef);
+  useEffect(() => {
+    simConfigRef.current = {
+      isPlaying,
+      showArrows,
+      selectedId,
+    };
+  }, [isPlaying, showArrows, selectedId]);
 
-  const animateFrame = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const currentBlocks = blocksRef.current;
-    const kSpring = 0.2;
-    const damp = 0.85;
-    let didTransferHeat = false;
-
-    // Heat Transfer Logic
-    for (let i = 0; i < currentBlocks.length; i++) {
-      for (let j = i + 1; j < currentBlocks.length; j++) {
-        const b1 = currentBlocks[i];
-        const b2 = currentBlocks[j];
-
-        const b1w = b1.cols * PARTICLE_SPACING;
-        const b1h = b1.rows * PARTICLE_SPACING;
-        const b2w = b2.cols * PARTICLE_SPACING;
-        const b2h = b2.rows * PARTICLE_SPACING;
-
-        if (
-          Math.abs(b1.x + b1w / 2 - (b2.x + b2w / 2)) < (b1w + b2w) / 2 + 5 &&
-          Math.abs(b1.y + b1h / 2 - (b2.y + b2h / 2)) < (b1h + b2h) / 2 + 5
-        ) {
-          b1.particles.forEach((p1) => {
-            const p1x = b1.x + p1.c * PARTICLE_SPACING;
-            const p1y = b1.y + p1.r * PARTICLE_SPACING;
-            b2.particles.forEach((p2) => {
-              const p2x = b2.x + p2.c * PARTICLE_SPACING;
-              const p2y = b2.y + p2.r * PARTICLE_SPACING;
-              const dx = p1x - p2x;
-              const dy = p1y - p2y;
-              if (dx * dx + dy * dy < PARTICLE_SPACING * PARTICLE_SPACING * 2) {
-                const transfer = (p1.energy - p2.energy) * 0.008;
-                p1.energy -= transfer;
-                p2.energy += transfer;
-                if (Math.abs(transfer) > 0.001) {
-                  didTransferHeat = true;
-                }
-              }
-            });
-          });
-        }
-      }
-    }
-
-    // Render & Physics Update
-    currentBlocks.forEach((block) => {
-      const { x, y, label, particles } = block;
-      particles.forEach((p) => {
-        const energy = p.energy;
-        const color = getColor(energy);
-
-        const ax = -kSpring * p.x;
-        const ay = -kSpring * p.y;
-
-        const wiggleIntensity = (energy / 100) * 3;
-        p.vx = (p.vx + ax + (Math.random() - 0.5) * wiggleIntensity) * damp;
-        p.vy = (p.vy + ay + (Math.random() - 0.5) * wiggleIntensity) * damp;
-        p.x += p.vx;
-        p.y += p.vy;
-
-        const px = x + p.c * PARTICLE_SPACING + PARTICLE_SPACING / 2 + p.x;
-        const py = y + p.r * PARTICLE_SPACING + PARTICLE_SPACING / 2 + p.y;
-
-        ctx.beginPath();
-        ctx.arc(px, py, 8, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-
-        // Highlight
-        ctx.beginPath();
-        ctx.arc(px - 2, py - 2, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.4)';
-        ctx.fill();
-      });
-
-      ctx.font = '900 18px Outfit';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(255,255,255,0.15)';
-      ctx.fillText(
-        label,
-        x + (block.cols * PARTICLE_SPACING) / 2,
-        y + (block.rows * PARTICLE_SPACING) / 2 + 6
-      );
-    });
-
-    frameCounterRef.current++;
-    if (didTransferHeat && frameCounterRef.current % 12 === 0) {
-      setBlocks([...currentBlocks]);
-    }
+  const syncSummaries = useCallback(() => {
+    setItemSummaries(
+      blocksRef.current.map((b) => ({
+        id: b.id,
+        shape: b.shape,
+        material: b.material,
+        avg: getAvgEnergy(b),
+      }))
+    );
+    setIsTouching(areBlocksTouching(blocksRef.current, spacingRef.current));
   }, []);
 
-  useAnimationFrame(animateFrame, true);
+  const resetExperiment = useCallback(() => {
+    const { width, height } = canvasSizeRef.current;
+    spacingRef.current = getResponsiveSpacing(width, height);
+    blocksRef.current = createInitialBlocks(width, height);
+    nextIdRef.current = 3;
+    draggedBlockIdRef.current = null;
+    setSelectedId(1);
+    syncSummaries();
+    audioEngine.playTick(soundThemeRef.current);
+  }, [syncSummaries]);
+
+  const handleAddItem = useCallback(() => {
+    if (blocksRef.current.length >= MAX_ITEMS) return;
+    const { width, height } = canvasSizeRef.current;
+    const spacing = spacingRef.current;
+    const pos = findSpawnPosition(newShape, blocksRef.current, width, height, spacing);
+    const id = nextIdRef.current;
+    nextIdRef.current += 1;
+
+    const item = createThermalItem(id, newShape, newMaterial, newTemp, pos.x, pos.y);
+    blocksRef.current = [...blocksRef.current, item];
+    setSelectedId(id);
+    syncSummaries();
+    audioEngine.playTick(soundThemeRef.current);
+  }, [newShape, newMaterial, newTemp, syncSummaries]);
+
+  const handleRemoveItem = useCallback(
+    (idToRemove: number) => {
+      blocksRef.current = blocksRef.current.filter((b) => b.id !== idToRemove);
+      if (draggedBlockIdRef.current === idToRemove) {
+        draggedBlockIdRef.current = null;
+      }
+      setSelectedId((prev) => {
+        if (prev !== idToRemove) return prev;
+        return blocksRef.current[0]?.id ?? null;
+      });
+      syncSummaries();
+      audioEngine.playTick(soundThemeRef.current);
+    },
+    [syncSummaries]
+  );
+
+  const handleTouchToggle = useCallback(() => {
+    if (blocksRef.current.length < 2) return;
+    const { width, height } = canvasSizeRef.current;
+    const spacing = spacingRef.current;
+    const currentlyTouching = areBlocksTouching(blocksRef.current, spacing);
+    blocksRef.current = currentlyTouching
+      ? separateBlocks(blocksRef.current, width, height, spacing)
+      : touchBlocksTogether(blocksRef.current, width, height, spacing);
+    syncSummaries();
+    audioEngine.playTick(soundThemeRef.current);
+  }, [syncSummaries]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && simConfigRef.current.selectedId !== null) {
+        handleRemoveItem(simConfigRef.current.selectedId);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleRemoveItem]);
+
+  const headerActions = useMemo(
+    () => (
+      <div className="flex items-center gap-3">
+        <PlayPauseHeaderButton
+          isPaused={!isPlaying}
+          onToggle={() => {
+            setIsPlaying((prev) => !prev);
+            audioEngine.playTick(soundThemeRef.current);
+          }}
+          pausedLabel={<FormattedMessage id="thermalconduction.action.play" defaultMessage="Play" />}
+          runningLabel={
+            <FormattedMessage id="thermalconduction.action.pause" defaultMessage="Pause" />
+          }
+        />
+      </div>
+    ),
+    [isPlaying]
+  );
+
+  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
+    help: HELP_CONTENT,
+    onReset: resetExperiment,
+    hasConfig: true,
+    actions: headerActions,
+  });
+
+  useEffect(() => {
+    setIsConfigOpen(!isMobile);
+  }, [isMobile, setIsConfigOpen]);
+
+  const handleResize = useCallback(
+    (width: number, height: number) => {
+      if (width < 40 || height < 40) return;
+      const prevSize = canvasSizeRef.current;
+      canvasSizeRef.current = { width, height };
+      const nextSpacing = getResponsiveSpacing(width, height);
+      spacingRef.current = nextSpacing;
+
+      if (Math.abs(prevSize.width - width) > 40 || Math.abs(prevSize.height - height) > 40) {
+        blocksRef.current = clampBlocksToCanvas(blocksRef.current, width, height, nextSpacing);
+      }
+      syncSummaries();
+    },
+    [syncSummaries]
+  );
+
+  useCanvasResize(canvasRef, stageRef, handleResize);
+
+  const materialLabels: Record<ThermalMaterialId, string> = useMemo(
+    () => ({
+      copper: intl.formatMessage({
+        id: 'thermalconduction.material.short_copper',
+        defaultMessage: 'Metal',
+      }),
+      glass: intl.formatMessage({
+        id: 'thermalconduction.material.short_glass',
+        defaultMessage: 'Glass',
+      }),
+      wood: intl.formatMessage({
+        id: 'thermalconduction.material.short_wood',
+        defaultMessage: 'Wood',
+      }),
+    }),
+    [intl]
+  );
+
+  const tick = useCallback(
+    (deltaMs: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const { width, height } = canvasSizeRef.current;
+      const spacing = spacingRef.current;
+      const { isPlaying: playing, showArrows: arrows, selectedId: activeId } = simConfigRef.current;
+
+      if (playing) {
+        timeSecRef.current += Math.min(deltaMs, 50) / 1000;
+      }
+
+      const step = stepThermalSimulation(blocksRef.current, deltaMs, spacing, playing);
+
+      drawThermalCanvas(
+        ctx,
+        blocksRef.current,
+        width,
+        height,
+        spacing,
+        activeId,
+        arrows,
+        step,
+        timeSecRef.current,
+        materialLabels
+      );
+
+      frameCounterRef.current += 1;
+      if (frameCounterRef.current % 10 === 0) {
+        syncSummaries();
+      }
+    },
+    [materialLabels, syncSummaries]
+  );
+
+  useAnimationFrame(tick, true);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const { x: mx, y: my } = getCanvasPoint(e.clientX, e.clientY, canvas);
-
-    const hit = [...blocksRef.current].reverse().find((b) => {
-      const w = b.cols * PARTICLE_SPACING;
-      const h = b.rows * PARTICLE_SPACING;
-      return mx >= b.x && mx <= b.x + w && my >= b.y && my <= b.y + h;
-    });
+    const hit = hitTestBlock(blocksRef.current, mx, my, spacingRef.current);
 
     if (hit) {
-      canvas.setPointerCapture(e.pointerId);
+      if (typeof canvas.setPointerCapture === 'function') {
+        canvas.setPointerCapture(e.pointerId);
+      }
       draggedBlockIdRef.current = hit.id;
       dragOffsetRef.current = { x: mx - hit.x, y: my - hit.y };
-      audioEngine.playTick(settings.soundTheme);
+      setSelectedId(hit.id);
+      audioEngine.playTick(soundThemeRef.current);
+    } else {
+      setSelectedId(null);
     }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
-    if (draggedBlockIdRef.current === null || !canvas) return;
+    const draggedId = draggedBlockIdRef.current;
+    if (draggedId === null || !canvas) return;
+    const currentBlock = blocksRef.current.find((b) => b.id === draggedId);
+    if (!currentBlock) return;
+
     const { x: mx, y: my } = getCanvasPoint(e.clientX, e.clientY, canvas);
+    const { width, height } = canvasSizeRef.current;
+    const spacing = spacingRef.current;
+
+    const nextPos = moveBlockWithoutOverlap(
+      draggedId,
+      currentBlock.x,
+      currentBlock.y,
+      mx - dragOffsetRef.current.x,
+      my - dragOffsetRef.current.y,
+      blocksRef.current,
+      width,
+      height,
+      spacing
+    );
 
     blocksRef.current = blocksRef.current.map((b) =>
-      b.id === draggedBlockIdRef.current
-        ? { ...b, x: mx - dragOffsetRef.current.x, y: my - dragOffsetRef.current.y }
-        : b
+      b.id === draggedId ? { ...b, x: nextPos.x, y: nextPos.y } : b
     );
-    setBlocks([...blocksRef.current]);
+    syncSummaries();
   };
 
-  const handlePointerEnd = () => {
+  const handlePointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (
+      canvas &&
+      typeof canvas.hasPointerCapture === 'function' &&
+      canvas.hasPointerCapture(e.pointerId)
+    ) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
     draggedBlockIdRef.current = null;
   };
 
-  return (
-    <div className="tool-container flex flex-col lg:flex-row gap-8 h-full font-['Outfit'] select-none relative bg-surface rounded-[4rem] p-4 lg:p-12 italic overflow-hidden">
-      <div
-        ref={stageRef}
-        className="flex-1 bg-dark-bg rounded-[4rem] border-[8px] border-dark-border flex flex-col items-center justify-center relative overflow-hidden group cursor-grab active:cursor-grabbing"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.05)_0%,transparent_70%)] pointer-events-none" />
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full z-10 touch-none"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerEnd}
-          onPointerCancel={handlePointerEnd}
-          onPointerLeave={handlePointerEnd}
-        />
-      </div>
+  const overallAvg =
+    itemSummaries.length > 0
+      ? Math.round(itemSummaries.reduce((sum, item) => sum + item.avg, 0) / itemSummaries.length)
+      : 0;
 
-      <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-6 relative z-20 italic">
-        <div className="bg-dark-bg p-10 rounded-[3rem] flex flex-col items-center gap-6 border-4 border-dark-border">
-          <span className="text-[10px] font-black text-primary/70 uppercase tracking-[0.4em]">
-            Heat Monitor
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-6xl font-black text-white italic tabular-nums">
-              {Math.round(blocks.reduce((acc, b) => acc + getAvgEnergy(b), 0) / blocks.length)}
+  return (
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full min-h-0 overflow-hidden">
+      <SettingsPanel
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+        title={intl.formatMessage({
+          id: 'thermalconduction.config.title',
+          defaultMessage: 'Heat Settings',
+        })}
+        compact
+      >
+        <div className="space-y-4">
+          {/* Add Item Section */}
+          <div className="p-4 rounded-2xl bg-surface border-2 border-border space-y-3">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+              <FormattedMessage id="thermalconduction.config.add_section" defaultMessage="Add Item" />
             </span>
-            <span className="text-xl font-black text-text/80">°C</span>
+
+            {/* Shape Picker */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage id="thermalconduction.config.shape" defaultMessage="Shape" />
+              </span>
+              <div className="grid grid-cols-5 gap-1.5">
+                {SHAPE_OPTIONS.map((opt) => {
+                  const isActive = newShape === opt.id;
+                  const label = intl.formatMessage({
+                    id: opt.labelId,
+                    defaultMessage: opt.defaultLabel,
+                  });
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      onClick={() => setNewShape(opt.id)}
+                      className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all active:scale-95 ${
+                        isActive
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-surface-muted text-text border-border hover:border-primary/40'
+                      }`}
+                    >
+                      <ShapePreviewSvg shape={opt.id} />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs font-bold text-primary">
+                <FormattedMessage
+                  id={SHAPE_OPTIONS.find((s) => s.id === newShape)?.labelId ?? 'thermalconduction.shape.square'}
+                  defaultMessage={
+                    SHAPE_OPTIONS.find((s) => s.id === newShape)?.defaultLabel ?? 'Square'
+                  }
+                />
+              </p>
+            </div>
+
+            {/* Material Picker */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
+                <FormattedMessage
+                  id="thermalconduction.config.material"
+                  defaultMessage="Material"
+                />
+              </span>
+              <div className="grid grid-cols-1 gap-1.5">
+                {MATERIAL_OPTIONS.map((opt) => {
+                  const isActive = newMaterial === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setNewMaterial(opt.id)}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl border-2 text-xs font-black uppercase tracking-wider transition-all active:scale-[0.99] ${
+                        isActive
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-surface-muted text-text border-border hover:border-primary/40'
+                      }`}
+                    >
+                      <FormattedMessage id={opt.labelId} defaultMessage={opt.defaultLabel} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Start Temp Slider */}
+            <RangeSlider
+              label={
+                <FormattedMessage
+                  id="thermalconduction.config.start_temp"
+                  defaultMessage="Start Temp"
+                />
+              }
+              value={newTemp}
+              min={0}
+              max={100}
+              step={5}
+              displayValue={`${newTemp}°C`}
+              accentColorClass={newTemp >= 50 ? 'bg-rose-500' : 'bg-sky-500'}
+              onChange={(val) => setNewTemp(Math.round(val))}
+            />
+
+            <button
+              type="button"
+              disabled={itemSummaries.length >= MAX_ITEMS}
+              onClick={handleAddItem}
+              className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-40 active:scale-95 transition-transform"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <FormattedMessage id="thermalconduction.action.add_item" defaultMessage="Add Item" />
+            </button>
+          </div>
+
+          <SettingsToggle
+            label={
+              <FormattedMessage
+                id="thermalconduction.config.show_arrows"
+                defaultMessage="Heat Arrows"
+              />
+            }
+            isOn={showArrows}
+            onToggle={() => setShowArrows((prev) => !prev)}
+          />
+        </div>
+      </SettingsPanel>
+
+      {/* Main Lab Stage */}
+      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+        {/* Top Action & Average Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="px-3.5 py-2 rounded-2xl bg-info-bg border-2 border-info-border flex items-center gap-2">
+            <span className="text-[11px] font-black text-info uppercase tracking-wider">
+              <FormattedMessage id="thermalconduction.hud.average" defaultMessage="Average" />
+            </span>
+            <span className="text-lg font-black text-info tabular-nums">{overallAvg}°C</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={itemSummaries.length < 2}
+              onClick={handleTouchToggle}
+              className={`min-h-[42px] px-3.5 py-2 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition-all active:scale-95 disabled:opacity-40 ${
+                isTouching
+                  ? 'bg-warning-bg border-warning-border text-warning'
+                  : 'bg-primary border-primary text-white'
+              }`}
+            >
+              {isTouching ? (
+                <FormattedMessage id="thermalconduction.action.separate" defaultMessage="Separate" />
+              ) : (
+                <FormattedMessage id="thermalconduction.action.touch" defaultMessage="Touch Blocks" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={selectedId === null}
+              onClick={() => selectedId !== null && handleRemoveItem(selectedId)}
+              className="min-h-[42px] px-3.5 py-2 rounded-2xl border-2 border-caution-border bg-caution-bg text-caution font-black text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <FormattedMessage id="thermalconduction.action.remove" defaultMessage="Remove" />
+            </button>
           </div>
         </div>
 
-        <div className="flex-1 bg-background p-6 rounded-[3rem] border-4 border-white flex flex-col gap-4 overflow-y-auto no-scrollbar">
-          {blocks.map((block) => {
-            const avg = getAvgEnergy(block);
-            return (
-              <div
-                key={block.id}
-                className="p-6 bg-surface rounded-[2rem] border-2 border-border space-y-4"
-              >
-                <div className="flex justify-between items-center px-2">
-                  <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">
-                    {block.label} Block
-                  </span>
-                  <span className="text-2xl font-black text-text italic">
-                    {Math.round(avg)}°C
-                  </span>
-                </div>
-                <div className="h-3 bg-surface-muted rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full"
-                    animate={{ width: `${avg}%`, backgroundColor: getColor(avg) }}
+        {/* Active Items Strip */}
+        {itemSummaries.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0 custom-scrollbar">
+            {itemSummaries.map((item) => {
+              const isSelected = item.id === selectedId;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => setSelectedId(item.id)}
+                  className={`shrink-0 flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-xl border-2 cursor-pointer transition-all ${
+                    isSelected
+                      ? 'bg-primary/10 border-primary text-text'
+                      : 'bg-surface-muted border-border text-text/80 hover:border-primary/30'
+                  }`}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{ backgroundColor: getHeatColor(item.avg) }}
+                    aria-hidden="true"
                   />
+                  <span className="text-xs font-black whitespace-nowrap tabular-nums">
+                    {materialLabels[item.material]} • {Math.round(item.avg)}°C
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`${intl.formatMessage({
+                      id: 'thermalconduction.action.remove',
+                      defaultMessage: 'Remove',
+                    })} ${materialLabels[item.material]}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveItem(item.id);
+                    }}
+                    className="p-1 rounded-lg text-slate-400 hover:text-caution hover:bg-caution-bg transition-colors"
+                  >
+                    <X size={12} strokeWidth={3} aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        )}
+
+        {/* Simulation Canvas */}
+        <div
+          ref={stageRef}
+          className="flex-1 min-h-[240px] rounded-3xl border-4 border-border bg-[#0f172a] relative overflow-hidden cursor-grab active:cursor-grabbing"
+        >
+          <canvas
+            ref={canvasRef}
+            className="block w-full h-full touch-none"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+          />
+          {itemSummaries.length === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none text-center">
+              <p className="text-sm font-black uppercase tracking-wider text-white/60">
+                <FormattedMessage
+                  id="thermalconduction.status.empty"
+                  defaultMessage="Add an item from Settings to begin"
+                />
+              </p>
+            </div>
+          )}
         </div>
-      </aside>
+
+        <p className="text-center text-xs font-bold text-slate-400 shrink-0">
+          <FormattedMessage
+            id="thermalconduction.status.drag_hint"
+            defaultMessage="Drag the shapes together to watch heat flow"
+          />
+        </p>
+      </div>
     </div>
   );
 };
 
-// Helpers
-const createParticles = (energy: number, rows: number, cols: number): ThermalParticle[] => {
-  const particles: ThermalParticle[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      particles.push({ r, c, energy, x: 0, y: 0, vx: 0, vy: 0 });
-    }
-  }
-  return particles;
-};
+// Subcomponents
+const ShapePreviewSvg: React.FC<{ shape: ThermalShapeId }> = ({ shape }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    {shape === 'square' && <rect x="4" y="4" width="16" height="16" rx="2" />}
+    {shape === 'rod' && <rect x="2" y="8" width="20" height="8" rx="2" />}
+    {shape === 'circle' && <circle cx="12" cy="12" r="9" />}
+    {shape === 'lshape' && <path d="M5 3h6v12h8v6H5z" />}
+    {shape === 'ring' && <path fillRule="evenodd" d="M4 4h16v16H4V4zm4 4v8h8V8H8z" />}
+  </svg>
+);
 
-const createInitialBlocks = (): ThermalBlock[] => [
-  {
-    id: 1,
-    label: 'Hot',
-    rows: 7,
-    cols: 7,
-    x: 100,
-    y: 150,
-    particles: createParticles(100, 7, 7),
-    color: '#ef4444',
-  },
-  {
-    id: 2,
-    label: 'Cold',
-    rows: 7,
-    cols: 7,
-    x: 450,
-    y: 150,
-    particles: createParticles(5, 7, 7),
-    color: '#3b82f6',
-  },
-];
-
-const getColor = (energy: number): string => {
-  const r = Math.min(255, Math.floor((energy / 100) * 255));
-  const b = Math.min(255, Math.floor((1 - energy / 100) * 255));
-  const g = 80;
-  return `rgb(${r}, ${g}, ${b})`;
-};
-
-const getAvgEnergy = (block: ThermalBlock): number => {
-  if (!block.particles.length) return 0;
-  return block.particles.reduce((acc, p) => acc + p.energy, 0) / block.particles.length;
-};
-
-// Constants & Static Content
-const PARTICLE_SPACING = 24;
-
-const HELP_STEPS = [
-  <>Drag the <b>Blue and Red blocks</b> to move them around.</>,
-  <>Touch the blocks together to see <b>Heat Flow</b> from hot to cold.</>,
-  <>Watch the particles <b>wiggle</b> faster when they are hot!</>,
-];
-
-// Types
-interface ThermalParticle {
-  r: number;
-  c: number;
-  energy: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
+// Static Content
+interface ShapeOption {
+  id: ThermalShapeId;
+  labelId: string;
+  defaultLabel: string;
 }
 
-interface ThermalBlock {
-  id: number;
-  label: string;
-  rows: number;
-  cols: number;
-  x: number;
-  y: number;
-  particles: ThermalParticle[];
-  color: string;
+const SHAPE_OPTIONS: readonly ShapeOption[] = [
+  { id: 'square', labelId: 'thermalconduction.shape.square', defaultLabel: 'Square' },
+  { id: 'rod', labelId: 'thermalconduction.shape.rod', defaultLabel: 'Rod' },
+  { id: 'circle', labelId: 'thermalconduction.shape.circle', defaultLabel: 'Circle' },
+  { id: 'lshape', labelId: 'thermalconduction.shape.lshape', defaultLabel: 'L-Shape' },
+  { id: 'ring', labelId: 'thermalconduction.shape.ring', defaultLabel: 'Ring' },
+];
+
+interface MaterialOption {
+  id: ThermalMaterialId;
+  labelId: string;
+  defaultLabel: string;
 }
 
+const MATERIAL_OPTIONS: readonly MaterialOption[] = [
+  { id: 'copper', labelId: 'thermalconduction.material.copper', defaultLabel: 'Metal (Fast)' },
+  { id: 'glass', labelId: 'thermalconduction.material.glass', defaultLabel: 'Glass (Medium)' },
+  { id: 'wood', labelId: 'thermalconduction.material.wood', defaultLabel: 'Wood (Slow)' },
+];
 
+const HELP_CONTENT = (
+  <HelpSteps
+    titleId="thermalconduction.help.title"
+    titleDefault="How Heat Moves"
+    steps={[
+      {
+        id: 'thermalconduction.help.step1',
+        defaultMessage: 'Drag shapes together or tap Touch Blocks.',
+      },
+      {
+        id: 'thermalconduction.help.step2',
+        defaultMessage: 'Open Settings to add squares, rods, circles, L-shapes, or rings.',
+      },
+      {
+        id: 'thermalconduction.help.step3',
+        defaultMessage: 'Select any item and tap Remove (or ×) to delete it.',
+      },
+    ]}
+  />
+);

@@ -9,7 +9,7 @@ import type {
 export const DEFAULT_FLASHCARD_SETTINGS: FlashcardSettings = {
   mode: 'flip',
   textCase: 'original',
-  autoSpeak: false,
+  autoSpeak: true,
   swapSides: false,
   loopDeck: false,
   intervalSeconds: 4,

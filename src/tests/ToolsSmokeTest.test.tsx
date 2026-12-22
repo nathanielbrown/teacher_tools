@@ -64,7 +64,7 @@ describe('Tools Smoke Test', () => {
       };
 
       // We wrap in providers to satisfy useSettings(), useHeader(), etc.
-      const { unmount } = render(
+      const { container, unmount } = render(
         <React.Suspense fallback={<div>Loading...</div>}>
           <SettingsProvider>
             <HeaderProvider>
@@ -83,6 +83,20 @@ describe('Tools Smoke Test', () => {
       const i18nInfoKey = `tool.${tool.id}.info` as keyof typeof enMessages;
       const hasInfo = Boolean(enMessages[i18nInfoKey]) || Boolean(tool.infoContent) || Boolean(header?.headerInfo);
       expect(hasInfo, `Tool ${tool.name} is missing educational info (tool.${tool.id}.info)`).toBe(true);
+
+      // 1b. Verify ToolPanel inner wrapper layout invariants
+      container.querySelectorAll('.glass-card').forEach((card) => {
+        const scaledWrapper = card.querySelector(':scope > div.z-10');
+        if (!scaledWrapper) return;
+        expect(
+          scaledWrapper.className,
+          `Tool ${tool.name} ToolPanel scaled wrapper must use flex-col`
+        ).toContain('flex-col');
+        expect(
+          card.className,
+          `Tool ${tool.name} ToolPanel outer card must not put overflow-y-auto on className`
+        ).not.toContain('overflow-y-auto');
+      });
 
       // 2. Test Rendering of Info Content (to catch crashes in the info view)
       const renderWithProviders = (ui: React.ReactElement) => {

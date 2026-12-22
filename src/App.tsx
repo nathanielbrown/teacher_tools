@@ -4,6 +4,7 @@ import { SettingsProvider, useSettings } from '@contexts/SettingsContext';
 import { HeaderProvider } from '@contexts/HeaderContext';
 import { ToolErrorBoundary } from '@shared';
 import { useAppRoute, usePwaAndSpeech, upsertHeadTag } from '@hooks/useAppRoute';
+import { useUsageTracker } from '@hooks';
 import { tools } from '@data/tools';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
@@ -14,6 +15,7 @@ import { loadMessages, Locale } from './i18n';
 function App() {
   usePwaAndSpeech();
   const { currentTool, setCurrentTool, activeTab, handleTabChange } = useAppRoute();
+  useUsageTracker(currentTool);
 
   const renderTool = () => {
     if (currentTool === 'home') {

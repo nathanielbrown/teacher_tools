@@ -3,7 +3,10 @@ import { motion } from 'framer-motion';
 
 interface ToolPanelProps {
   children: React.ReactNode;
+  /** Styles for the outer card shell (bg-surface, border-border, etc.). Do NOT put flex-col/gap/overflow-y-auto here. */
   className?: string;
+  /** Styles for the inner scaled content wrapper (div.z-10). */
+  contentClassName?: string;
   /** Optional reference width for scaling calculation. Defaults to 1200. */
   baseWidth?: number;
   /** Optional reference height for scaling calculation. Defaults to 800. */
@@ -23,6 +26,7 @@ interface ToolPanelProps {
 export const ToolPanel: React.FC<ToolPanelProps> = ({
   children,
   className = "",
+  contentClassName = "",
   baseWidth = 1200,
   baseHeight = 800,
   alignTop = false,
@@ -98,7 +102,7 @@ export const ToolPanel: React.FC<ToolPanelProps> = ({
             top: alignTop ? (padding / 2) : '50%',
             marginTop: alignTop ? '0' : -(dynamicHeight / 2)
           }}
-          className={`z-10 flex ${alignTop ? 'flex-col items-stretch justify-start' : 'items-center justify-center'}`}
+          className={`z-10 flex flex-col ${alignTop ? 'items-stretch justify-start' : 'items-center justify-center'} ${contentClassName}`}
         >
           {children}
         </div>

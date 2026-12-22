@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useIntl, FormattedMessage, IntlShape } from 'react-intl';
@@ -6,7 +6,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { audioEngine } from '@utils';
 import { useSettings } from '@contexts/SettingsContext';
 import { useLocalStorage, useIsMobile } from '@hooks';
-import { ToolPanel, HelpSteps } from '@shared';
+import { AnalogueClock, ToolPanel, HelpSteps } from '@shared';
 
 export const AnalogueDigitalClock = () => {
   const { settings } = useSettings();
@@ -17,17 +17,13 @@ export const AnalogueDigitalClock = () => {
   const [isEditing, setIsEditing] = useLocalStorage<boolean>('clock_is_editing', false);
   const time = useMemo(() => new Date(storedTime), [storedTime]);
 
-  const svgRef = useRef<SVGSVGElement>(null);
-  const isDragging = useRef(false);
-  const dragType = useRef<'hour' | 'minute' | null>(null);
-
   useToolHeader({
     help: HELP_CONTENT,
     hasConfig: false,
   });
 
   useEffect(() => {
-    if (isEditing || isDragging.current) return;
+    if (isEditing) return;
 
     const timer = setInterval(() => {
       setStoredTime(Date.now());
@@ -36,57 +32,14 @@ export const AnalogueDigitalClock = () => {
     return () => clearInterval(timer);
   }, [isEditing, setStoredTime]);
 
-  const handlePointerDown = (e: React.PointerEvent, type: 'hour' | 'minute') => {
-    e.preventDefault();
-    isDragging.current = true;
-    dragType.current = type;
-    setIsEditing(true);
-    audioEngine.playTick(settings.soundTheme);
+  const handleClockChange = (next: { hours: number; minutes: number }) => {
+    setStoredTime((prevMs) => {
+      const nextTime = new Date(prevMs);
+      nextTime.setHours(next.hours);
+      nextTime.setMinutes(next.minutes);
+      return nextTime.getTime();
+    });
   };
-
-  const handlePointerMove = useCallback(
-    (e: PointerEvent) => {
-      if (!isDragging.current || !dragType.current) return;
-      const angle = getAngle(e, svgRef);
-
-      setStoredTime((prevMs) => {
-        const prevTime = new Date(prevMs);
-        const nextTime = new Date(prevMs);
-
-        if (dragType.current === 'minute') {
-          const minutes = Math.round((angle / 360) * 60) % 60;
-          if (nextTime.getMinutes() !== minutes) {
-            nextTime.setMinutes(minutes);
-            return nextTime.getTime();
-          }
-        } else if (dragType.current === 'hour') {
-          const hours = Math.round((angle / 360) * 12) % 12;
-          const isCurrentlyPM = nextTime.getHours() >= 12;
-          nextTime.setHours(isCurrentlyPM ? hours + 12 : hours);
-          if (prevTime.getHours() !== nextTime.getHours()) {
-            return nextTime.getTime();
-          }
-        }
-
-        return prevMs;
-      });
-    },
-    [setStoredTime]
-  );
-
-  const handlePointerUp = useCallback(() => {
-    isDragging.current = false;
-    dragType.current = null;
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
-  }, [handlePointerMove, handlePointerUp]);
 
   const adjustHours = (delta: number) => {
     setStoredTime((prevMs) => {
@@ -130,82 +83,19 @@ export const AnalogueDigitalClock = () => {
         >
           {/* Left Side: Analogue Clock & Controls */}
           <div className={`flex flex-col items-center w-full ${isMobile ? 'gap-4' : 'gap-6 md:gap-10'}`}>
-            <div className="w-[300px] md:w-[450px] aspect-square relative group/clock">
-              <div className="relative w-full h-full rounded-full bg-surface flex items-center justify-center border-8 border-primary/20 transition-transform duration-700 group-hover/clock:scale-[1.02]">
-                <svg
-                  ref={svgRef}
-                  viewBox="0 0 100 100"
-                  className="w-full h-full"
-                  style={{ touchAction: 'none' }}
-                >
-                  {Array.from({ length: 60 }).map((_, i) => {
-                    const isMajor = i % 5 === 0;
-                    return (
-                      <line
-                        key={i}
-                        x1="50"
-                        y1="2"
-                        x2="50"
-                        y2={isMajor ? '8' : '5'}
-                        stroke={isMajor ? '#1e293b' : '#cbd5e1'}
-                        strokeWidth={isMajor ? '2.5' : '1'}
-                        transform={`rotate(${i * 6} 50 50)`}
-                      />
-                    );
-                  })}
-
-                  {Array.from({ length: 12 }).map((_, i) => {
-                    const yPos = 20;
-                    return (
-                      <text
-                        key={i}
-                        x="50"
-                        y={yPos}
-                        fill="#1e293b"
-                        fontSize="11"
-                        textAnchor="middle"
-                        alignmentBaseline="middle"
-                        transform={`rotate(${(i + 1) * 30} 50 50) rotate(${-(i + 1) * 30} 50 ${yPos})`}
-                        className="font-['Outfit'] select-none pointer-events-none font-bold"
-                      >
-                        {i + 1}
-                      </text>
-                    );
-                  })}
-
-                  {/* Hour Hand */}
-                  <g
-                    transform={`rotate(${(time.getHours() % 12) * 30 + time.getMinutes() * 0.5} 50 50)`}
-                    onPointerDown={(e) => handlePointerDown(e, 'hour')}
-                    className={isEditing ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}
-                  >
-                    <line x1="50" y1="50" x2="50" y2="28" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
-                    <path d="M 50 28 L 47 33 L 53 33 Z" fill="#1e293b" />
-                    {isEditing && <circle cx="50" cy="28" r="15" fill="transparent" />}
-                  </g>
-
-                  {/* Minute Hand */}
-                  <g
-                    transform={`rotate(${time.getMinutes() * 6} 50 50)`}
-                    onPointerDown={(e) => handlePointerDown(e, 'minute')}
-                    className={isEditing ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}
-                  >
-                    <line x1="50" y1="50" x2="50" y2="12" stroke="#2563eb" strokeWidth="4" strokeLinecap="round" />
-                    <path d="M 50 12 L 48 18 L 52 18 Z" fill="#2563eb" />
-                    {isEditing && <circle cx="50" cy="12" r="15" fill="transparent" />}
-                  </g>
-
-                  {/* Second Hand */}
-                  {!isEditing && (
-                    <g transform={`rotate(${time.getSeconds() * 6} 50 50)`}>
-                      <line x1="50" y1="55" x2="50" y2="8" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
-                      <circle cx="50" cy="50" r="3" fill="#ef4444" stroke="white" strokeWidth="1" />
-                    </g>
-                  )}
-
-                  <circle cx="50" cy="50" r="2.5" fill="#1e293b" />
-                </svg>
-              </div>
+            <div className="w-[300px] md:w-[440px] aspect-square relative">
+              <AnalogueClock
+                hours={time.getHours()}
+                minutes={time.getMinutes()}
+                seconds={time.getSeconds()}
+                showSeconds={!isEditing}
+                interactive={isEditing}
+                gearedHands
+                size="lg"
+                testId="main-analogue-clock"
+                onChange={handleClockChange}
+                onTick={() => audioEngine.playTick(settings.soundTheme)}
+              />
             </div>
 
             <div className="flex bg-surface-muted p-1.5 md:p-2 rounded-2xl border-2 border-white backdrop-blur-md">
@@ -418,18 +308,6 @@ const getTimeInWords = (date: Date, intl: IntlShape) => {
   );
 };
 
-const getAngle = (e: MouseEvent | PointerEvent, svgRef: React.RefObject<SVGSVGElement | null>) => {
-  if (!svgRef.current) return 0;
-  const rect = svgRef.current.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
-  const x = e.clientX - centerX;
-  const y = e.clientY - centerY;
-  let angle = Math.atan2(y, x) * (180 / Math.PI) + 90;
-  if (angle < 0) angle += 360;
-  return angle;
-};
-
 // Static content
 const HELP_CONTENT = (
   <HelpSteps
@@ -447,7 +325,7 @@ const HELP_CONTENT = (
       {
         id: 'clock.help.step3',
         defaultMessage:
-          'The <b>black hand</b> is for hours, the <b>blue hand</b> is for minutes, and the <b>red hand</b> is for seconds.',
+          'The <b>red hand</b> is for hours, the <b>blue hand</b> is for minutes, and the <b>amber hand</b> is for seconds.',
         badgeClassName: 'bg-background text-text/80',
       },
     ]}

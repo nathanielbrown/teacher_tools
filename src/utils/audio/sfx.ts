@@ -14,7 +14,7 @@ interface TickPreset {
 }
 
 const TICK_PRESETS: Record<SoundTheme, TickPreset> = {
-  classic: { type: 'sine', startFreq: 800, endFreq: 100, freqRamp: 'exponential', gain: 0.3, accentGain: 0.4, gainEnd: 0.01, gainRamp: 'exponential', duration: 0.05 },
+  classic: { type: 'sine', startFreq: 1046.5, gain: 0.18, accentGain: 0.28, gainEnd: 0.001, gainRamp: 'exponential', duration: 0.14 },
   digital: { type: 'square', startFreq: 1200, endFreq: 600, freqRamp: 'exponential', gain: 0.1, accentGain: 0.15, gainEnd: 0, gainRamp: 'linear', duration: 0.03 },
   soft: { type: 'triangle', startFreq: 400, endFreq: 350, freqRamp: 'linear', gain: 0.2, accentGain: 0.3, gainEnd: 0, gainRamp: 'linear', duration: 0.1 },
   bubbly: { type: 'sine', startFreq: 300, endFreq: 800, freqRamp: 'exponential', gain: 0.3, accentGain: 0.4, gainEnd: 0, gainRamp: 'linear', duration: 0.08 },
@@ -45,16 +45,56 @@ const applyStandardEnvelope = (
   gain.gain.linearRampToValueAtTime(0, now + duration);
 };
 
+const playChimeNote = (
+  ctx: AudioContext,
+  freq: number,
+  startTime: number,
+  duration: number,
+  peakGain: number
+): void => {
+  const fundamental = ctx.createOscillator();
+  const fundamentalGain = ctx.createGain();
+  fundamental.type = 'sine';
+  fundamental.frequency.setValueAtTime(freq, startTime);
+
+  fundamentalGain.gain.setValueAtTime(0.0001, startTime);
+  fundamentalGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+  fundamentalGain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+  fundamental.connect(fundamentalGain);
+  fundamentalGain.connect(ctx.destination);
+  fundamental.start(startTime);
+  fundamental.stop(startTime + duration);
+
+  const overtoneFreq = freq * 2.756;
+  if (overtoneFreq < 19000) {
+    const overtone = ctx.createOscillator();
+    const overtoneGain = ctx.createGain();
+    const overtoneDuration = Math.min(duration * 0.45, 0.35);
+    overtone.type = 'sine';
+    overtone.frequency.setValueAtTime(overtoneFreq, startTime);
+
+    overtoneGain.gain.setValueAtTime(0.0001, startTime);
+    overtoneGain.gain.linearRampToValueAtTime(peakGain * 0.25, startTime + 0.006);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.0008, startTime + overtoneDuration);
+
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(ctx.destination);
+    overtone.start(startTime);
+    overtone.stop(startTime + overtoneDuration);
+  }
+};
+
 const ALARM_PRESETS: Record<SoundTheme, AlarmConfig> = {
   classic: {
-    type: 'square',
-    duration: 1.0,
+    type: 'sine',
+    duration: 1.7,
     configure: (osc, gain, now, isChild) => {
-      const [low, high] = isChild ? [15500, 17500] : [400, 600];
-      [0, 0.2, 0.4, 0.6, 0.8].forEach((offset, idx) => {
-        osc.frequency.setValueAtTime(idx % 2 === 0 ? low : high, now + offset);
-      });
-      applyStandardEnvelope(gain, now, 1.0, isChild ? 0.4 : 0.5);
+      const freqs = isChild ? [15000, 15800, 16600, 17600] : [523.25, 659.25, 783.99, 1046.5];
+      freqs.forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.18));
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(isChild ? 0.3 : 0.24, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.7);
     },
   },
   digital: {
@@ -162,10 +202,22 @@ export const playTickOnContext = (
   accented?: boolean
 ): void => {
   const preset = TICK_PRESETS[theme];
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
   const now = time ?? ctx.currentTime;
   const freqMult = accented ? 1.5 : 1;
+
+  if (theme === 'classic') {
+    playChimeNote(
+      ctx,
+      preset.startFreq * freqMult,
+      now,
+      preset.duration,
+      accented ? preset.accentGain : preset.gain
+    );
+    return;
+  }
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
 
   osc.type = preset.type;
   osc.frequency.setValueAtTime(preset.startFreq * freqMult, now);
@@ -213,6 +265,17 @@ export const playAlarmOnContext = (
   theme: SoundTheme,
   isChild: boolean
 ): void => {
+  if (theme === 'classic') {
+    const now = ctx.currentTime;
+    const freqs = isChild ? [15000, 15800, 16600, 17600] : [523.25, 659.25, 783.99, 1046.5];
+    const duration = isChild ? 0.7 : 1.1;
+    const peakGain = isChild ? 0.3 : 0.24;
+    freqs.forEach((freq, idx) => {
+      playChimeNote(ctx, freq, now + idx * 0.18, duration, peakGain);
+    });
+    return;
+  }
+
   const preset = ALARM_PRESETS[theme];
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -258,7 +321,12 @@ export const playErrorOnContext = (ctx: AudioContext): void => {
 };
 
 export const playSuccessOnContext = (ctx: AudioContext, theme: SoundTheme): void => {
-  if (theme === 'classic' || theme === 'soft') {
+  if (theme === 'classic') {
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      playChimeNote(ctx, freq, now + idx * 0.09, 0.55, 0.2);
+    });
+  } else if (theme === 'soft') {
     const now = ctx.currentTime;
     const osc1 = ctx.createOscillator();
     const osc2 = ctx.createOscillator();

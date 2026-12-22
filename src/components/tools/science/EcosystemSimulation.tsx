@@ -1,211 +1,273 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { LineChart } from 'chartist';
-import 'chartist/dist/index.css';
+import { Plus } from 'lucide-react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { SettingsPanel, ToolPanel, HelpSteps, RangeSlider, PlayPauseHeaderButton } from '@shared';
-import { useIsMobile, useAnimationFrame, getCanvasPoint } from '@hooks';
+import { SettingsPanel, HelpSteps, RangeSlider, PlayPauseHeaderButton } from '@shared';
+import { useIsMobile, useAnimationFrame, useCanvasResize, getCanvasPoint } from '@hooks';
 import {
-  WIDTH,
-  HEIGHT,
+  INITIAL_GRASS,
   INITIAL_RABBITS,
   INITIAL_WOLVES,
-  INITIAL_GRASS,
   SIM_CONFIG,
   EntityType,
+  EcosystemPreset,
   Point,
   PopulationSnapshot,
   SimulationState,
   createAnimal,
   createInitialSimulation,
+  clampSimulationToBounds,
   stepEcosystem,
   drawSim,
 } from './EcosystemSimulation/simulation';
+import { PopulationChart } from './EcosystemSimulation/PopulationChart';
+
+const HELP_CONTENT = (
+  <HelpSteps
+    titleId="ecosystem.help.title"
+    titleDefault="How to Use Ecosystem"
+    steps={[
+      {
+        id: 'ecosystem.help.step1',
+        defaultMessage: '<b>Rabbits</b> eat grass. <b>Wolves</b> hunt rabbits.',
+      },
+      {
+        id: 'ecosystem.help.step2',
+        defaultMessage: 'Tap the meadow to add more plants, rabbits, or wolves.',
+      },
+      {
+        id: 'ecosystem.help.step3',
+        defaultMessage: 'Watch the population chart and change settings to keep nature in balance!',
+      },
+    ]}
+  />
+);
 
 export const EcosystemSimulation: React.FC = () => {
+  const intl = useIntl();
   const { settings } = useSettings();
   const isMobile = useIsMobile();
 
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [stats, setStats] = useState<PopulationSnapshot>({
-    grass: INITIAL_GRASS,
-    rabbits: INITIAL_RABBITS,
-    wolves: INITIAL_WOLVES,
-  });
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [preset, setPreset] = useState<EcosystemPreset>('balanced');
   const [selectedType, setSelectedType] = useState<EntityType>('rabbit');
   const [speed, setSpeed] = useState(1);
   const [rabbitReproductionChance, setRabbitReproductionChance] = useState(50);
-  const [wolfReproductionChance, setWolfReproductionChance] = useState(15);
+  const [wolfReproductionChance, setWolfReproductionChance] = useState(25);
   const [plantGrowthRate, setPlantGrowthRate] = useState(50);
 
-  const simulationRef = useRef<SimulationState>({
-    rabbits: [],
-    wolves: [],
-    grass: [],
-    corpses: [],
-    frameCount: 0,
-  });
-  const historyRef = useRef<PopulationSnapshot[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const graphRef = useRef<HTMLDivElement>(null);
-  const chartInstanceRef = useRef<LineChart | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const initialSnapshot: PopulationSnapshot = {
+    grass: INITIAL_GRASS,
+    rabbits: INITIAL_RABBITS,
+    wolves: INITIAL_WOLVES,
+  };
+  const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 800, height: 450 });
+  const simulationRef = useRef<SimulationState>(createInitialSimulation(800, 450, 'balanced'));
+  const historyRef = useRef<PopulationSnapshot[]>([initialSnapshot]);
+
+  const [stats, setStats] = useState<PopulationSnapshot>(initialSnapshot);
+  const [history, setHistory] = useState<PopulationSnapshot[]>([initialSnapshot]);
+
   const isDraggingRef = useRef(false);
   const lastAddPosRef = useRef<Point | null>(null);
+  const soundThemeRef = useRef(settings.soundTheme);
+  const isDarkRef = useRef(settings.theme === 'dark');
 
-  const updateChart = useCallback(() => {
-    const hist = historyRef.current;
-    if (!graphRef.current || hist.length < 1) return;
-    const data = {
-      labels: hist.map((_, i) => i),
-      series: [
-        hist.map((s) => s.grass),
-        hist.map((s) => s.rabbits),
-        hist.map((s) => s.wolves),
-      ],
+  useEffect(() => {
+    soundThemeRef.current = settings.soundTheme;
+  }, [settings.soundTheme]);
+
+  useEffect(() => {
+    isDarkRef.current = settings.theme === 'dark';
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) {
+      const { width, height } = canvasSizeRef.current;
+      drawSim(ctx, simulationRef.current, width, height, isDarkRef.current);
+    }
+  }, [settings.theme]);
+
+  const paramsRef = useRef({
+    speed,
+    plantGrowthRate,
+    rabbitReproductionChance,
+    wolfReproductionChance,
+  });
+
+  useEffect(() => {
+    paramsRef.current = {
+      speed,
+      plantGrowthRate,
+      rabbitReproductionChance,
+      wolfReproductionChance,
     };
-    const options = {
-      showPoint: hist.length === 1,
-      lineSmooth: true,
-      axisX: { showGrid: true, showLabel: false },
-      axisY: { offset: 30 },
-      fullWidth: true,
-      chartPadding: { right: 10, left: 10, top: 10, bottom: 2 },
+  }, [speed, plantGrowthRate, rabbitReproductionChance, wolfReproductionChance]);
+
+  const syncSnapshot = useCallback((recordHistory: boolean) => {
+    const sim = simulationRef.current;
+    const snap: PopulationSnapshot = {
+      grass: sim.grass.length,
+      rabbits: sim.rabbits.length,
+      wolves: sim.wolves.length,
     };
-    if (!chartInstanceRef.current) {
-      chartInstanceRef.current = new LineChart(graphRef.current, data, options);
-    } else {
-      chartInstanceRef.current.update(data, options);
+    setStats(snap);
+    if (recordHistory) {
+      const nextHistory = [...historyRef.current, snap].slice(-80);
+      historyRef.current = nextHistory;
+      setHistory(nextHistory);
     }
   }, []);
 
-  const initSimulation = useCallback(() => {
-    simulationRef.current = createInitialSimulation();
-    historyRef.current = [
-      { grass: INITIAL_GRASS, rabbits: INITIAL_RABBITS, wolves: INITIAL_WOLVES },
-    ];
-    setStats({ grass: INITIAL_GRASS, rabbits: INITIAL_RABBITS, wolves: INITIAL_WOLVES });
+  const loadPreset = useCallback(
+    (nextPreset: EcosystemPreset) => {
+      const { width, height } = canvasSizeRef.current;
+      setPreset(nextPreset);
+      const initial = createInitialSimulation(width, height, nextPreset);
+      simulationRef.current = initial;
+      const initialSnap: PopulationSnapshot = {
+        grass: initial.grass.length,
+        rabbits: initial.rabbits.length,
+        wolves: initial.wolves.length,
+      };
+      historyRef.current = [initialSnap];
+      setStats(initialSnap);
+      setHistory([initialSnap]);
 
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) drawSim(ctx, simulationRef.current);
-
-    updateChart();
-  }, [updateChart]);
-
-  const helpContent = useMemo(
-    () => <HelpSteps title="How the World Works" steps={HELP_STEPS} />,
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) drawSim(ctx, initial, width, height, isDarkRef.current);
+      audioEngine.playTick(soundThemeRef.current);
+    },
     []
   );
 
+  const initSimulation = useCallback(() => {
+    loadPreset(preset);
+  }, [loadPreset, preset]);
+
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-4 italic">
-        <PlayPauseHeaderButton
-          isPaused={!isPlaying}
-          onToggle={() => {
-            setIsPlaying((prev) => !prev);
-            audioEngine.playTick(settings.soundTheme);
-          }}
-          pausedLabel="Live"
-          runningLabel="Freeze"
-        />
-      </div>
+      <PlayPauseHeaderButton
+        isPaused={!isPlaying}
+        onToggle={() => {
+          setIsPlaying((prev) => !prev);
+          audioEngine.playTick(soundThemeRef.current);
+        }}
+        pausedLabel={<FormattedMessage id="ecosystem.action.play" defaultMessage="Play" />}
+        runningLabel={<FormattedMessage id="ecosystem.action.pause" defaultMessage="Pause" />}
+      />
     ),
-    [isPlaying, settings.soundTheme]
+    [isPlaying]
   );
 
   const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: helpContent,
+    help: HELP_CONTENT,
     onReset: initSimulation,
     hasConfig: true,
     actions: headerActions,
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      updateChart();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [isConfigOpen, updateChart]);
+    setIsConfigOpen(!isMobile);
+  }, [isMobile, setIsConfigOpen]);
 
-  useEffect(() => {
-    initSimulation();
-  }, [initSimulation]);
-
-  const stepSimulation = useCallback(() => {
-    const sim = simulationRef.current;
-    stepEcosystem(sim, {
-      speed,
-      plantGrowthRate,
-      rabbitReproductionChance,
-      wolfReproductionChance,
-    });
-
-    if (sim.frameCount % 20 === 0) {
-      const newStats: PopulationSnapshot = {
-        grass: sim.grass.length,
-        rabbits: sim.rabbits.length,
-        wolves: sim.wolves.length,
-      };
-      setStats(newStats);
-      historyRef.current = [...historyRef.current, newStats].slice(-100);
-      updateChart();
-    }
-
+  const handleResize = useCallback((width: number, height: number) => {
+    if (width < 40 || height < 40) return;
+    canvasSizeRef.current = { width, height };
+    clampSimulationToBounds(simulationRef.current, width, height);
     const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) drawSim(ctx, sim);
-  }, [
-    speed,
-    updateChart,
-    rabbitReproductionChance,
-    wolfReproductionChance,
-    plantGrowthRate,
-  ]);
+    if (ctx) drawSim(ctx, simulationRef.current, width, height, isDarkRef.current);
+  }, []);
 
-  useAnimationFrame(stepSimulation, isPlaying);
+  useCanvasResize(canvasRef, stageRef, handleResize);
 
-  const addEntity = useCallback(
-    (x: number, y: number) => {
+  const tick = useCallback(
+    (deltaMs: number) => {
       const sim = simulationRef.current;
+      const { width, height } = canvasSizeRef.current;
+      stepEcosystem(sim, paramsRef.current, deltaMs, width, height);
 
-      if (selectedType === 'grass') {
-        sim.grass.push({ x, y });
-      } else if (selectedType === 'rabbit') {
-        sim.rabbits.push(createAnimal(SIM_CONFIG.rabbit.initialHealth, x, y));
-      } else {
-        sim.wolves.push(createAnimal(SIM_CONFIG.wolf.initialHealth, x, y));
+      if (sim.frameCount % 20 === 0) {
+        syncSnapshot(true);
       }
 
-      setStats({
-        grass: sim.grass.length,
-        rabbits: sim.rabbits.length,
-        wolves: sim.wolves.length,
-      });
-      audioEngine.playTick(settings.soundTheme);
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) drawSim(ctx, sim, width, height, isDarkRef.current);
+    },
+    [syncSnapshot]
+  );
+
+  useAnimationFrame(tick, isPlaying);
+
+  const addEntityAt = useCallback(
+    (x: number, y: number, typeOverride?: EntityType) => {
+      const sim = simulationRef.current;
+      const { width, height } = canvasSizeRef.current;
+      const kind = typeOverride ?? selectedType;
+
+      if (kind === 'grass') {
+        sim.grass.push({ x, y });
+      } else if (kind === 'rabbit') {
+        sim.rabbits.push(createAnimal(SIM_CONFIG.rabbit.initialEnergy, width, height, x, y));
+      } else {
+        sim.wolves.push(createAnimal(SIM_CONFIG.wolf.initialEnergy, width, height, x, y));
+      }
+
+      syncSnapshot(false);
+      audioEngine.playTick(soundThemeRef.current);
 
       const ctx = canvasRef.current?.getContext('2d');
-      if (ctx) drawSim(ctx, sim);
+      if (ctx) drawSim(ctx, sim, width, height, isDarkRef.current);
     },
-    [selectedType, settings.soundTheme]
+    [selectedType, syncSnapshot]
   );
+
+  const handleQuickAddFive = () => {
+    const sim = simulationRef.current;
+    const { width, height } = canvasSizeRef.current;
+    for (let i = 0; i < 5; i++) {
+      const rx = 32 + Math.random() * Math.max(40, width - 64);
+      const ry = 32 + Math.random() * Math.max(40, height - 64);
+      if (selectedType === 'grass') {
+        sim.grass.push({ x: rx, y: ry });
+      } else if (selectedType === 'rabbit') {
+        sim.rabbits.push(createAnimal(SIM_CONFIG.rabbit.initialEnergy, width, height, rx, ry));
+      } else {
+        sim.wolves.push(createAnimal(SIM_CONFIG.wolf.initialEnergy, width, height, rx, ry));
+      }
+    }
+    syncSnapshot(false);
+    audioEngine.playTick(soundThemeRef.current);
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) drawSim(ctx, sim, width, height, isDarkRef.current);
+  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.setPointerCapture(e.pointerId);
+    if (canvas.setPointerCapture) {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore in synthetic test environments
+      }
+    }
     isDraggingRef.current = true;
-    const coords = getCanvasPoint(e.clientX, e.clientY, canvas, WIDTH, HEIGHT);
-    addEntity(coords.x, coords.y);
+    const { width, height } = canvasSizeRef.current;
+    const coords = getCanvasPoint(e.clientX, e.clientY, canvas, width, height);
+    addEntityAt(coords.x, coords.y);
     lastAddPosRef.current = coords;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDraggingRef.current || !canvasRef.current) return;
-    const coords = getCanvasPoint(e.clientX, e.clientY, canvasRef.current, WIDTH, HEIGHT);
+    const { width, height } = canvasSizeRef.current;
+    const coords = getCanvasPoint(e.clientX, e.clientY, canvasRef.current, width, height);
     const lastPos = lastAddPosRef.current;
-    if (!lastPos || Math.hypot(coords.x - lastPos.x, coords.y - lastPos.y) >= 35) {
-      addEntity(coords.x, coords.y);
+    if (!lastPos || Math.hypot(coords.x - lastPos.x, coords.y - lastPos.y) >= 30) {
+      addEntityAt(coords.x, coords.y);
       lastAddPosRef.current = coords;
     }
   };
@@ -215,239 +277,229 @@ export const EcosystemSimulation: React.FC = () => {
     lastAddPosRef.current = null;
   };
 
-  const sliderConfigs = [
-    {
-      id: 'speed',
-      label: 'Speed',
-      value: speed,
-      min: 0.5,
-      max: 3.0,
-      step: 0.1,
-      displayValue: `${speed.toFixed(1)}x`,
-      onChange: (val: number) => {
-        setSpeed(val);
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-    {
-      id: 'plantGrowth',
-      label: 'Plant Growth',
-      value: plantGrowthRate,
-      min: 0,
-      max: 100,
-      step: 1,
-      displayValue: `${plantGrowthRate}%`,
-      onChange: (val: number) => {
-        setPlantGrowthRate(val);
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-    {
-      id: 'rabbitRepro',
-      label: 'Rabbit Babies',
-      value: rabbitReproductionChance,
-      min: 0,
-      max: 100,
-      step: 1,
-      displayValue: `${rabbitReproductionChance}%`,
-      onChange: (val: number) => {
-        setRabbitReproductionChance(val);
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-    {
-      id: 'wolfRepro',
-      label: 'Wolf Babies',
-      value: wolfReproductionChance,
-      min: 0,
-      max: 100,
-      step: 1,
-      displayValue: `${wolfReproductionChance}%`,
-      onChange: (val: number) => {
-        setWolfReproductionChance(val);
-        audioEngine.playTick(settings.soundTheme);
-      },
-    },
-  ];
-
   const entityButtons: Array<{
     id: EntityType;
     emoji: string;
     label: string;
     count: number;
-    border: string;
-    activeBg: string;
-    dotClass: string;
+    activeClass: string;
   }> = [
     {
       id: 'grass',
       emoji: '🌱',
-      label: 'Plants',
+      label: intl.formatMessage({ id: 'ecosystem.species.plants', defaultMessage: 'Plants' }),
       count: stats.grass,
-      border: 'border-success/30 hover:border-success',
-      activeBg: 'bg-success text-white border-success',
-      dotClass: 'bg-success',
+      activeClass: 'bg-success text-white border-success',
     },
     {
       id: 'rabbit',
       emoji: '🐇',
-      label: 'Rabbits',
+      label: intl.formatMessage({ id: 'ecosystem.species.rabbits', defaultMessage: 'Rabbits' }),
       count: stats.rabbits,
-      border: 'border-primary/30 hover:border-primary',
-      activeBg: 'bg-primary text-white border-primary',
-      dotClass: 'bg-primary',
+      activeClass: 'bg-primary text-white border-primary',
     },
     {
       id: 'wolf',
       emoji: '🐺',
-      label: 'Wolves',
+      label: intl.formatMessage({ id: 'ecosystem.species.wolves', defaultMessage: 'Wolves' }),
       count: stats.wolves,
-      border: 'border-caution/30 hover:border-caution',
-      activeBg: 'bg-caution text-white border-caution',
-      dotClass: 'bg-caution',
+      activeClass: 'bg-caution text-white border-caution',
+    },
+  ];
+
+  const presets: Array<{ id: EcosystemPreset; label: string }> = [
+    {
+      id: 'balanced',
+      label: intl.formatMessage({ id: 'ecosystem.preset.balanced', defaultMessage: 'Balanced' }),
+    },
+    {
+      id: 'rabbitBoom',
+      label: intl.formatMessage({ id: 'ecosystem.preset.rabbitBoom', defaultMessage: 'Rabbit Boom' }),
+    },
+    {
+      id: 'wolfPack',
+      label: intl.formatMessage({ id: 'ecosystem.preset.wolfPack', defaultMessage: 'Wolf Pack' }),
     },
   ];
 
   return (
-    <div className="flex flex-col lg:flex-row gap-8 w-full h-full font-['Outfit'] select-none overflow-hidden relative">
+    <div className="flex flex-col lg:flex-row gap-3 lg:gap-4 h-full w-full min-h-0 overflow-hidden select-none">
       <SettingsPanel
         isOpen={isConfigOpen}
         onClose={() => setIsConfigOpen(false)}
-        title="Settings"
+        title={intl.formatMessage({ id: 'ecosystem.settings.title', defaultMessage: 'Ecosystem Controls' })}
         compact
       >
-        <div className="space-y-6">
-          <h4 className="text-xs font-black text-primary uppercase tracking-widest leading-none">
-            Controls
-          </h4>
-
-          <div className="space-y-4">
-            {sliderConfigs.map((slider) => (
-              <RangeSlider
-                key={slider.id}
-                label={slider.label}
-                value={slider.value}
-                min={slider.min}
-                max={slider.max}
-                step={slider.step}
-                displayValue={slider.displayValue}
-                onChange={slider.onChange}
-              />
-            ))}
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <span className="text-[10px] font-black text-text/60 uppercase tracking-widest block">
+              <FormattedMessage id="ecosystem.settings.presets" defaultMessage="Scenarios" />
+            </span>
+            <div className="grid grid-cols-1 gap-2">
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => loadPreset(p.id)}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-black border-2 text-left transition-all ${
+                    preset === p.id
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-surface text-text border-border hover:border-primary/40'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="border-t border-border pt-6">
-            <h4 className="text-xs font-black text-primary uppercase tracking-widest leading-none mb-3">
-              Reset
-            </h4>
-            <button
-              onClick={() => {
-                initSimulation();
-                setIsConfigOpen(false);
-                audioEngine.playTick(settings.soundTheme);
+          <div className="space-y-3 pt-2 border-t border-border">
+            <RangeSlider
+              label={intl.formatMessage({ id: 'ecosystem.settings.speed', defaultMessage: 'Speed' })}
+              value={speed}
+              min={0.5}
+              max={3.0}
+              step={0.1}
+              displayValue={`${speed.toFixed(1)}x`}
+              onChange={(val) => {
+                setSpeed(val);
+                audioEngine.playTick(soundThemeRef.current);
               }}
-              className="w-full py-4 bg-surface border-4 border-border text-neutral-400 rounded-3xl font-bold text-xs uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all flex items-center justify-center gap-2"
-            >
-              <RotateCcw size={14} strokeWidth={3} /> Reset World
-            </button>
+            />
+
+            <RangeSlider
+              label={intl.formatMessage({
+                id: 'ecosystem.settings.plantGrowth',
+                defaultMessage: 'Plant Growth',
+              })}
+              value={plantGrowthRate}
+              min={0}
+              max={100}
+              step={5}
+              displayValue={`${plantGrowthRate}%`}
+              onChange={(val) => {
+                setPlantGrowthRate(val);
+                audioEngine.playTick(soundThemeRef.current);
+              }}
+            />
+
+            <RangeSlider
+              label={intl.formatMessage({
+                id: 'ecosystem.settings.rabbitBabies',
+                defaultMessage: 'Rabbit Babies',
+              })}
+              value={rabbitReproductionChance}
+              min={0}
+              max={100}
+              step={5}
+              displayValue={`${rabbitReproductionChance}%`}
+              onChange={(val) => {
+                setRabbitReproductionChance(val);
+                audioEngine.playTick(soundThemeRef.current);
+              }}
+            />
+
+            <RangeSlider
+              label={intl.formatMessage({
+                id: 'ecosystem.settings.wolfBabies',
+                defaultMessage: 'Wolf Babies',
+              })}
+              value={wolfReproductionChance}
+              min={0}
+              max={100}
+              step={5}
+              displayValue={`${wolfReproductionChance}%`}
+              onChange={(val) => {
+                setWolfReproductionChance(val);
+                audioEngine.playTick(soundThemeRef.current);
+              }}
+            />
           </div>
         </div>
       </SettingsPanel>
 
-      <ToolPanel
-        className="flex-1 font-['Outfit'] select-none italic"
-        baseWidth={isMobile ? 600 : 1200}
-        baseHeight={isMobile ? 950 : 900}
-        fluid={isMobile}
-      >
-        <div className="w-full h-full flex flex-col gap-6 p-4 lg:p-12">
-          {/* Primary Simulation Observation Deck */}
-          <div className="flex-[2] bg-border/30 rounded-[4rem] border-4 border-surface flex flex-col relative overflow-hidden group">
-            <canvas
-              ref={canvasRef}
-              width={WIDTH}
-              height={HEIGHT}
-              className="absolute inset-0 w-full h-full z-10 cursor-crosshair touch-none select-none"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerEnd}
-              onPointerLeave={handlePointerEnd}
-              onPointerCancel={handlePointerEnd}
-            />
-          </div>
-
-          {/* Analytics Matrix Section at Bottom */}
-          <section className="flex-1 flex flex-col gap-8 relative z-20 italic min-h-[300px]">
-            <div className="w-full bg-border/30 px-6 pt-6 pb-4 rounded-[4rem] border-4 border-surface flex flex-col gap-3">
-              <div className="flex justify-between items-center px-4">
-                <h3 className="text-sm font-black text-primary uppercase tracking-widest leading-none">
-                  Population Over Time
-                </h3>
-              </div>
-
-              <div className="flex-1 bg-surface rounded-[3rem] pt-6 px-6 pb-2 border-4 border-background relative flex flex-col justify-between overflow-hidden">
-                <div className="absolute left-2 top-1/2 -translate-y-1/2 -rotate-90 origin-left text-[9px] font-black text-text/50 uppercase tracking-widest z-20 pointer-events-none">
-                  Population
-                </div>
-
-                <div className="flex-1 min-h-0 w-full relative pl-4 pb-1">
-                  <div
-                    ref={graphRef}
-                    className="ct-chart h-full w-full [&_.ct-line]:[stroke-width:4px] [&_.ct-line]:[stroke-linecap:round] [&_.ct-point]:[stroke-width:8px] [&_.ct-series-a_.ct-line]:!stroke-[var(--color-success-text)] [&_.ct-series-b_.ct-line]:!stroke-[var(--color-primary)] [&_.ct-series-c_.ct-line]:!stroke-[var(--color-caution-text)] [&_.ct-series-a_.ct-point]:!stroke-[var(--color-success-text)] [&_.ct-series-b_.ct-point]:!stroke-[var(--color-primary)] [&_.ct-series-c_.ct-point]:!stroke-[var(--color-caution-text)] [&_.ct-label]:!text-[var(--color-neutral-400)] [&_.ct-label]:!text-[10px] [&_.ct-label]:!font-black [&_.ct-label]:!italic [&_.ct-label]:!uppercase [&_.ct-grid]:!stroke-[var(--color-border)] [&_.ct-grid]:![stroke-dasharray:0] [&_.ct-grid.ct-vertical]:!stroke-transparent"
-                  />
-                </div>
-
-                <div className="text-center text-[9px] font-black text-text/50 uppercase tracking-widest mt-0 z-20 pointer-events-none">
-                  Time
-                </div>
-              </div>
-
-              {/* Legend / Paint brush selectors */}
-              <div className="flex flex-wrap justify-center items-center gap-4 text-xs font-black uppercase tracking-wider px-2">
-                {entityButtons.map((type) => (
-                  <button
-                    key={type.id}
-                    onClick={() => {
-                      setSelectedType(type.id);
-                      audioEngine.playTick(settings.soundTheme);
-                    }}
-                    className={`flex items-center gap-3 px-6 py-3 rounded-2xl border-2 transition-all active:scale-95 ${
-                      selectedType === type.id
-                        ? `${type.activeBg} scale-105`
-                        : `bg-surface/60 text-text/70 ${type.border}`
+      {/* Main Stage */}
+      <main className="flex-1 flex flex-col gap-3 min-w-0 min-h-0 overflow-hidden bg-surface rounded-[var(--radius-card)] border-2 border-border p-3 lg:p-4">
+        {/* Species Brush Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {entityButtons.map((item) => {
+              const isSelected = selectedType === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedType(item.id);
+                    audioEngine.playTick(soundThemeRef.current);
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border-2 text-xs font-black transition-all active:scale-95 ${
+                    isSelected
+                      ? item.activeClass
+                      : 'bg-background text-text border-border hover:border-primary/40'
+                  }`}
+                >
+                  <span aria-hidden="true">{item.emoji}</span>
+                  <span>{item.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[11px] tabular-nums ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-surface text-text'
                     }`}
                   >
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${type.dotClass}`} />
-                    <span className="text-base leading-none">{type.emoji}</span>
-                    <span>
-                      {type.label} ({type.count})
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
+                    {item.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleQuickAddFive}
+            className="flex items-center gap-1 px-3 py-1.5 sm:py-2 rounded-xl bg-background border-2 border-border text-text text-xs font-black hover:border-primary/40 hover:text-primary transition-all active:scale-95"
+          >
+            <Plus size={14} strokeWidth={3} />
+            <span>5</span>
+          </button>
         </div>
-      </ToolPanel>
+
+        {/* Meadow Simulation Canvas */}
+        <div
+          ref={stageRef}
+          className="flex-1 min-h-[200px] w-full relative rounded-[var(--radius-inner)] border-2 border-border overflow-hidden"
+        >
+          <canvas
+            ref={canvasRef}
+            width={800}
+            height={450}
+            aria-label={intl.formatMessage({
+              id: 'ecosystem.canvas.label',
+              defaultMessage: 'Ecosystem meadow simulation',
+            })}
+            className="block w-full h-full cursor-crosshair touch-none"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerLeave={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+          />
+        </div>
+
+        {/* SVG Population Chart */}
+        <PopulationChart
+          history={history}
+          labels={{
+            title: intl.formatMessage({
+              id: 'ecosystem.chart.title',
+              defaultMessage: 'Population Over Time',
+            }),
+            plants: intl.formatMessage({ id: 'ecosystem.species.plants', defaultMessage: 'Plants' }),
+            rabbits: intl.formatMessage({ id: 'ecosystem.species.rabbits', defaultMessage: 'Rabbits' }),
+            wolves: intl.formatMessage({ id: 'ecosystem.species.wolves', defaultMessage: 'Wolves' }),
+            time: intl.formatMessage({ id: 'ecosystem.chart.time', defaultMessage: 'Time' }),
+          }}
+        />
+      </main>
     </div>
   );
 };
-
-const HELP_STEPS = [
-  {
-    content: (
-      <>
-        <b>Rabbits</b> eat grass. <b>Wolves</b> hunt rabbits.
-      </>
-    ),
-    badgeClassName: 'bg-success-bg text-success',
-  },
-  {
-    content: 'Tap the map to add more grass, rabbits, or wolves.',
-    badgeClassName: 'bg-info-bg text-info',
-  },
-  {
-    content: 'Watch the numbers change at the bottom. Keep the balance!',
-    badgeClassName: 'bg-caution-bg text-caution',
-  },
-];

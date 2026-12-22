@@ -34,6 +34,9 @@ export const resolveRouteState = (
   if (!tool) {
     tool = useStorageFallback ? storage.getItem(STORAGE_KEYS.CURRENT_TOOL) || 'home' : 'home';
   }
+  if (tool === 'teachermath') {
+    tool = 'graph';
+  }
 
   let tab: string | null = null;
   if (pathParts.length > 0 && VALID_TABS_MAP[pathParts[0]]) {
@@ -45,8 +48,10 @@ export const resolveRouteState = (
   }
 
   if (tool !== 'home' && tool !== 'privacy' && tool !== 'privacy-policy') {
-    const matchedTool = tools.find((t) => t.id === tool);
-    if (matchedTool) tab = matchedTool.mainSection;
+    const matchingTools = tools.filter((t) => t.id === tool);
+    if (matchingTools.length > 0 && !matchingTools.some((t) => t.mainSection === tab)) {
+      tab = matchingTools[0].mainSection;
+    }
   }
 
   return { tool, tab };

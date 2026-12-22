@@ -84,7 +84,11 @@ export const isLanguageSupported = (lang: string) => {
  * @param lang Optional language code (e.g. 'en-AU', 'zh-CN').
  */
 export const speak = (text: string, rate = 0.9, onEnd?: () => void, lang?: string) => {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  if (
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window) ||
+    typeof SpeechSynthesisUtterance === 'undefined'
+  ) {
     onEnd?.();
     return;
   }

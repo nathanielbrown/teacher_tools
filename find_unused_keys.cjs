@@ -32,6 +32,68 @@ const dynamicPatterns = [
   /^wordbuilder\.group\..+$/,
   /^wyr\.level\..+$/,
   /^[a-z0-9]+\.help\.step\d+$/i,
+  /^molecularmodels\.view\..+$/,
+  /^molecularmodels\.camera\..+$/,
+  /^molecularmodels\.element\..+$/,
+  /^molecularmodels\.molecule\..+$/,
+  /^molecularmodels\.geometry\..+$/,
+  /^molecularmodels\.category\..+$/,
+  /^molecularmodels\.fact\..+$/,
+  /^molecularmodels\.challenge\..+$/,
+  /^molecularmodels\.dimension\..+$/,
+  /^tangram\.piece\..+$/,
+  /^tangram\.puzzle\..+$/,
+  /^tangram\.difficulty\..+$/,
+  /^tangram\.palette\..+$/,
+  /^tangram\.symmetry\..+$/,
+  /^tangram\.grid\..+$/,
+  /^tellingtime\.mode\..+$/,
+  /^tellingtime\.difficulty\..+$/,
+  /^tellingtime\.words\..+$/,
+  /^sinkorfloat\.object\..+$/,
+  /^sinkorfloat\.material\..+$/,
+  /^sinkorfloat\.liquid\..+$/,
+  /^areaperimeter\.mode\..+$/,
+  /^areaperimeter\.challenge\..+$/,
+  /^areaperimeter\.unit\..+$/,
+  /^areaperimeter\.size\..+$/,
+  /^areaperimeter\.preset\..+$/,
+  /^circuits\.level\..+$/,
+  /^circuits\.tab\..+$/,
+  /^circuits\.tool\..+$/,
+  /^circuits\.preset\..+$/,
+  /^circuits\.challenge\..+$/,
+  /^circuits\.style\..+$/,
+  /^circuits\.flow\..+$/,
+  /^sentencebuilder\.mode\..+$/,
+  /^sentencebuilder\.pos\..+$/,
+  /^sentencebuilder\.difficulty\..+$/,
+  /^foldingnets\.shape\..+$/,
+  /^foldingnets\.variant\..+$/,
+  /^foldingnets\.mode\..+$/,
+  /^foldingnets\.camera\..+$/,
+  /^periodictable\.category\..+$/,
+  /^periodictable\.trend\..+$/,
+  /^periodictable\.state\..+$/,
+  /^periodictable\.mode\..+$/,
+  /^periodictable\.scope\..+$/,
+  /^bohratom\.mode\..+$/,
+  /^bohratom\.charge\..+$/,
+  /^bohratom\.stability\..+$/,
+  /^bohratom\.difficulty\..+$/,
+  /^bohratom\.hint\..+$/,
+  /^statsexplorer\.chart\..+$/,
+  /^statsexplorer\.preset\..+$/,
+  /^statsexplorer\.shape\..+$/,
+  /^statsexplorer\.stdMode\..+$/,
+  /^kinematics\.mode\..+$/,
+  /^kinematics\.gravity\..+$/,
+  /^rayoptics\.mode\..+$/,
+  /^rayoptics\.element\..+$/,
+  /^rayoptics\.nature\..+$/,
+  /^rayoptics\.orientation\..+$/,
+  /^rayoptics\.size\..+$/,
+  /^rayoptics\.material\..+$/,
 ];
 
 function isDynamic(key) {
@@ -66,35 +128,40 @@ function getAllFiles(dirPath, arrayOfFiles) {
 function findUnusedKeys() {
   const keys = getKeysFromEn();
   const files = getAllFiles(srcDir);
-  
+
   const unusedKeys = [];
   const dynamicKeys = [];
-  
-  // Read all files once for performance
-  const fileContents = files.map(file => fs.readFileSync(file, 'utf8'));
 
-  keys.forEach(key => {
+  // Single-pass token extraction for O(1) lookup of standard dotted i18n keys
+  const usedTokens = new Set();
+  const tokenRegex = /['"`]([A-Za-z0-9_.-]+)['"`]/g;
+  const simpleKeyRegex = /^[A-Za-z0-9_.-]+$/;
+  const fileContents = files.map((file) => {
+    const content = fs.readFileSync(file, 'utf8');
+    let match;
+    while ((match = tokenRegex.exec(content)) !== null) {
+      usedTokens.add(match[1]);
+    }
+    return content;
+  });
+
+  keys.forEach((key) => {
     // If it matches a known dynamic pattern, we assume it's used
     if (isDynamic(key)) {
       dynamicKeys.push(key);
       return;
     }
 
-    let found = false;
-    // Check for the key wrapped in quotes/backticks or as an object property
-    const regexps = [
-      new RegExp(`['"\`]${key.replace(/\./g, '\\.')}['"\`]`),
-      new RegExp(`id: ['"\`]${key.replace(/\./g, '\\.')}['"\`]`),
-      new RegExp(`id=['"\`]${key.replace(/\./g, '\\.')}['"\`]`)
-    ];
-
-    for (let content of fileContents) {
-      if (regexps.some(re => re.test(content))) {
-        found = true;
-        break;
+    if (simpleKeyRegex.test(key)) {
+      if (!usedTokens.has(key)) {
+        unusedKeys.push(key);
       }
+      return;
     }
-    
+
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`['"\`]${escaped}['"\`]`);
+    const found = fileContents.some((content) => re.test(content));
     if (!found) {
       unusedKeys.push(key);
     }
@@ -103,7 +170,7 @@ function findUnusedKeys() {
   return {
     totalChecked: keys.length,
     unused: unusedKeys,
-    dynamicAssumedUsed: dynamicKeys.length
+    dynamicAssumedUsed: dynamicKeys.length,
   };
 }
 

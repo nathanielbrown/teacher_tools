@@ -215,7 +215,7 @@ export const EmojiMatch = () => {
     <ToolPanel 
       baseWidth={1000} 
       baseHeight={1200} 
-      className="flex-col items-center justify-center italic"
+      className="items-center justify-center italic"
     >
       <AnimatePresence mode="wait">
         {status === 'setup' ? (

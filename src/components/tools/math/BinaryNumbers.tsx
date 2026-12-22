@@ -258,7 +258,7 @@ export const BinaryNumbers = () => {
 
   return (
     <ToolPanel
-      className="flex-col items-center justify-center p-2 lg:p-12 overflow-hidden"
+      className="items-center justify-center p-2 lg:p-12 overflow-hidden"
       fluid={isMobile}
       baseWidth={isMobile ? 800 : 1200}
       baseHeight={isMobile ? 1200 : 900}

@@ -306,7 +306,7 @@ export const MarbleCounting = () => {
   });
 
   return (
-    <ToolPanel className="flex-col items-center justify-center p-4 lg:p-8 italic">
+    <ToolPanel className="items-center justify-center p-4 lg:p-8 italic">
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (
           <motion.div

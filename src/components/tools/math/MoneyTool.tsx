@@ -143,7 +143,7 @@ export const MoneyTool = () => {
   useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
 
   return (
-    <ToolPanel className="flex flex-col p-4 font-['Outfit'] select-none">
+    <ToolPanel className="p-4 font-['Outfit'] select-none">
       <div className="flex flex-col lg:flex-row gap-8 w-full h-full">
         
         {/* Left Side: Goal & Feedback */}

@@ -45,6 +45,12 @@ export type {
 } from './Controls';
 export { QuizProgressHeader, QuizResultCard, MathNumpad } from './QuizComponents';
 export { SpinWheel } from './SpinWheel';
+export { SpinnerStage } from './SpinnerStage';
+export type {
+  SpinnerMode,
+  SpinnerStageProps,
+  SpinnerWinnerActionsContext,
+} from './SpinnerStage';
 export { MissingOperationGame } from './MissingOperationGame';
 export type {
   MissingQuestion,

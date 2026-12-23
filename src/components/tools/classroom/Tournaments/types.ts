@@ -7,6 +7,7 @@ export interface Participant {
   isWinner?: boolean;
   resultText?: string;
   sourceMatchId?: string;
+  sourceLabel?: string;
 }
 
 export interface BracketMatch {
@@ -36,6 +37,7 @@ export interface Tournament {
   step: TournamentStep;
   participants: string[];
   classId: string;
+  customRoster?: string[];
   matches?: BracketMatch[];
   eloRatings?: Record<string, number>;
   eloHistory?: EloMatch[];

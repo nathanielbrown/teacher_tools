@@ -469,8 +469,13 @@ export const Crossword = () => {
                            key={`${r}-${c}`}
                            onClick={() => handleCellClick(r, c)}
                             className={`relative flex items-center justify-center text-2xl font-black transition-all cursor-pointer ${
-                            puzzle.grid[r][c] === '' ? 'bg-dark-bg' : 
-                            selectedCell?.r === r && selectedCell?.c === c ? 'bg-primary/5 ring-4 ring-inset ring-indigo-600 z-10' : 'bg-surface text-text border border-slate-900'
+                            puzzle.grid[r][c] === ''
+                              ? 'bg-dark-bg'
+                              : `bg-surface text-text border border-slate-900 ${
+                                  selectedCell?.r === r && selectedCell?.c === c
+                                    ? 'ring-4 ring-inset ring-indigo-600 z-10'
+                                    : ''
+                                }`
                           }`}
                          >
                            {number && (

@@ -60,16 +60,43 @@ export const downloadJSON = (data: unknown, filename = 'export.json'): void => {
   downloadBlob(blob, filename);
 };
 
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+/**
+ * Neutralizes spreadsheet formula injection by prefixing dangerous leading characters.
+ */
+const neutralizeCsvFormula = (value: string): string =>
+  FORMULA_PREFIX_RE.test(value) ? `'${value}` : value;
+
+/**
+ * Formats a CSV header cell, neutralizing formula prefixes and quoting when required.
+ */
+const formatCsvHeader = (key: string): string => {
+  const safe = neutralizeCsvFormula(key);
+  if (safe !== key || /[,"\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+};
+
 /**
  * Triggers a download of a CSV file.
  */
 export const downloadCSV = <T extends object>(data: T[], filename = 'export.csv'): void => {
   if (!data || data.length === 0) return;
 
-  const headers = Object.keys(data[0]).join(',');
+  const headers = Object.keys(data[0]).map(formatCsvHeader).join(',');
   const rows = data.map((obj) =>
     Object.values(obj)
-      .map((val) => (typeof val === 'string' ? `"${val.replace(/"/g, '""')}"` : val))
+      .map((val) => {
+        if (typeof val === 'string') {
+          return `"${neutralizeCsvFormula(val).replace(/"/g, '""')}"`;
+        }
+        if (val === null || val === undefined) {
+          return '';
+        }
+        return String(val);
+      })
       .join(',')
   );
 

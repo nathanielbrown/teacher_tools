@@ -155,6 +155,7 @@ interface MathNumpadProps {
   hasFeedback?: boolean;
   isSubmitDisabled?: boolean;
   enableKeyboard?: boolean;
+  compact?: boolean;
 }
 
 /**
@@ -168,6 +169,7 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
   hasFeedback = false,
   isSubmitDisabled = false,
   enableKeyboard = true,
+  compact = false,
 }) => {
   useEffect(() => {
     if (!enableKeyboard) return;
@@ -185,14 +187,21 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [enableKeyboard, onDigit, onClear, onSubmit, onNext, hasFeedback]);
 
+  const btnSizing = compact
+    ? 'py-1.5 min-h-[38px] rounded-xl text-lg'
+    : 'py-4 min-h-[52px] rounded-2xl text-2xl';
+  const actionSizing = compact
+    ? 'py-1.5 min-h-[38px] rounded-xl text-xs'
+    : 'py-4 min-h-[52px] rounded-2xl text-sm';
+
   return (
-    <div className="w-full max-w-md grid grid-cols-3 gap-3">
+    <div className={`w-full max-w-md grid grid-cols-3 ${compact ? 'gap-1.5' : 'gap-3'}`}>
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
         <button
           key={num}
           onClick={() => onDigit(num)}
           disabled={hasFeedback}
-          className="py-4 min-h-[52px] touch-manipulation bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
+          className={`${btnSizing} touch-manipulation bg-surface border-2 border-border font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50`}
         >
           {num}
         </button>
@@ -200,32 +209,32 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
       <button
         onClick={onClear}
         disabled={hasFeedback}
-        className="py-4 min-h-[52px] touch-manipulation bg-caution-bg border-2 border-caution-border rounded-2xl text-caution flex items-center justify-center hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
+        className={`${btnSizing} touch-manipulation bg-caution-bg border-2 border-caution-border text-caution flex items-center justify-center hover:opacity-90 transition-all active:scale-95 disabled:opacity-50`}
         aria-label="Clear"
       >
-        <Eraser size={22} />
+        <Eraser size={compact ? 18 : 22} />
       </button>
       <button
         onClick={() => onDigit('0')}
         disabled={hasFeedback}
-        className="py-4 min-h-[52px] touch-manipulation bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
+        className={`${btnSizing} touch-manipulation bg-surface border-2 border-border font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50`}
       >
         0
       </button>
       {hasFeedback && onNext ? (
         <button
           onClick={onNext}
-          className="py-4 min-h-[52px] touch-manipulation bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95"
+          className={`${actionSizing} touch-manipulation bg-primary text-white font-black uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95`}
         >
-          <FormattedMessage id="quiz.next" defaultMessage="Next" /> <ChevronRight size={18} />
+          <FormattedMessage id="quiz.next" defaultMessage="Next" /> <ChevronRight size={compact ? 16 : 18} />
         </button>
       ) : (
         <button
           onClick={onSubmit}
           disabled={isSubmitDisabled || hasFeedback}
-          className="py-4 min-h-[52px] touch-manipulation bg-success-bg border-2 border-success-border text-success rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
+          className={`${actionSizing} touch-manipulation bg-success-bg border-2 border-success-border text-success font-black uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40`}
         >
-          <CheckCircle2 size={18} /> <FormattedMessage id="quiz.check" defaultMessage="Check" />
+          <CheckCircle2 size={compact ? 16 : 18} /> <FormattedMessage id="quiz.check" defaultMessage="Check" />
         </button>
       )}
     </div>

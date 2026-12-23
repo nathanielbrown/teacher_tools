@@ -17,10 +17,12 @@
 </IfModule>
 
 <IfModule mod_headers.c>
-  # Baseline security headers (preserve microphone on same origin for Sound Level tool)
+  # Baseline security headers (preserve microphone on same origin for Sound Level tool, allow iframe embedding)
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; frame-ancestors *"
 
   # Never cache the app shell, service worker, manifest, or version beacon
   <FilesMatch "^(index\.html|sw\.js|registerSW\.js|version\.json|manifest\.webmanifest)$">

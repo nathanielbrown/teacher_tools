@@ -57,8 +57,21 @@ export const BALL_COLORS: string[] = [
   ...TOOL_PALETTE.slice(0, 7), // 9 - 15 Stripes
 ];
 
-export const getTablePoint = (clientX: number, clientY: number, container: HTMLElement): Point2D => {
+export const getTablePoint = (
+  clientX: number,
+  clientY: number,
+  container: HTMLElement,
+  isRotated = false
+): Point2D => {
   const rect = container.getBoundingClientRect();
+  if (isRotated) {
+    const scaleX = rect.height > 0 ? TABLE_WIDTH / rect.height : 1;
+    const scaleY = rect.width > 0 ? TABLE_HEIGHT / rect.width : 1;
+    return {
+      x: (rect.bottom - clientY) * scaleX,
+      y: (clientX - rect.left) * scaleY,
+    };
+  }
   const scaleX = rect.width > 0 ? TABLE_WIDTH / rect.width : 1;
   const scaleY = rect.height > 0 ? TABLE_HEIGHT / rect.height : 1;
   return {

@@ -5,6 +5,8 @@ import {
   Lightbulb,
   ArrowRight,
   ArrowLeft,
+  ArrowDown,
+  ArrowUp,
   AlertTriangle,
   Trophy,
   RotateCcw,
@@ -212,14 +214,15 @@ export const BridgeCrossing: React.FC = () => {
 
     return (
       <div
-        className={`flex flex-col justify-between gap-3 p-3 sm:p-4 rounded-3xl border-2 transition-colors min-h-[210px] sm:min-h-[300px] ${
+        data-testid={`bridge-bank-${side}`}
+        className={`flex flex-col justify-between gap-1.5 lg:gap-3 p-2 sm:p-3 lg:p-4 rounded-2xl lg:rounded-3xl border-2 transition-colors min-h-0 lg:min-h-[300px] ${
           isFarmerHere
             ? 'bg-success-bg/50 border-success-border'
             : 'bg-surface-muted/60 border-border'
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-black uppercase tracking-widest text-slate-500">
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-slate-500">
             {side === 'left' ? (
               <FormattedMessage id="bridgecrossing.bank.start" defaultMessage="Start Bank" />
             ) : (
@@ -227,13 +230,16 @@ export const BridgeCrossing: React.FC = () => {
             )}
           </span>
           {isFarmerHere && (
-            <span className="px-2.5 py-1 rounded-full bg-primary text-white text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-primary text-white text-[10px] font-black uppercase tracking-wider">
               <FormattedMessage id="bridgecrossing.farmer.label" defaultMessage="Farmer" />
             </span>
           )}
         </div>
 
-        <div className="flex-1 flex flex-col justify-center gap-2.5">
+        <div
+          data-testid={`bridge-bank-items-${side}`}
+          className="flex-1 min-h-0 grid grid-cols-3 place-items-center gap-2 lg:flex lg:flex-col lg:items-stretch lg:justify-center lg:gap-2.5"
+        >
           {bankItems.map((item) => {
             const meta = PASSENGER_META[item];
             const isCarried = isFarmerHere && state.carrying === item;
@@ -245,7 +251,7 @@ export const BridgeCrossing: React.FC = () => {
                 type="button"
                 onClick={() => handleSelectPassenger(item)}
                 disabled={!canTap}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl border-2 font-black text-sm sm:text-base transition-all min-h-[48px] ${
+                className={`aspect-square h-full max-h-[92px] sm:max-h-[108px] min-h-[68px] max-w-full flex flex-col items-center justify-center gap-0.5 p-1.5 sm:p-2 rounded-2xl border-2 font-black text-xs sm:text-sm touch-manipulation transition-all lg:aspect-auto lg:h-auto lg:max-h-none lg:min-h-[48px] lg:w-full lg:flex-row lg:justify-between lg:gap-2 lg:px-4 lg:py-3 lg:text-base ${
                   isCarried
                     ? 'bg-primary text-white border-primary scale-[1.02]'
                     : canTap
@@ -253,16 +259,16 @@ export const BridgeCrossing: React.FC = () => {
                       : 'bg-surface/60 text-text/70 border-border cursor-default'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-2xl leading-none" aria-hidden="true">
+                <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-2.5 min-w-0 max-w-full">
+                  <span className="text-2xl sm:text-3xl lg:text-2xl leading-none" aria-hidden="true">
                     {meta.emoji}
                   </span>
-                  <span>
+                  <span className="truncate max-w-full leading-tight">
                     <FormattedMessage id={meta.labelId} defaultMessage={meta.defaultLabel} />
                   </span>
                 </div>
                 {isCarried && (
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">
+                  <span className="text-[9px] lg:text-[10px] font-black uppercase tracking-wider px-1.5 lg:px-2 py-0.5 rounded-full bg-white/20 text-white leading-none">
                     <FormattedMessage
                       id="bridgecrossing.farmer.carrying"
                       defaultMessage="Ready"
@@ -312,52 +318,69 @@ export const BridgeCrossing: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel baseWidth={isMobile ? 440 : 1200} alignTop>
-        <div className="flex flex-col w-full h-full min-h-0 overflow-y-auto justify-between gap-4 p-3 sm:p-4 lg:p-6">
+      <ToolPanel scalable={false}>
+        <div
+          data-testid="bridgecrossing-stage"
+          className="flex flex-col w-full h-full flex-1 min-h-0 overflow-hidden lg:overflow-y-auto justify-between gap-2 sm:gap-3 lg:gap-4 p-2 sm:p-4 lg:p-6"
+        >
           {/* HUD & Visual Rules */}
-          <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="px-4 py-2 rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="px-2.5 py-1 sm:px-4 sm:py-2 rounded-xl sm:rounded-2xl bg-surface-muted border-2 border-border flex items-center gap-2">
+                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-400">
                   <FormattedMessage
                     id="bridgecrossing.hud.crossings"
                     defaultMessage="Crossings"
                   />
                 </span>
-                <span className="text-xl font-black text-text tabular-nums">{state.moves}</span>
+                <span className="text-base sm:text-xl font-black text-text tabular-nums">{state.moves}</span>
               </div>
-              <div className="px-4 py-2 rounded-2xl bg-info-bg border-2 border-info-border flex items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-info">
+              <div className="px-2.5 py-1 sm:px-4 sm:py-2 rounded-xl sm:rounded-2xl bg-info-bg border-2 border-info-border flex items-center gap-2">
+                <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-info">
                   <FormattedMessage id="bridgecrossing.hud.best" defaultMessage="Best" />
                 </span>
-                <span className="text-xl font-black text-info tabular-nums">
+                <span className="text-base sm:text-xl font-black text-info tabular-nums">
                   {OPTIMAL_CROSSINGS}
                 </span>
               </div>
             </div>
 
             {hint ? (
-              <div className="px-4 py-2 rounded-2xl bg-info-bg border-2 border-info-border text-info text-sm font-black flex items-center gap-2">
+              <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-2xl bg-info-bg border-2 border-info-border text-info text-[11px] sm:text-xs font-black flex items-center justify-center sm:justify-start gap-2">
                 {hint.carrying ? (
                   <FormattedMessage
                     id="bridgecrossing.hint.carry"
                     defaultMessage="Carry {emoji} {arrow}"
                     values={{
                       emoji: PASSENGER_META[hint.carrying].emoji,
-                      arrow: hint.to === 'right' ? '→' : '←',
+                      arrow: isMobile
+                        ? hint.to === 'right'
+                          ? '↓'
+                          : '↑'
+                        : hint.to === 'right'
+                          ? '→'
+                          : '←',
                     }}
                   />
                 ) : (
                   <FormattedMessage
                     id="bridgecrossing.hint.alone"
                     defaultMessage="Cross alone {arrow}"
-                    values={{ arrow: hint.to === 'right' ? '→' : '←' }}
+                    values={{
+                      arrow: isMobile
+                        ? hint.to === 'right'
+                          ? '↓'
+                          : '↑'
+                        : hint.to === 'right'
+                          ? '→'
+                          : '←',
+                    }}
                   />
                 )}
               </div>
             ) : (
               showRules && (
-                <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-2xl bg-warning-bg border-2 border-warning-border text-warning text-xs font-black">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl sm:rounded-2xl bg-warning-bg border-2 border-warning-border text-warning text-[11px] sm:text-xs font-black">
                   <FormattedMessage
                     id="bridgecrossing.rules.dont_leave"
                     defaultMessage="Never leave alone:"
@@ -370,12 +393,12 @@ export const BridgeCrossing: React.FC = () => {
           </div>
 
           {/* River, Banks & Bridge Scene */}
-          <div className="relative flex-1 min-h-0 flex flex-col justify-center gap-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+          <div className="relative flex-1 min-h-0 flex flex-col justify-center gap-2 sm:gap-3 lg:gap-4">
+            <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:flex-none lg:grid-rows-1 lg:grid-cols-3 gap-2 sm:gap-3 lg:gap-4 items-stretch">
               {renderBank('left')}
 
               {/* River & Wooden Bridge */}
-              <div className="relative flex flex-col items-center justify-center gap-4 p-4 rounded-3xl bg-info-bg/70 border-2 border-info-border overflow-hidden min-h-[160px]">
+              <div className="relative flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-2.5 lg:gap-4 px-3 py-2 lg:p-4 rounded-2xl lg:rounded-3xl bg-info-bg/70 border-2 border-info-border overflow-hidden min-h-0 lg:min-h-[160px]">
                 <svg
                   className="absolute inset-0 w-full h-full pointer-events-none opacity-40"
                   viewBox="0 0 200 200"
@@ -406,21 +429,21 @@ export const BridgeCrossing: React.FC = () => {
                 </svg>
 
                 {/* Animated Farmer Avatar */}
-                <div className="relative z-10 w-full px-2">
-                  <div className="w-full h-5 rounded-xl bg-amber-600/80 border-2 border-amber-800/40" />
+                <div className="relative z-10 flex-1 min-w-0 lg:flex-none lg:w-full lg:px-2">
+                  <div className="w-full h-3 lg:h-5 rounded-lg lg:rounded-xl bg-amber-600/80 border-2 border-amber-800/40" />
                   <motion.div
                     animate={{
                       x: state.farmer === 'left' ? '-32%' : '32%',
                     }}
                     transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-                    className="mt-2 flex items-center justify-center"
+                    className="mt-1 lg:mt-2 flex items-center justify-center"
                   >
-                    <div className="px-3.5 py-2 rounded-2xl bg-surface border-2 border-primary flex items-center gap-2">
-                      <span className="text-2xl leading-none" aria-hidden="true">
+                    <div className="px-2.5 py-1 lg:px-3.5 lg:py-2 rounded-xl lg:rounded-2xl bg-surface border-2 border-primary flex items-center gap-1.5 lg:gap-2">
+                      <span className="text-xl lg:text-2xl leading-none" aria-hidden="true">
                         🧑‍🌾
                       </span>
                       {state.carrying && (
-                        <span className="text-2xl leading-none" aria-hidden="true">
+                        <span className="text-xl lg:text-2xl leading-none" aria-hidden="true">
                           {PASSENGER_META[state.carrying].emoji}
                         </span>
                       )}
@@ -433,16 +456,26 @@ export const BridgeCrossing: React.FC = () => {
                   type="button"
                   onClick={handleCrossBridge}
                   disabled={isCrossingAnim || conflict !== null || isVictory}
-                  className="relative z-10 flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-wider disabled:opacity-40 active:scale-95 transition-transform min-h-[48px] w-full max-w-[210px] touch-manipulation"
+                  className="relative z-10 flex items-center justify-center gap-2 px-3.5 py-2 lg:px-5 lg:py-3 rounded-xl lg:rounded-2xl bg-primary text-white font-black text-xs lg:text-sm uppercase tracking-wider disabled:opacity-40 active:scale-95 transition-transform min-h-[44px] lg:min-h-[48px] shrink-0 lg:w-full lg:max-w-[210px] touch-manipulation"
                 >
-                  {state.farmer === 'right' && <ArrowLeft size={18} aria-hidden="true" />}
+                  {state.farmer === 'right' && (
+                    <>
+                      <ArrowUp size={16} aria-hidden="true" className="lg:hidden" />
+                      <ArrowLeft size={18} aria-hidden="true" className="hidden lg:inline" />
+                    </>
+                  )}
                   <span>
                     <FormattedMessage
                       id="bridgecrossing.action.cross"
                       defaultMessage="Cross Bridge"
                     />
                   </span>
-                  {state.farmer === 'left' && <ArrowRight size={18} aria-hidden="true" />}
+                  {state.farmer === 'left' && (
+                    <>
+                      <ArrowDown size={16} aria-hidden="true" className="lg:hidden" />
+                      <ArrowRight size={18} aria-hidden="true" className="hidden lg:inline" />
+                    </>
+                  )}
                 </button>
               </div>
 
@@ -458,7 +491,7 @@ export const BridgeCrossing: React.FC = () => {
                   exit={{ opacity: 0, scale: 0.94 }}
                   className="absolute inset-0 z-20 flex items-center justify-center bg-background/75 backdrop-blur-sm rounded-3xl p-4"
                 >
-                  <div className="bg-surface border-4 border-caution-border rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-5">
+                  <div className="bg-surface border-4 border-caution-border rounded-3xl p-5 sm:p-6 lg:p-8 max-w-md w-full max-h-full overflow-y-auto text-center space-y-5">
                     <div className="w-14 h-14 mx-auto rounded-2xl bg-caution-bg text-caution flex items-center justify-center">
                       <AlertTriangle size={30} aria-hidden="true" />
                     </div>
@@ -521,7 +554,7 @@ export const BridgeCrossing: React.FC = () => {
                   exit={{ opacity: 0, scale: 0.94 }}
                   className="absolute inset-0 z-20 flex items-center justify-center bg-background/75 backdrop-blur-sm rounded-3xl p-4"
                 >
-                  <div className="bg-surface border-4 border-success-border rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-5">
+                  <div className="bg-surface border-4 border-success-border rounded-3xl p-5 sm:p-6 lg:p-8 max-w-md w-full max-h-full overflow-y-auto text-center space-y-5">
                     <div className="w-14 h-14 mx-auto rounded-2xl bg-success-bg text-success flex items-center justify-center">
                       <Trophy size={30} aria-hidden="true" />
                     </div>

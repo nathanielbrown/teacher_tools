@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Timer, Trophy, type LucideIcon } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { audioEngine } from '@utils';
-import { useIsMobile } from '@hooks';
+import { useElementSize, useIsMobile } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { ToolShell } from './ToolShell';
 
@@ -90,6 +90,8 @@ export function MemoryMatchGame<TLevel extends string, TCard extends MemoryMatch
 
   const timersRef = useRef<number[]>([]);
   const prevDeckVersionRef = useRef(deckVersion);
+  const gridStageRef = useRef<HTMLDivElement>(null);
+  const gridStageSize = useElementSize(gridStageRef, { width: 0, height: 0 }, [status, level]);
 
   const clearPendingTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -189,6 +191,21 @@ export function MemoryMatchGame<TLevel extends string, TCard extends MemoryMatch
 
   const activeLevel = levels.find((l) => l.key === level) ?? levels[0];
   const dynamicCols = activeLevel?.getGridCols?.(isMobile);
+  const rows = dynamicCols && cards.length > 0 ? Math.ceil(cards.length / dynamicCols) : null;
+  const gapPx = isMobile ? 8 : 12;
+  const fittedGridWidth =
+    dynamicCols && rows && gridStageSize.width > 0 && gridStageSize.height > 0
+      ? Math.max(
+          120,
+          Math.floor(
+            Math.min(
+              gridStageSize.width,
+              ((gridStageSize.height - (rows - 1) * gapPx) / rows) * dynamicCols +
+                (dynamicCols - 1) * gapPx
+            )
+          )
+        )
+      : null;
 
   return (
     <ToolShell
@@ -199,103 +216,113 @@ export function MemoryMatchGame<TLevel extends string, TCard extends MemoryMatch
       desktopBaseWidth={desktopBaseWidth}
       mobileBaseHeight={mobileBaseHeight}
       desktopBaseHeight={desktopBaseHeight}
+      scalable={false}
       contentClassName={contentClassName}
     >
       {status === 'setup' ? (
-        <motion.div
-          key="setup"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-4xl flex flex-col items-center justify-center gap-8 md:gap-12 p-4 md:p-8 mx-auto my-auto"
-        >
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-text tracking-tight uppercase text-center leading-none">
-            {title}
-          </h1>
+        <div className="w-full h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center justify-center">
+          <motion.div
+            key="setup"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-4xl flex flex-col items-center justify-center gap-8 md:gap-12 p-4 md:p-8 mx-auto my-auto"
+          >
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-text tracking-tight uppercase text-center leading-none">
+              {title}
+            </h1>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 w-full">
-            {levels.map((lvl) => {
-              const Icon = lvl.icon;
-              return (
-                <button
-                  key={lvl.key}
-                  type="button"
-                  onClick={() => {
-                    initGame(lvl.key);
-                    audioEngine.playTick(appSettings.soundTheme);
-                  }}
-                  className="group p-6 md:p-8 bg-surface border-4 border-border rounded-[2rem] hover:border-primary/40 transition-all flex flex-col items-center gap-4 active:scale-95"
-                >
-                  <div
-                    className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-surface-muted flex items-center justify-center group-hover:scale-110 transition-transform"
-                    style={{ color: lvl.color }}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 w-full">
+              {levels.map((lvl) => {
+                const Icon = lvl.icon;
+                return (
+                  <button
+                    key={lvl.key}
+                    type="button"
+                    onClick={() => {
+                      initGame(lvl.key);
+                      audioEngine.playTick(appSettings.soundTheme);
+                    }}
+                    className="group p-6 md:p-8 bg-surface border-4 border-border rounded-[2rem] hover:border-primary/40 transition-all flex flex-col items-center gap-4 active:scale-95"
                   >
-                    <Icon size={isMobile ? 28 : 32} aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-2xl md:text-3xl font-black text-text uppercase tracking-tight">
-                      {lvl.label}
-                    </span>
-                    <span className="text-xs font-black text-text/50 uppercase tracking-widest">
-                      {lvl.cardsCountLabel}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </motion.div>
+                    <div
+                      className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-surface-muted flex items-center justify-center group-hover:scale-110 transition-transform"
+                      style={{ color: lvl.color }}
+                    >
+                      <Icon size={isMobile ? 28 : 32} aria-hidden="true" />
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-2xl md:text-3xl font-black text-text uppercase tracking-tight">
+                        {lvl.label}
+                      </span>
+                      <span className="text-xs font-black text-text/50 uppercase tracking-widest">
+                        {lvl.cardsCountLabel}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        </div>
       ) : status === 'finished' ? (
-        <motion.div
-          key="finished"
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-2xl flex flex-col items-center justify-center gap-8 text-center p-6 mx-auto my-auto"
-        >
-          <div className="w-28 h-28 md:w-36 md:h-36 bg-amber-400 rounded-card flex items-center justify-center text-white relative border-card border-surface rotate-6">
-            <Trophy size={isMobile ? 52 : 70} aria-hidden="true" />
-          </div>
-
-          <h2 className="text-5xl md:text-6xl font-black text-text uppercase tracking-tight leading-none">
-            {labels?.winner ?? 'Winner!'}
-          </h2>
-
-          <div className="flex items-center justify-center gap-8 md:gap-12">
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
-                {labels?.time ?? 'Time'}
-              </span>
-              <span className="text-4xl font-black text-text tabular-nums">{elapsed}s</span>
+        <div className="w-full h-full flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center justify-center">
+          <motion.div
+            key="finished"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-2xl flex flex-col items-center justify-center gap-8 text-center p-6 mx-auto my-auto"
+          >
+            <div className="w-28 h-28 md:w-36 md:h-36 bg-amber-400 rounded-card flex items-center justify-center text-white relative border-card border-surface rotate-6">
+              <Trophy size={isMobile ? 52 : 70} aria-hidden="true" />
             </div>
-            <div className="w-px h-10 bg-border" />
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
-                {labels?.moves ?? 'Moves'}
-              </span>
-              <span className="text-4xl font-black text-text tabular-nums">{moves}</span>
-            </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
-            <button
-              type="button"
-              onClick={resetGame}
-              className="flex-1 py-4 bg-surface-muted border-2 border-border text-text/80 font-black text-base rounded-2xl hover:border-primary/30 transition-all active:scale-95 uppercase tracking-wider"
-            >
-              {labels?.levels ?? 'Levels'}
-            </button>
-            <button
-              type="button"
-              onClick={() => initGame(level)}
-              className="flex-1 py-4 bg-primary text-white font-black text-base rounded-2xl hover:opacity-90 transition-all active:scale-95 uppercase tracking-wider"
-            >
-              {labels?.playAgain ?? 'Play Again'}
-            </button>
-          </div>
-        </motion.div>
+            <h2 className="text-5xl md:text-6xl font-black text-text uppercase tracking-tight leading-none">
+              {labels?.winner ?? 'Winner!'}
+            </h2>
+
+            <div className="flex items-center justify-center gap-8 md:gap-12">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
+                  {labels?.time ?? 'Time'}
+                </span>
+                <span className="text-4xl font-black text-text tabular-nums">{elapsed}s</span>
+              </div>
+              <div className="w-px h-10 bg-border" />
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
+                  {labels?.moves ?? 'Moves'}
+                </span>
+                <span className="text-4xl font-black text-text tabular-nums">{moves}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+              <button
+                type="button"
+                onClick={resetGame}
+                className="flex-1 py-4 bg-surface-muted border-2 border-border text-text/80 font-black text-base rounded-2xl hover:border-primary/30 transition-all active:scale-95 uppercase tracking-wider"
+              >
+                {labels?.levels ?? 'Levels'}
+              </button>
+              <button
+                type="button"
+                onClick={() => initGame(level)}
+                className="flex-1 py-4 bg-primary text-white font-black text-base rounded-2xl hover:opacity-90 transition-all active:scale-95 uppercase tracking-wider"
+              >
+                {labels?.playAgain ?? 'Play Again'}
+              </button>
+            </div>
+          </motion.div>
+        </div>
       ) : (
-        <div className="w-full h-full flex flex-col items-center justify-between p-3 sm:p-5 md:p-6 gap-3 md:gap-5 overflow-y-auto custom-scrollbar">
+        <div
+          data-testid="memory-match-stage"
+          className={`w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between p-2.5 sm:p-5 md:p-6 gap-2 sm:gap-4 md:gap-5 ${
+            dynamicCols ? 'overflow-hidden' : 'overflow-y-auto custom-scrollbar'
+          }`}
+        >
           {/* HUD */}
-          <div className="w-full max-w-4xl flex items-center justify-between px-5 md:px-8 py-3 md:py-4 bg-surface rounded-[2rem] border-4 border-border shrink-0">
+          <div className="w-full max-w-4xl flex items-center justify-between px-4 py-2 sm:px-6 sm:py-3 md:px-8 md:py-4 bg-surface rounded-2xl md:rounded-[2rem] border-2 md:border-4 border-border shrink-0">
             <div className="flex items-center gap-6 md:gap-10">
               <div className="flex flex-col">
                 <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
@@ -325,12 +352,23 @@ export function MemoryMatchGame<TLevel extends string, TCard extends MemoryMatch
           </div>
 
           {/* Card Grid */}
-          <div className="flex-1 w-full max-w-4xl flex items-center justify-center min-h-0">
+          <div
+            ref={gridStageRef}
+            data-testid="memory-match-grid-stage"
+            className="flex-1 w-full max-w-4xl flex items-center justify-center min-h-0"
+          >
             <div
-              className={`w-full grid ${activeLevel?.gridColsClass ?? ''} gap-2 sm:gap-3`}
+              data-testid="memory-match-grid"
+              className={`grid ${activeLevel?.gridColsClass ?? ''} ${
+                dynamicCols && rows ? '' : 'w-full gap-2 sm:gap-3'
+              }`}
               style={
-                dynamicCols
-                  ? { gridTemplateColumns: `repeat(${dynamicCols}, minmax(0, 1fr))` }
+                dynamicCols && rows
+                  ? {
+                      gap: `${gapPx}px`,
+                      gridTemplateColumns: `repeat(${dynamicCols}, minmax(0, 1fr))`,
+                      width: fittedGridWidth ? `${fittedGridWidth}px` : '100%',
+                    }
                   : undefined
               }
             >

@@ -4,6 +4,7 @@ interface ElementShellMiniProps {
   symbol: string;
   shells: number[];
   color: string;
+  className?: string;
 }
 
 const SIZE = 120;
@@ -13,6 +14,7 @@ export const ElementShellMini: React.FC<ElementShellMiniProps> = ({
   symbol,
   shells,
   color,
+  className = 'w-24 h-24',
 }) => {
   const count = Math.max(1, shells.length);
   const minR = 20;
@@ -24,7 +26,7 @@ export const ElementShellMini: React.FC<ElementShellMiniProps> = ({
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       role="img"
       aria-label={`${symbol} electron shells`}
-      className="w-24 h-24 shrink-0 select-none"
+      className={`${className} shrink-0 select-none`}
     >
       {shells.map((eCount, sIdx) => {
         const r = count === 1 ? 34 : minR + sIdx * step;

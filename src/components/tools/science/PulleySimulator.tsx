@@ -27,6 +27,7 @@ import {
   MAX_EFFORT_WEIGHTS,
   MAX_LIFT_METERS,
   PIXELS_PER_METER,
+  TOP_WHEEL_Y,
   PulleyGeometry,
   PulleyWheelGeometry,
   calculatePulleyMetrics,
@@ -61,6 +62,7 @@ export const PulleySimulator: React.FC = () => {
   const [isRunning, setIsRunning] = useState<boolean>(true);
   const [liftMeters, setLiftMeters] = useState<number>(0);
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [hasPulled, setHasPulled] = useState<boolean>(false);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const liftRef = useRef<number>(0);
@@ -228,6 +230,7 @@ export const PulleySimulator: React.FC = () => {
       resetMotion(0);
       setIsRunning(true);
     }
+    setHasPulled(false);
     audioEngine.playTick(soundThemeRef.current);
   }, [mode, activeChallengeIndex, loadChallengeState, resetMotion]);
 
@@ -306,7 +309,7 @@ export const PulleySimulator: React.FC = () => {
   }, [activeChallengeIndex, loadChallengeState]);
 
   const handleHandlePointerDown = useCallback(
-    (e: React.PointerEvent<SVGGElement>) => {
+    (e: React.PointerEvent<SVGElement>) => {
       e.stopPropagation();
       const svg = svgRef.current;
       if (!svg) return;
@@ -314,6 +317,7 @@ export const PulleySimulator: React.FC = () => {
       if (!point) return;
       svg.setPointerCapture?.(e.pointerId);
       velocityRef.current = 0;
+      setHasPulled(true);
       setDragState({
         pointerId: e.pointerId,
         startClientSvgY: point.y,
@@ -323,6 +327,18 @@ export const PulleySimulator: React.FC = () => {
     },
     []
   );
+
+  const handleHandleKeyDown = useCallback((e: React.KeyboardEvent<SVGGElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowDown' ? 0.1 : -0.1;
+    const nextLift = clampLiftMeters(liftRef.current + delta);
+    liftRef.current = nextLift;
+    velocityRef.current = 0;
+    setLiftMeters(nextLift);
+    setHasPulled(true);
+    audioEngine.playTick(soundThemeRef.current);
+  }, []);
 
   const handleSvgPointerMove = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
@@ -846,11 +862,37 @@ export const PulleySimulator: React.FC = () => {
                 </g>
               )}
 
+              {/* Wide Draggable Hit Area Along Effort Rope */}
+              <line
+                x1={rig.effortX}
+                y1={TOP_WHEEL_Y}
+                x2={rig.effortX}
+                y2={geometry.handleY}
+                stroke="transparent"
+                strokeWidth={36}
+                onPointerDown={handleHandlePointerDown}
+                className={dragState ? 'cursor-grabbing' : 'cursor-grab'}
+              />
+
               {/* Interactive Spring-Scale Pull Handle + Counterweight Stack */}
               <EffortHandleSvg
                 x={rig.effortX}
                 y={geometry.handleY}
                 isDragging={Boolean(dragState)}
+                showPullHint={!hasPulled && !dragState && effortWeights.length === 0 && liftMeters < 0.05}
+                pullLabel={intl.formatMessage({
+                  id: 'pulley.handle.pull',
+                  defaultMessage: 'PULL',
+                })}
+                pullHintLabel={intl.formatMessage({
+                  id: 'pulley.hint.pull_down',
+                  defaultMessage: 'Drag down!',
+                })}
+                ariaLabel={intl.formatMessage({
+                  id: 'pulley.handle.aria',
+                  defaultMessage: 'Pull rope handle',
+                })}
+                liftPercent={Math.round(liftMeters * 100)}
                 displayForceN={
                   dragState
                     ? metrics.handPullN + counterweightForceN
@@ -858,6 +900,7 @@ export const PulleySimulator: React.FC = () => {
                 }
                 weights={effortWeights}
                 onPointerDown={handleHandlePointerDown}
+                onKeyDown={handleHandleKeyDown}
                 onRemoveWeight={handleRemoveWeight}
               />
             </svg>
@@ -1201,50 +1244,179 @@ const EffortHandleSvg: React.FC<{
   x: number;
   y: number;
   isDragging: boolean;
+  showPullHint: boolean;
+  pullLabel: string;
+  pullHintLabel: string;
+  ariaLabel: string;
+  liftPercent: number;
   displayForceN: number;
   weights: EffortWeight[];
   onPointerDown: (e: React.PointerEvent<SVGGElement>) => void;
+  onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => void;
   onRemoveWeight: (id: string) => void;
-}> = ({ x, y, isDragging, displayForceN, weights, onPointerDown, onRemoveWeight }) => (
+}> = ({
+  x,
+  y,
+  isDragging,
+  showPullHint,
+  pullLabel,
+  pullHintLabel,
+  ariaLabel,
+  liftPercent,
+  displayForceN,
+  weights,
+  onPointerDown,
+  onKeyDown,
+  onRemoveWeight,
+}) => (
   <g transform={`translate(${x}, ${y})`}>
-    {/* Draggable Spring-Scale Handle */}
+    {/* Draggable Spring-Scale Grip Handle */}
     <g
+      data-testid="pulley-pull-handle"
+      role="slider"
+      tabIndex={0}
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={liftPercent}
       onPointerDown={onPointerDown}
-      className={isDragging ? 'cursor-grabbing' : 'cursor-grab'}
+      onKeyDown={onKeyDown}
+      className={`${isDragging ? 'cursor-grabbing' : 'cursor-grab'} focus:outline-none`}
     >
+      <rect x={-55} y={-36} width={110} height={78} fill="transparent" />
+
+      {showPullHint && (
+        <rect
+          x={-43}
+          y={-29}
+          width={86}
+          height={62}
+          rx={18}
+          fill="none"
+          stroke="var(--color-primary)"
+          strokeWidth={3}
+          opacity={0.6}
+          className="animate-pulse pointer-events-none"
+        />
+      )}
+
+      {isDragging && (
+        <rect
+          x={-40}
+          y={-26}
+          width={80}
+          height={56}
+          rx={16}
+          fill="none"
+          stroke="var(--color-primary)"
+          strokeWidth={2.5}
+          opacity={0.5}
+        />
+      )}
+
       <rect
-        x={-55}
-        y={-42}
-        width={110}
-        height={84}
-        fill="transparent"
+        x={-36}
+        y={-22}
+        width={72}
+        height={48}
+        rx={14}
+        fill="var(--color-primary)"
+        stroke={isDragging ? 'var(--color-text)' : '#ffffff'}
+        strokeWidth={2.5}
       />
-      <rect
-        x={-26}
-        y={-18}
-        width={52}
-        height={36}
-        rx={12}
-        fill={isDragging ? 'var(--color-primary)' : 'var(--color-surface)'}
-        stroke="var(--color-primary)"
-        strokeWidth={3}
-      />
+
+      {/* Tactile Grip Ridges */}
+      <line x1={-14} y1={-16} x2={14} y2={-16} stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.55} />
+      <line x1={-14} y1={-12} x2={14} y2={-12} stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.55} />
+      <line x1={-14} y1={-8} x2={14} y2={-8} stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.55} />
+
+      {/* PULL Label with subtle flanking chevrons */}
+      <path d="M -30 -2 L -27 2 L -24 -2" fill="none" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
       <text
         x={0}
-        y={4}
+        y={3}
+        textAnchor="middle"
+        fontSize={10}
+        fontWeight={900}
+        letterSpacing={0.8}
+        fill="#ffffff"
+      >
+        {pullLabel}
+      </text>
+      <path d="M 24 -2 L 27 2 L 30 -2" fill="none" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+
+      {/* Force Readout */}
+      <text
+        x={0}
+        y={18}
         textAnchor="middle"
         fontSize={12}
         fontWeight={900}
-        fill={isDragging ? '#ffffff' : 'var(--color-text)'}
+        fill="#ffffff"
       >
         {formatNewton(displayForceN)} N
       </text>
-      <circle cx={0} cy={-18} r={4} fill="var(--color-primary)" />
+
+      {/* Top Eyelet & Bottom D-Ring Loop */}
+      <circle cx={0} cy={-22} r={4.5} fill="var(--color-surface)" stroke="var(--color-primary)" strokeWidth={2.5} />
+      <path
+        d="M -9 26 A 9 7 0 0 0 9 26"
+        fill="none"
+        stroke="var(--color-primary)"
+        strokeWidth={3}
+        strokeLinecap="round"
+      />
+
+      {/* Animated Downward Pull Cue before first interaction */}
+      {showPullHint && (
+        <g data-testid="pulley-pull-hint">
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0 0; 0 6; 0 0"
+              dur="1.4s"
+              repeatCount="indefinite"
+            />
+            <line
+              x1={0}
+              y1={40}
+              x2={0}
+              y2={62}
+              stroke="var(--color-primary)"
+              strokeWidth={3.5}
+              strokeDasharray="4 4"
+              strokeLinecap="round"
+            />
+            <polygon points="0,71 -8,59 8,59" fill="var(--color-primary)" />
+          </g>
+          <rect
+            x={-68}
+            y={76}
+            width={136}
+            height={26}
+            rx={13}
+            fill="var(--color-surface)"
+            stroke="var(--color-primary)"
+            strokeWidth={2.5}
+          />
+          <text
+            x={0}
+            y={93}
+            textAnchor="middle"
+            fontSize={12}
+            fontWeight={900}
+            fill="var(--color-primary)"
+          >
+            {pullHintLabel}
+          </text>
+        </g>
+      )}
     </g>
 
     {/* Hung Counterweight Plates */}
     {weights.map((weight, idx) => {
-      const plateY = 21 + idx * 10;
+      const plateY = 35 + idx * 10;
       const plateW = Math.min(64, 30 + weight.forceN * 0.6);
       return (
         <g

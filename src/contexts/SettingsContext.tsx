@@ -13,13 +13,13 @@ const getUrlLocale = (): string | null => {
 
 const demoStudents = Array.from({ length: 28 }, (_, i) => `Student ${i + 1}`);
 
-interface Class {
+export interface Class {
   id: string;
   name: string;
   students: string[];
 }
 
-interface Settings {
+export interface Settings {
   theme: string; // 'primary', 'secondary', 'dark'
   soundTheme: string; // 'none', 'classic', 'digital', 'soft', 'bubbly'
   selectedYear: string;

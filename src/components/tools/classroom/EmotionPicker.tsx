@@ -81,31 +81,34 @@ export const EmotionPicker = () => {
       help={HELP_INFO}
       onReset={resetTool}
       actions={null}
-      mobileBaseWidth={400}
-      desktopBaseWidth={1280}
-      mobileBaseHeight={900}
-      desktopBaseHeight={860}
-      padding={12}
+      scalable={false}
     >
-      <div className="w-full h-full flex-1 flex flex-col items-center gap-3 md:gap-4 relative z-10 px-3 md:px-6 py-2 min-h-0">
+      <div
+        data-testid="emotionpicker-stage"
+        className="w-full h-full flex-1 flex flex-col items-center gap-2 sm:gap-3 md:gap-4 relative z-10 p-2 sm:p-4 md:p-6 min-h-0 overflow-hidden"
+      >
         <div className="text-center shrink-0">
-          <h1 className="text-2xl md:text-4xl font-black text-text tracking-tighter uppercase leading-none">
+          <h1 className="text-lg sm:text-2xl md:text-4xl font-black text-text tracking-tighter uppercase leading-none">
             <FormattedMessage id="emotion.title" defaultMessage="Emotion Picker" />
           </h1>
         </div>
 
         {/* Emotion Display Container */}
-        <div className="w-full flex-1 min-h-0 bg-surface-muted/70 backdrop-blur-xl rounded-card border-2 md:border-4 border-border p-3 md:p-5 flex flex-col relative overflow-y-auto lg:overflow-hidden">
+        <div
+          data-testid="emotionpicker-scroll"
+          className="w-full flex-1 min-h-0 bg-surface-muted/70 backdrop-blur-xl rounded-card border-2 md:border-4 border-border p-2.5 sm:p-3 md:p-5 flex flex-col relative overflow-y-auto lg:overflow-hidden"
+        >
           <div className="tool-grid-bg opacity-10 pointer-events-none" />
 
           <AnimatePresence mode="wait">
             {!selectedEmotion ? (
               <motion.div
                 key="grid"
+                data-testid="emotionpicker-grid"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                className="w-full flex-1 lg:h-full grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-3 md:gap-4 relative z-10 min-h-0"
+                className="w-full shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-2.5 sm:gap-3 md:gap-4 relative z-10"
               >
                 {EMOTION_GROUPS.map((group) => {
                   const groupEmotions = EMOTIONS.filter((e) => e.category === group.category);
@@ -114,7 +117,7 @@ export const EmotionPicker = () => {
                     <section
                       key={group.id}
                       data-testid={`emotion-group-${group.id}`}
-                      className="bg-surface/80 rounded-2xl md:rounded-3xl border-2 border-border p-3 md:p-4 flex flex-col gap-2.5 lg:h-full min-h-0"
+                      className="bg-surface/80 rounded-2xl md:rounded-3xl border-2 border-border p-2.5 sm:p-3 md:p-4 flex flex-col gap-2 md:gap-2.5 lg:h-full lg:min-h-0"
                     >
                       <div className="flex items-center gap-2 px-1 shrink-0">
                         <span
@@ -127,7 +130,7 @@ export const EmotionPicker = () => {
                       </div>
 
                       <div
-                        className={`flex-1 grid gap-2 md:gap-3 min-h-0 ${
+                        className={`grid gap-1.5 sm:gap-2 md:gap-3 lg:flex-1 lg:min-h-0 ${
                           isTwoItemGroup
                             ? 'grid-cols-2'
                             : 'grid-cols-3 lg:grid-rows-2'
@@ -147,24 +150,24 @@ export const EmotionPicker = () => {
                                 setLastSelectedId(emotion.id);
                                 audioEngine.playTick(settings.soundTheme);
                               }}
-                              className={`group relative h-full min-h-[84px] lg:min-h-0 w-full bg-surface-muted/70 rounded-xl md:rounded-2xl hover:bg-caution-bg/50 transition-all active:scale-95 flex flex-col items-center justify-center gap-1.5 md:gap-2 p-2 md:p-3 border-2 ${
+                              className={`group relative min-h-[70px] sm:min-h-[82px] lg:min-h-0 lg:h-full w-full bg-surface-muted/70 rounded-xl md:rounded-2xl hover:bg-caution-bg/50 transition-all active:scale-95 flex flex-col items-center justify-center gap-1 sm:gap-1.5 md:gap-2 p-1.5 sm:p-2 md:p-3 border-2 touch-manipulation ${
                                 isSelected ? '' : 'border-transparent hover:border-border'
                               }`}
                               style={isSelected ? { borderColor: emotion.color } : undefined}
                             >
                               {isSelected && (
                                 <div
-                                  className="absolute top-1.5 right-1.5 w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center text-white"
+                                  className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center text-white"
                                   style={{ backgroundColor: emotion.color }}
                                 >
                                   <Heart size={9} fill="currentColor" />
                                 </div>
                               )}
-                              <span className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl transition-transform group-hover:scale-110 duration-300 leading-none">
+                              <span className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl transition-transform group-hover:scale-110 duration-300 leading-none">
                                 {emotion.emoji}
                               </span>
                               <span
-                                className={`text-[11px] md:text-sm lg:text-base xl:text-lg font-black uppercase tracking-wide leading-tight text-center truncate max-w-full px-1 ${
+                                className={`text-[10px] sm:text-xs md:text-sm lg:text-base xl:text-lg font-black uppercase tracking-normal sm:tracking-wide leading-tight text-center truncate max-w-full px-0.5 ${
                                   isSelected ? 'text-text' : 'text-text/65'
                                 }`}
                               >
@@ -181,10 +184,11 @@ export const EmotionPicker = () => {
             ) : (
               <motion.div
                 key="result"
+                data-testid="emotionpicker-result"
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                className="w-full h-full flex-1 flex flex-col items-center justify-between py-4 md:py-8 gap-4 relative z-10"
+                className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between py-3 sm:py-4 md:py-8 gap-3 sm:gap-4 relative z-10"
               >
                 {selectedGroup && (
                   <span
@@ -202,13 +206,13 @@ export const EmotionPicker = () => {
                   <motion.div
                     initial={{ rotate: -10, scale: 0.5 }}
                     animate={{ rotate: 0, scale: 1 }}
-                    className="text-[7rem] sm:text-[12rem] lg:text-[18rem] leading-none"
+                    className="text-[6.5rem] sm:text-[11rem] lg:text-[18rem] leading-none"
                   >
                     {selectedEmotion.emoji}
                   </motion.div>
 
                   <div className="text-center space-y-2 max-w-full">
-                    <h3 className="text-4xl sm:text-6xl lg:text-8xl font-black text-text uppercase tracking-tighter leading-none break-words">
+                    <h3 className="text-3xl sm:text-6xl lg:text-8xl font-black text-text uppercase tracking-tighter leading-none break-words">
                       {intl.formatMessage({ id: selectedEmotion.id, defaultMessage: selectedEmotion.label })}
                     </h3>
                   </div>
@@ -220,7 +224,7 @@ export const EmotionPicker = () => {
                     setSelectedEmotion(null);
                     audioEngine.playTick(settings.soundTheme);
                   }}
-                  className="px-12 py-5 bg-surface text-text border-4 border-border rounded-[2rem] font-black uppercase tracking-[0.2em] text-sm md:text-base hover:border-primary/50 transition-all active:scale-95 shrink-0"
+                  className="px-8 py-3.5 sm:px-12 sm:py-5 bg-surface text-text border-4 border-border rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-sm md:text-base hover:border-primary/50 transition-all active:scale-95 shrink-0 touch-manipulation"
                 >
                   <FormattedMessage id="emotion.change" defaultMessage="Change" />
                 </button>
@@ -228,10 +232,10 @@ export const EmotionPicker = () => {
             )}
           </AnimatePresence>
         </div>
-      </div>
 
-      <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-      <div className="hidden sm:block absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+        <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+        <div className="hidden sm:block absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      </div>
     </ToolShell>
   );
 };

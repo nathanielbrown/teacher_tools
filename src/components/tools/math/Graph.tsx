@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, TrendingUp, Terminal, Calculator, X } from 'lucide-react';
-import { Expression, Parser } from 'expr-eval';
+import { parseMathExpression, type CompiledExpression } from './Graph/mathExpression';
 import { FormattedMessage } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -18,15 +18,13 @@ interface MathElement {
 type ParsedElement =
   | (MathElement & { type: 'empty' })
   | (MathElement & { type: 'point'; x: number; y: number; label: string })
-  | (MathElement & { type: 'formula'; formula: string; compiled: Expression; displayFormula: string })
+  | (MathElement & { type: 'formula'; formula: string; compiled: CompiledExpression; displayFormula: string })
   | (MathElement & { type: 'error'; error: string });
 
 const SIZE = 1000;
 const PADDING = 60;
 const INNER_SIZE = SIZE - PADDING * 2;
 const CENTER = SIZE / 2;
-
-const PARSER = new Parser();
 
 const HELP_CONTENT = (
   <HelpSteps
@@ -37,13 +35,6 @@ const HELP_CONTENT = (
     }))}
   />
 );
-
-const prepareFormula = (f: string) =>
-  f
-    .replace(/(\d)([a-z])/gi, '$1*$2')
-    .replace(/\)\(/g, ')*(')
-    .replace(/([a-z])\(/gi, '$1*(')
-    .replace(/\)([\d])/g, ')*$1');
 
 const getRandomColor = () => `hsl(${Math.random() * 360}, 75%, 50%)`;
 
@@ -106,8 +97,7 @@ export const Graph = () => {
           f = f.substring(f.indexOf('=') + 1).trim();
         }
 
-        const prepared = prepareFormula(f);
-        const compiled = PARSER.parse(prepared);
+        const compiled = parseMathExpression(f);
         compiled.evaluate({ x: 0 });
         return { ...el, type: 'formula', formula: f, compiled, displayFormula: `y = ${f}` };
       } catch {
@@ -301,14 +291,14 @@ export const Graph = () => {
     return lines;
   };
 
-  const renderFormulaPath = (compiled: Expression) => {
+  const renderFormulaPath = (compiled: CompiledExpression) => {
     try {
       const points: string[] = [];
       const range = gridConfig.range;
       const step = range / 100;
       for (let x = -range; x <= range; x += step) {
         const y = compiled.evaluate({ x });
-        if (Math.abs(y) > range * 5) continue;
+        if (!Number.isFinite(y) || Math.abs(y) > range * 5) continue;
         points.push(`${toSvgX(x)},${toSvgY(y)}`);
       }
       return points.join(' ');

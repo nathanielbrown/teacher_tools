@@ -197,6 +197,7 @@ export const BinaryNumbers = () => {
     () =>
       isMobile ? (
         <select
+          aria-label="Mode"
           value={mode}
           onChange={(e) => setMode(e.target.value as 'practice' | 'challenge')}
           className="bg-surface-muted px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary outline-none border-none cursor-pointer appearance-none"
@@ -226,85 +227,97 @@ export const BinaryNumbers = () => {
   });
 
   return (
-    <ToolPanel
-      fluid={true}
-      alignTop={isMobile}
-      baseWidth={isMobile ? 460 : 1200}
-      baseHeight={isMobile ? 1200 : 900}
-    >
+    <ToolPanel scalable={false}>
       <div
-        className={`w-full max-w-5xl mx-auto flex flex-col items-center gap-4 lg:gap-10 relative z-10 flex-1 min-h-0 ${
-          isMobile ? 'overflow-y-auto h-full px-2 py-2' : 'p-6 lg:p-12 justify-center'
-        }`}
+        data-testid="binarynumbers-stage"
+        className="w-full max-w-5xl mx-auto flex flex-col items-center gap-1.5 sm:gap-3 lg:gap-6 relative z-10 flex-1 min-h-0 h-full overflow-hidden lg:overflow-y-auto px-2 py-2 sm:p-4 lg:p-8 lg:justify-center"
       >
         {/* Top Header Area */}
         <div
           className={`w-full ${
-            isMobile ? 'h-auto py-2' : 'min-h-[100px] py-4'
-          } flex flex-col items-center justify-center gap-2 lg:gap-4 shrink-0`}
+            isMobile ? 'h-auto py-0.5' : 'min-h-[100px] py-4'
+          } flex flex-col items-center justify-center gap-1.5 lg:gap-4 shrink-0`}
         >
-          {mode === 'challenge' && (
-            <div className="w-full flex items-center justify-between px-2 lg:px-8">
-              <div className="flex flex-col items-start">
-                <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
-                  Level
-                </span>
-                <div className="text-sm md:text-xl lg:text-2xl font-black text-primary bg-primary/5 px-3 md:px-5 py-1.5 md:py-2 rounded-xl">
-                  {level}
-                </div>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
-                  Points
-                </span>
-                <div className="text-sm md:text-xl lg:text-2xl font-black text-primary bg-primary/5 px-3 md:px-5 py-1.5 md:py-2 rounded-xl tabular-nums">
-                  {points}
-                </div>
-              </div>
-              <div className="flex flex-col items-end">
-                <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
-                  High Score
-                </span>
-                <div className="text-sm md:text-xl lg:text-2xl font-black text-amber-500 bg-warning-bg/50 px-3 md:px-5 py-1.5 md:py-2 rounded-xl tabular-nums">
-                  {highScore}
-                </div>
-              </div>
+          {mode === 'challenge' && isMobile ? (
+            <div
+              data-testid="binarynumbers-challenge-stats"
+              className="w-full flex items-center justify-between gap-1.5 shrink-0"
+            >
+              <span className="px-2.5 py-1 rounded-xl bg-primary text-white text-xs font-black tabular-nums">
+                Q{questionNumber}
+              </span>
+              <span className="px-2.5 py-1 rounded-xl bg-primary/10 text-primary text-xs font-black tabular-nums">
+                Lv {level}
+              </span>
+              <span className="px-2.5 py-1 rounded-xl bg-primary/10 text-primary text-xs font-black tabular-nums">
+                {points} pts
+              </span>
+              <span className="px-2.5 py-1 rounded-xl bg-warning-bg text-amber-600 text-xs font-black tabular-nums">
+                ★ {highScore}
+              </span>
             </div>
-          )}
-
-          <div className="flex flex-col items-center gap-2 text-center">
-            {mode === 'challenge' ? (
-              <div className="flex flex-col items-center gap-1 md:gap-4">
+          ) : mode === 'challenge' ? (
+            <>
+              <div className="w-full flex items-center justify-between px-2 lg:px-8">
+                <div className="flex flex-col items-start">
+                  <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
+                    Level
+                  </span>
+                  <div className="text-sm md:text-xl lg:text-2xl font-black text-primary bg-primary/5 px-3 md:px-5 py-1.5 md:py-2 rounded-xl">
+                    {level}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
+                    Points
+                  </span>
+                  <div className="text-sm md:text-xl lg:text-2xl font-black text-primary bg-primary/5 px-3 md:px-5 py-1.5 md:py-2 rounded-xl tabular-nums">
+                    {points}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end">
+                  <span className="text-[8px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
+                    High Score
+                  </span>
+                  <div className="text-sm md:text-xl lg:text-2xl font-black text-amber-500 bg-warning-bg/50 px-3 md:px-5 py-1.5 md:py-2 rounded-xl tabular-nums">
+                    {highScore}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col items-center gap-1 md:gap-4 text-center">
                 <span className="text-[10px] md:text-xs font-black text-primary/70 uppercase tracking-[0.4em]">
                   Challenge Mode
                 </span>
-                <span className="text-3xl md:text-7xl lg:text-8xl font-black text-primary uppercase tracking-tighter">
+                <span className="text-3xl md:text-6xl lg:text-7xl font-black text-primary uppercase tracking-tighter">
                   Question {questionNumber}
                 </span>
               </div>
-            ) : (
-              <div className="flex flex-col items-center">
-                <span className="text-[10px] md:text-xs font-black text-neutral-400 uppercase tracking-[0.4em] mb-2 md:mb-4">
-                  Practice Mode
-                </span>
-                <div className="text-xl md:text-4xl lg:text-5xl font-black text-primary/70 bg-primary/5 px-6 md:px-10 py-2 md:py-4 rounded-card uppercase tracking-widest">
-                  Explore Binary
-                </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center text-center">
+              <span className="text-[10px] md:text-xs font-black text-neutral-400 uppercase tracking-[0.4em] mb-1 md:mb-3">
+                Practice Mode
+              </span>
+              <div className="text-base sm:text-2xl lg:text-5xl font-black text-primary/70 bg-primary/5 px-4 py-1.5 lg:px-10 lg:py-4 rounded-card uppercase tracking-widest">
+                Explore Binary
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Binary Bit Row Area */}
-        <div className={`w-full ${isMobile ? 'h-auto py-2' : 'h-auto py-6'} flex flex-col items-center justify-center shrink-0`}>
-          <div className="w-full grid grid-cols-4 sm:grid-cols-8 gap-2 md:gap-4 lg:gap-8 max-w-5xl">
+        <div className={`w-full ${isMobile ? 'h-auto py-1' : 'h-auto py-4'} flex flex-col items-center justify-center shrink-0`}>
+          <div
+            data-testid="binarynumbers-bits"
+            className="w-full grid grid-cols-8 gap-1 sm:gap-2 md:gap-4 lg:gap-6 max-w-5xl"
+          >
             {binary.map((bit, idx) => {
               const val = Math.pow(2, 7 - idx);
               const isBinaryDisabled = isCorrect || (mode === 'challenge' && challengeType === 'toDecimal');
 
               return (
-                <div key={idx} className="flex flex-col items-center gap-2 md:gap-4">
-                  <span className="text-xs md:text-xl lg:text-2xl font-black text-slate-300 tabular-nums uppercase">
+                <div key={idx} className="flex flex-col items-center gap-1 sm:gap-2 md:gap-3">
+                  <span className="text-[10px] sm:text-xs md:text-xl lg:text-2xl font-black text-slate-300 tabular-nums uppercase">
                     {val}
                   </span>
                   <motion.button
@@ -312,7 +325,7 @@ export const BinaryNumbers = () => {
                     whileTap={isBinaryDisabled ? {} : { scale: 0.98 }}
                     onClick={() => toggleBit(idx)}
                     disabled={isBinaryDisabled}
-                    className={`w-full aspect-[2/3] rounded-xl md:rounded-[2rem] border-2 md:border-4 flex flex-col items-center justify-center gap-1 md:gap-4 transition-all duration-500 ${
+                    className={`w-full h-12 sm:h-16 md:h-auto md:aspect-[2/3] rounded-lg sm:rounded-xl md:rounded-[2rem] border-2 md:border-4 flex flex-col items-center justify-center transition-all duration-500 ${
                       bit === 1
                         ? 'bg-primary border-indigo-400 text-white'
                         : 'bg-surface border-border text-slate-200 hover:border-primary/20'
@@ -326,7 +339,7 @@ export const BinaryNumbers = () => {
                         initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -5 }}
-                        className="text-3xl md:text-7xl lg:text-9xl font-black tabular-nums"
+                        className="text-xl sm:text-3xl md:text-6xl lg:text-8xl font-black tabular-nums"
                       >
                         {bit}
                       </motion.span>
@@ -339,7 +352,7 @@ export const BinaryNumbers = () => {
 
           {/* Progress Bar (Challenge Mode Only) */}
           {mode === 'challenge' && (
-            <div className="w-full h-2 md:h-3 bg-surface-muted rounded-full overflow-hidden border-2 border-white mt-4 md:mt-8">
+            <div className="w-full h-2 md:h-3 bg-surface-muted rounded-full overflow-hidden border-2 border-white mt-2 sm:mt-3 lg:mt-6">
               <motion.div
                 className="h-full bg-primary"
                 initial={false}
@@ -351,38 +364,50 @@ export const BinaryNumbers = () => {
         </div>
 
         {/* Math Summary Area */}
-        <div
-          className={`w-full max-w-6xl ${
-            isMobile ? 'flex-1 py-2' : 'flex-1 py-4'
-          } flex items-center justify-center overflow-hidden`}
-        >
+        <div className="w-full max-w-6xl flex-1 min-h-0 flex items-center justify-center overflow-y-auto lg:overflow-hidden">
           {gameState === 'playing' ? (
             <div
-              className={`w-full h-full rounded-card px-4 py-6 lg:px-8 lg:py-6 border-4 flex flex-col items-center justify-center gap-6 lg:gap-16 transition-colors duration-300 ${
+              className={`w-full h-full rounded-card p-2.5 sm:p-4 lg:px-8 lg:py-6 border-2 lg:border-4 flex flex-col items-center justify-center gap-2 sm:gap-4 lg:gap-10 transition-colors duration-300 ${
                 isCorrect ? 'bg-success-bg/50 border-emerald-400' : 'bg-slate-50/50 border-white'
               }`}
             >
               {mode === 'challenge' ? (
                 <div
-                  className={`flex flex-col md:flex-row items-center gap-4 md:gap-8 lg:gap-12 ${
+                  className={`flex flex-col md:flex-row items-center gap-2 sm:gap-4 md:gap-8 lg:gap-12 ${
                     isMobile ? 'w-full' : ''
                   }`}
                 >
-                  <div
-                    className={`flex flex-col items-center gap-2 md:gap-4 ${
-                      isMobile ? 'w-full' : 'w-[320px] lg:w-[400px] flex-shrink-0'
-                    }`}
-                  >
-                    <span className="text-xs md:text-sm font-black text-primary uppercase tracking-[0.2em]">
-                      Decimal Number
-                    </span>
-                    <div
-                      className={`bg-surface text-5xl md:text-8xl lg:text-9xl font-black text-primary w-full ${
-                        isMobile ? 'h-[100px]' : 'h-[140px] lg:h-[200px]' } flex items-center justify-center rounded-card tabular-nums border-none`}
-                    >
-                      {challengeType === 'toBinary' ? targetDecimal : userDecimalInput || '???'}
+                  {isMobile && challengeType === 'toDecimal' ? (
+                    <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-surface w-full">
+                      <span className="text-xs font-black text-primary uppercase tracking-[0.2em]">
+                        Decimal
+                      </span>
+                      <span
+                        data-testid="binarynumbers-decimal-value"
+                        className="text-3xl font-black text-primary tabular-nums leading-none"
+                      >
+                        {userDecimalInput || '???'}
+                      </span>
                     </div>
-                  </div>
+                  ) : (
+                    <div
+                      className={`flex flex-col items-center gap-2 md:gap-4 ${
+                        isMobile ? 'w-full' : 'w-[320px] lg:w-[400px] flex-shrink-0'
+                      }`}
+                    >
+                      <span className="text-xs md:text-sm font-black text-primary uppercase tracking-[0.2em]">
+                        Decimal Number
+                      </span>
+                      <div
+                        data-testid="binarynumbers-decimal-value"
+                        className={`bg-surface text-5xl md:text-8xl lg:text-9xl font-black text-primary w-full ${
+                          isMobile ? 'h-[76px]' : 'h-[140px] lg:h-[200px]'
+                        } flex items-center justify-center rounded-card tabular-nums border-none`}
+                      >
+                        {challengeType === 'toBinary' ? targetDecimal : userDecimalInput || '???'}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Number Pad */}
                   <div
@@ -397,6 +422,7 @@ export const BinaryNumbers = () => {
                       hasFeedback={isCorrect}
                       isSubmitDisabled={!userDecimalInput || challengeType === 'toBinary'}
                       enableKeyboard={challengeType === 'toDecimal' && !isCorrect}
+                      compact={isMobile}
                     />
                   </div>
                 </div>
@@ -436,14 +462,14 @@ export const BinaryNumbers = () => {
               className="flex flex-col items-center gap-4"
             >
               <div className="flex flex-col items-center gap-2">
-                <div className="px-10 py-5 bg-rose-500 text-white rounded-3xl font-black text-xl uppercase tracking-widest">
+                <div className="px-6 py-3 lg:px-10 lg:py-5 bg-rose-500 text-white rounded-3xl font-black text-base lg:text-xl uppercase tracking-widest">
                   Game Over
                 </div>
                 {isNewHighScore && (
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="text-amber-500 font-black uppercase tracking-tighter text-2xl"
+                    className="text-amber-500 font-black uppercase tracking-tighter text-xl lg:text-2xl"
                   >
                     New High Score!
                   </motion.div>
@@ -451,7 +477,7 @@ export const BinaryNumbers = () => {
               </div>
               <button
                 onClick={resetTool}
-                className="px-12 py-3 bg-primary text-white rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all active:scale-95"
+                className="px-10 py-3 bg-primary text-white rounded-2xl font-black uppercase tracking-widest hover:bg-primary/90 transition-all active:scale-95"
               >
                 Play Again
               </button>

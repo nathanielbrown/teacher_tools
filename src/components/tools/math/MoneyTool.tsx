@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RefreshCcw, CheckCircle2, AlertCircle, Banknote } from 'lucide-react';
+import { RefreshCcw, CheckCircle2, AlertCircle, Banknote, EyeOff } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
 import confetti from 'canvas-confetti';
 import { useSettings } from '@contexts/SettingsContext';
@@ -8,7 +8,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useIsMobile } from '@hooks';
 import { audioEngine, formatCurrency } from '@utils';
 import { CURRENCIES } from './MoneyTool/moneyData';
-import { ToolPanel, HelpSteps } from '@shared';
+import { ToolPanel, HelpSteps, SegmentedControl } from '@shared';
 
 // 1. Constants
 // CURRENCIES is imported from moneyData
@@ -56,6 +56,8 @@ const getRandomTargetAmount = () => {
 
 // 7. Component
 type CurrencyCode = keyof typeof CURRENCIES;
+type MoneyMode = 'practice' | 'quiz';
+type QuizResult = 'correct' | 'wrong' | null;
 interface MoneyItem {
   id: string;
   value: number;
@@ -74,9 +76,12 @@ interface TableMoneyItem extends MoneyItem {
 
 export const MoneyTool = () => {
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>('AUD');
+  const [mode, setMode] = useState<MoneyMode>('practice');
   const [targetAmount, setTargetAmount] = useState(getRandomTargetAmount);
   const [tableMoney, setTableMoney] = useState<TableMoneyItem[]>([]);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [quizResult, setQuizResult] = useState<QuizResult>(null);
+  const [quizScore, setQuizScore] = useState({ correct: 0, attempts: 0 });
 
   const { settings } = useSettings();
   const isMobile = useIsMobile();
@@ -89,12 +94,35 @@ export const MoneyTool = () => {
     setTargetAmount(getRandomTargetAmount());
     setTableMoney([]);
     setIsSuccess(false);
+    setQuizResult(null);
   }, []);
+
+  const handleModeChange = useCallback(
+    (nextMode: MoneyMode) => {
+      if (nextMode === mode) return;
+      setMode(nextMode);
+      setTargetAmount(getRandomTargetAmount());
+      setTableMoney([]);
+      setIsSuccess(false);
+      setQuizResult(null);
+      setQuizScore({ correct: 0, attempts: 0 });
+      audioEngine.playTick(settings.soundTheme);
+    },
+    [mode, settings.soundTheme]
+  );
 
   const currentTotal = Number((tableMoney.reduce((sum, item) => sum + item.value, 0)).toFixed(2));
   const difference = Number((currentTotal - targetAmount).toFixed(2));
 
   const addMoney = (item: MoneyItem) => {
+    if (mode === 'quiz') {
+      if (quizResult === 'correct') return;
+      if (quizResult === 'wrong') setQuizResult(null);
+      audioEngine.playTick(settings.soundTheme);
+      setTableMoney((prev) => [...prev, { ...item, uniqueId: `m-${moneyIdCounter.current++}` }]);
+      return;
+    }
+
     if (isSuccess) setIsSuccess(false);
     audioEngine.playTick(settings.soundTheme);
     const newTableMoney = [...tableMoney, { ...item, uniqueId: `m-${moneyIdCounter.current++}` }];
@@ -109,6 +137,14 @@ export const MoneyTool = () => {
   };
 
   const removeMoney = (uniqueId: string) => {
+    if (mode === 'quiz') {
+      if (quizResult === 'correct') return;
+      if (quizResult === 'wrong') setQuizResult(null);
+      audioEngine.playTick(settings.soundTheme);
+      setTableMoney((prev) => prev.filter((i) => i.uniqueId !== uniqueId));
+      return;
+    }
+
     if (isSuccess) setIsSuccess(false);
     audioEngine.playTick(settings.soundTheme);
     const newTableMoney = tableMoney.filter(i => i.uniqueId !== uniqueId);
@@ -122,24 +158,56 @@ export const MoneyTool = () => {
     }
   };
 
+  const handleCheckQuizAnswer = () => {
+    if (mode !== 'quiz' || quizResult === 'correct' || tableMoney.length === 0) return;
+    if (Number((currentTotal - targetAmount).toFixed(2)) === 0) {
+      setQuizResult('correct');
+      setIsSuccess(true);
+      setQuizScore((prev) => ({ correct: prev.correct + 1, attempts: prev.attempts + 1 }));
+      audioEngine.playAlarm(settings.soundTheme);
+      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+    } else {
+      setQuizResult('wrong');
+      setQuizScore((prev) => ({ ...prev, attempts: prev.attempts + 1 }));
+      audioEngine.playError(settings.soundTheme);
+    }
+  };
+
   const resetGame = useCallback(() => {
     setTableMoney([]);
     setIsSuccess(false);
+    setQuizResult(null);
+    setQuizScore({ correct: 0, attempts: 0 });
     generateTarget();
   }, [generateTarget]);
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <SegmentedControl<MoneyMode>
+          value={mode}
+          onChange={handleModeChange}
+          size="md"
+          options={[
+            {
+              value: 'practice',
+              label: <FormattedMessage id="moneytool.mode.practice" defaultMessage="Practice" />,
+            },
+            {
+              value: 'quiz',
+              label: <FormattedMessage id="moneytool.mode.quiz" defaultMessage="Quiz" />,
+            },
+          ]}
+        />
         <button
           onClick={generateTarget}
-          className="flex items-center gap-2 px-4 py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-primary/20 hover:text-primary transition-all active:scale-95"
+          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-primary/20 hover:text-primary transition-all active:scale-95"
         >
           <RefreshCcw size={14} /> <FormattedMessage id="moneytool.action.new" defaultMessage="New Goal" />
         </button>
       </div>
     ),
-    [generateTarget]
+    [mode, handleModeChange, generateTarget]
   );
 
   useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
@@ -159,43 +227,97 @@ export const MoneyTool = () => {
             </div>
           </div>
 
-          <div className="bg-surface p-4 lg:p-8 text-center space-y-2 lg:space-y-4 flex-1 flex flex-col justify-center min-h-[120px] lg:min-h-[200px] rounded-card border-none">
-            <h3 className="text-neutral-400 font-black uppercase tracking-widest text-[10px]">
-              <FormattedMessage id="moneytool.label.table" defaultMessage="Total" />
-            </h3>
-            <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-primary tabular-nums tracking-tight">
-              {formatCurrency(currentTotal, currentCurrencyData.symbol)}
-            </div>
-            
-            <div className="min-h-[2.5rem] lg:h-16 flex items-center justify-center mt-1 lg:mt-4">
-              {isSuccess ? (
-                <div className="flex items-center gap-1.5 text-success font-black text-sm lg:text-xl animate-in zoom-in uppercase">
-                  <CheckCircle2 size={22} /> <FormattedMessage id="moneytool.feedback.match" defaultMessage="WELL DONE!" />
-                </div>
-              ) : difference === 0 ? null : (
-                <div className={`flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider px-3 py-2 rounded-2xl animate-in fade-in ${
-                  difference > 0 ? 'bg-caution-bg text-caution border border-caution-border' : 'bg-primary/5 text-primary border border-primary/20'
-                }`}>
-                  <AlertCircle size={14} className="shrink-0" />
-                  <span>
-                  {difference > 0 
-                    ? <FormattedMessage id="moneytool.feedback.overflow" defaultMessage="Too much: {amount}" values={{ amount: formatCurrency(difference, currentCurrencyData.symbol) }} />
-                    : <FormattedMessage id="moneytool.feedback.shortfall" defaultMessage="Need more: {amount}" values={{ amount: formatCurrency(Math.abs(difference), currentCurrencyData.symbol) }} />
-                  }
-                  </span>
-                </div>
+          {mode === 'practice' ? (
+            <div className="bg-surface p-4 lg:p-8 text-center space-y-2 lg:space-y-4 flex-1 flex flex-col justify-center min-h-[120px] lg:min-h-[200px] rounded-card border-none">
+              <h3 className="text-neutral-400 font-black uppercase tracking-widest text-[10px]">
+                <FormattedMessage id="moneytool.label.table" defaultMessage="Total" />
+              </h3>
+              <div
+                data-testid="moneytool-running-total"
+                className="text-3xl sm:text-4xl lg:text-5xl font-black text-primary tabular-nums tracking-tight"
+              >
+                {formatCurrency(currentTotal, currentCurrencyData.symbol)}
+              </div>
+              
+              <div className="min-h-[2.5rem] lg:h-16 flex items-center justify-center mt-1 lg:mt-4">
+                {isSuccess ? (
+                  <div className="flex items-center gap-1.5 text-success font-black text-sm lg:text-xl animate-in zoom-in uppercase">
+                    <CheckCircle2 size={22} /> <FormattedMessage id="moneytool.feedback.match" defaultMessage="WELL DONE!" />
+                  </div>
+                ) : difference === 0 ? null : (
+                  <div className={`flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider px-3 py-2 rounded-2xl animate-in fade-in ${
+                    difference > 0 ? 'bg-caution-bg text-caution border border-caution-border' : 'bg-primary/5 text-primary border border-primary/20'
+                  }`}>
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>
+                    {difference > 0 
+                      ? <FormattedMessage id="moneytool.feedback.overflow" defaultMessage="Too much: {amount}" values={{ amount: formatCurrency(difference, currentCurrencyData.symbol) }} />
+                      : <FormattedMessage id="moneytool.feedback.shortfall" defaultMessage="Need more: {amount}" values={{ amount: formatCurrency(Math.abs(difference), currentCurrencyData.symbol) }} />
+                    }
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {isSuccess && (
+                <button
+                  onClick={generateTarget}
+                  className="mt-2 lg:mt-4 w-full py-3 lg:py-4 bg-dark-bg text-white font-black rounded-2xl hover:bg-primary transition-all animate-in slide-in-from-bottom-2 uppercase tracking-widest text-xs"
+                >
+                  <FormattedMessage id="moneytool.action.again" defaultMessage="Play Again" />
+                </button>
               )}
             </div>
+          ) : (
+            <div
+              data-testid="moneytool-quiz-panel"
+              className="bg-surface p-4 lg:p-8 text-center space-y-2 lg:space-y-4 flex-1 flex flex-col justify-center min-h-[120px] lg:min-h-[200px] rounded-card border-none"
+            >
+              <div className="flex items-center justify-center gap-1.5 text-neutral-400 font-black uppercase tracking-widest text-[10px]">
+                <EyeOff size={14} className="shrink-0" />
+                <FormattedMessage id="moneytool.quiz.totalHidden" defaultMessage="Total Hidden" />
+              </div>
 
-            {isSuccess && (
-              <button
-                onClick={generateTarget}
-                className="mt-2 lg:mt-4 w-full py-3 lg:py-4 bg-dark-bg text-white font-black rounded-2xl hover:bg-primary transition-all animate-in slide-in-from-bottom-2 uppercase tracking-widest text-xs"
-              >
-                <FormattedMessage id="moneytool.action.again" defaultMessage="Play Again" />
-              </button>
-            )}
-          </div>
+              <div className="inline-flex self-center items-center gap-1.5 px-3 py-1 rounded-full bg-surface-muted border border-border text-xs font-black text-text tabular-nums">
+                <FormattedMessage id="moneytool.quiz.score" defaultMessage="Score" />: {quizScore.correct} / {quizScore.attempts}
+              </div>
+
+              <div className="min-h-[2.5rem] lg:min-h-[3.5rem] flex items-center justify-center">
+                {quizResult === 'correct' && (
+                  <div className="flex items-center gap-1.5 text-success font-black text-sm lg:text-xl animate-in zoom-in uppercase">
+                    <CheckCircle2 size={22} /> <FormattedMessage id="moneytool.feedback.match" defaultMessage="WELL DONE!" />
+                  </div>
+                )}
+                {quizResult === 'wrong' && (
+                  <div className="flex items-center gap-1.5 font-black text-[10px] sm:text-xs uppercase tracking-wider px-3 py-2 rounded-2xl bg-caution-bg text-caution border border-caution-border animate-in fade-in">
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>
+                      <FormattedMessage id="moneytool.quiz.tryAgain" defaultMessage="Not quite! Try again" />
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {quizResult === 'correct' ? (
+                <button
+                  type="button"
+                  onClick={generateTarget}
+                  className="w-full py-3 lg:py-4 bg-dark-bg text-white font-black rounded-2xl hover:bg-primary transition-all uppercase tracking-widest text-xs"
+                >
+                  <FormattedMessage id="moneytool.action.next" defaultMessage="Next Goal" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCheckQuizAnswer}
+                  disabled={tableMoney.length === 0}
+                  className="w-full py-3 lg:py-4 bg-primary text-white font-black rounded-2xl hover:bg-primary/90 transition-all uppercase tracking-widest text-xs disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                >
+                  <FormattedMessage id="moneytool.action.check" defaultMessage="Check" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Side: Table and Bank */}

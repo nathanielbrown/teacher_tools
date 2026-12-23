@@ -181,17 +181,15 @@ export const InkDiffusion: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel
-        baseWidth={isMobile ? 460 : 1200}
-        baseHeight={isMobile ? 900 : 800}
-        fluid={true}
-        alignTop={true}
-      >
-        <div className="flex flex-col gap-4 lg:gap-8 h-full flex-1 min-h-0 font-['Outfit'] select-none relative italic overflow-y-auto p-3 sm:p-4 lg:p-6">
+      <ToolPanel scalable={false}>
+        <div
+          data-testid="inkdiffusion-stage"
+          className="flex flex-col gap-2 sm:gap-4 lg:gap-6 h-full w-full flex-1 min-h-0 font-['Outfit'] select-none relative italic overflow-hidden p-2.5 sm:p-4 lg:p-6"
+        >
           {/* Quick Inline Temp Controls on Mobile/Tablet */}
           {isMobile && (
-            <div className="grid grid-cols-2 gap-3 w-full shrink-0">
-              <div className="p-3 bg-surface rounded-2xl border-2 border-border">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full shrink-0">
+              <div className="p-2.5 sm:p-3 bg-surface rounded-2xl border-2 border-border">
                 <RangeSlider
                   label={<FormattedMessage id="inkdiffusion.config.tempA" defaultMessage="Cold Beaker" />}
                   value={tempA}
@@ -203,7 +201,7 @@ export const InkDiffusion: React.FC = () => {
                   accentColorClass="bg-indigo-600"
                 />
               </div>
-              <div className="p-3 bg-surface rounded-2xl border-2 border-border">
+              <div className="p-2.5 sm:p-3 bg-surface rounded-2xl border-2 border-border">
                 <RangeSlider
                   label={<FormattedMessage id="inkdiffusion.config.tempB" defaultMessage="Hot Beaker" />}
                   value={tempB}
@@ -218,23 +216,24 @@ export const InkDiffusion: React.FC = () => {
             </div>
           )}
 
-          <div className="flex-1 min-h-0 relative flex items-center justify-center group">
-            <div className="flex flex-col lg:flex-row items-center justify-center gap-4 lg:gap-8 relative z-10 w-full">
-              <Beaker
-                ref={beakerARef}
-                temperature={tempA}
-                isPlaying={isPlaying}
-                label="Cold"
-                onDropInk={handleDropInk}
-              />
-              <Beaker
-                ref={beakerBRef}
-                temperature={tempB}
-                isPlaying={isPlaying}
-                label="Hot"
-                onDropInk={handleDropInk}
-              />
-            </div>
+          <div
+            data-testid="inkdiffusion-beakers"
+            className="flex-1 min-h-0 w-full relative flex flex-row items-center justify-center gap-2.5 sm:gap-5 lg:gap-8 z-10"
+          >
+            <Beaker
+              ref={beakerARef}
+              temperature={tempA}
+              isPlaying={isPlaying}
+              label="Cold"
+              onDropInk={handleDropInk}
+            />
+            <Beaker
+              ref={beakerBRef}
+              temperature={tempB}
+              isPlaying={isPlaying}
+              label="Hot"
+              onDropInk={handleDropInk}
+            />
           </div>
         </div>
       </ToolPanel>
@@ -337,31 +336,41 @@ const Beaker = React.forwardRef<BeakerHandle, BeakerProps>(
     };
 
     return (
-      <div className="relative flex flex-col items-center w-full max-w-[360px] lg:max-w-[400px]">
-        <h4 className="mb-2 lg:mb-4 text-xl lg:text-2xl font-black text-text tracking-tighter uppercase italic leading-none">
+      <div className="relative flex-1 min-w-0 h-full min-h-0 max-w-[400px] flex flex-col items-center justify-center">
+        <h4 className="mb-1.5 sm:mb-2 lg:mb-4 text-sm sm:text-xl lg:text-2xl font-black text-text tracking-tighter uppercase italic leading-none shrink-0">
           {label}
         </h4>
 
         <div
-          onPointerDown={handleContainerPointerDown}
-          className="relative w-full aspect-[400/450] bg-surface/20 backdrop-blur-xl rounded-b-[4rem] lg:rounded-b-[5rem] border-x-8 border-b-8 border-white overflow-hidden group cursor-crosshair touch-none select-none"
+          data-testid="inkdiffusion-beaker-stage"
+          style={{ containerType: 'size' }}
+          className="flex-1 min-h-0 w-full flex items-center justify-center"
         >
-          <div className="absolute top-0 left-0 right-0 h-10 lg:h-12 bg-surface/40 border-b-4 border-white/20 z-20 pointer-events-none" />
-          <canvas
-            ref={canvasRef}
-            width={BEAKER_WIDTH}
-            height={BEAKER_HEIGHT}
-            className="relative z-10 w-full h-full pointer-events-none"
-          />
-          <div className="absolute left-8 top-24 bottom-12 w-10 flex flex-col justify-between items-start opacity-10 pointer-events-none">
-            {[400, 300, 200, 100].map((m) => (
-              <div key={m} className="flex items-center gap-3">
-                <div className="w-8 h-1 bg-dark-bg rounded-full" />
-                <span className="text-[10px] font-black">{m}</span>
-              </div>
-            ))}
+          <div
+            onPointerDown={handleContainerPointerDown}
+            style={{
+              width: 'min(100cqw, calc(100cqh * 400 / 450), 400px)',
+              height: 'min(100cqh, calc(100cqw * 450 / 400), 450px)',
+            }}
+            className="relative bg-surface/20 backdrop-blur-xl rounded-b-[2rem] sm:rounded-b-[3.5rem] lg:rounded-b-[5rem] border-x-4 border-b-4 sm:border-x-8 sm:border-b-8 border-white overflow-hidden group cursor-crosshair touch-none select-none"
+          >
+            <div className="absolute top-0 left-0 right-0 h-5 sm:h-9 lg:h-12 bg-surface/40 border-b-2 sm:border-b-4 border-white/20 z-20 pointer-events-none" />
+            <canvas
+              ref={canvasRef}
+              width={BEAKER_WIDTH}
+              height={BEAKER_HEIGHT}
+              className="relative z-10 w-full h-full pointer-events-none"
+            />
+            <div className="absolute left-3 sm:left-6 lg:left-8 top-[22%] bottom-[10%] w-8 sm:w-10 flex flex-col justify-between items-start opacity-10 pointer-events-none">
+              {[400, 300, 200, 100].map((m) => (
+                <div key={m} className="flex items-center gap-1.5 sm:gap-3">
+                  <div className="w-4 sm:w-6 lg:w-8 h-0.5 sm:h-1 bg-dark-bg rounded-full" />
+                  <span className="text-[8px] sm:text-[10px] font-black">{m}</span>
+                </div>
+              ))}
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-white/5 pointer-events-none z-30" />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-white/5 pointer-events-none z-30" />
         </div>
       </div>
     );

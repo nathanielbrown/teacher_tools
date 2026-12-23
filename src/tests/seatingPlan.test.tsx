@@ -8,6 +8,7 @@ import { HeaderProvider } from '../contexts/HeaderContext';
 import { storage } from '@utils';
 import { SeatingPlan } from '../components/tools/classroom/SeatingPlan';
 import {
+  ROOM_PRESETS,
   buildSeatingExportRows,
   createInitialPlan,
   createTable,
@@ -15,10 +16,13 @@ import {
   getAllSeats,
   getRuleViolations,
   normalizeStoredPlan,
+  rotateTable,
   shuffleSeating,
   swapSeatStudents,
+  tablesOverlap,
+  tidyTables,
 } from '../components/tools/classroom/SeatingPlan/layout';
-import type { SeatingRule } from '../components/tools/classroom/SeatingPlan/types';
+import type { RoomTable, SeatingRule } from '../components/tools/classroom/SeatingPlan/types';
 
 const renderSeatingPlan = () =>
   render(
@@ -32,7 +36,7 @@ const renderSeatingPlan = () =>
   );
 
 describe('SeatingPlan layout helpers', () => {
-  it('generates single, pair (2-seat), and group (4-seat) tables across presets', () => {
+  it('generates single, pair (2-seat), group (4-seat), group (6-seat), and U-shape tables', () => {
     const rowsTables = generatePresetTables('rows', 28);
     expect(rowsTables).toHaveLength(28);
     expect(rowsTables.every((t) => t.kind === 'single' && t.seats.length === 1)).toBe(true);
@@ -40,13 +44,61 @@ describe('SeatingPlan layout helpers', () => {
     const pairTables = generatePresetTables('pairs', 28);
     expect(pairTables).toHaveLength(14);
     expect(pairTables.every((t) => t.kind === 'pair' && t.seats.length === 2)).toBe(true);
+    const frontRowY = Math.min(...pairTables.map((t) => t.y));
+    const frontRowPairs = pairTables.filter((t) => t.y === frontRowY);
+    expect(frontRowPairs).toHaveLength(4);
+    const tidiedFrontRow = tidyTables(frontRowPairs);
+    expect(tidiedFrontRow.every((t) => t.y === frontRowY)).toBe(true);
 
     const groupTables = generatePresetTables('groups', 28);
     expect(groupTables).toHaveLength(7);
     expect(groupTables.every((t) => t.kind === 'group4' && t.seats.length === 4)).toBe(true);
 
+    const group6Tables = generatePresetTables('groups6', 28);
+    expect(group6Tables).toHaveLength(5);
+    expect(group6Tables.every((t) => t.kind === 'group6' && t.seats.length === 6)).toBe(true);
+
+    const uTables = generatePresetTables('ushape', 28);
+    expect(uTables).toHaveLength(28);
+    expect(uTables.every((t) => t.kind === 'single' && t.seats.length === 1)).toBe(true);
+
     expect(createTable('pair', 29, 7).seats).toHaveLength(2);
     expect(createTable('group4', 31, 8).seats).toHaveLength(4);
+    expect(createTable('group6', 35, 9).seats).toHaveLength(6);
+  });
+
+  it('produces zero overlapping tables across all presets and class sizes 12..36', () => {
+    const sizes = [12, 20, 28, 36];
+    for (const preset of ROOM_PRESETS) {
+      for (const size of sizes) {
+        const tables = generatePresetTables(preset, size);
+        for (let i = 0; i < tables.length; i++) {
+          for (let j = i + 1; j < tables.length; j++) {
+            expect(
+              tablesOverlap(tables[i], tables[j], 0),
+              `Overlap in ${preset} (${size}): ${tables[i].id} vs ${tables[j].id}`
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  });
+
+  it('avoids overlap when creating tables, rotates tables cleanly, and tidies overlaps', () => {
+    const existing = generatePresetTables('pairs', 12);
+    const added = createTable('pair', 13, existing);
+    expect(existing.some((t) => tablesOverlap(added, t, 0))).toBe(false);
+
+    const rotated = rotateTable(added, true);
+    expect(rotated.rotation).toBe(90);
+    expect(rotateTable(rotated, true).rotation).toBe(0);
+
+    const overlapping: RoomTable[] = [
+      { id: 't1', kind: 'pair', x: 50, y: 50, rotation: 0, seats: [{ id: 's1', label: '1', student: 'A', locked: false }, { id: 's2', label: '2', student: 'B', locked: false }] },
+      { id: 't2', kind: 'pair', x: 50, y: 50, rotation: 0, seats: [{ id: 's3', label: '3', student: 'C', locked: false }, { id: 's4', label: '4', student: 'D', locked: false }] },
+    ];
+    const tidied = tidyTables(overlapping);
+    expect(tablesOverlap(tidied[0], tidied[1], 0)).toBe(false);
   });
 
   it('swaps unlocked seats and refuses locked swaps', () => {
@@ -112,7 +164,7 @@ describe('SeatingPlan layout helpers', () => {
     });
   });
 
-  it('migrates legacy desks plan safely via normalizeStoredPlan', () => {
+  it('migrates legacy desks plan safely and maps unknown presets to custom', () => {
     const legacy = {
       preset: 'rows',
       desks: [
@@ -125,12 +177,19 @@ describe('SeatingPlan layout helpers', () => {
     };
 
     const migrated = normalizeStoredPlan(legacy, ['Alice', 'Bob']);
+    expect(migrated.preset).toBe('custom');
     expect(migrated.frontAtTop).toBe(false);
     expect(migrated.tables).toHaveLength(2);
     expect(migrated.tables[0].seats[0]).toMatchObject({
       student: 'Alice',
       locked: true,
     });
+
+    const unknownPreset = normalizeStoredPlan(
+      { preset: 'legacy_ushape', tables: [], rules: [] },
+      ['Alice']
+    );
+    expect(unknownPreset.preset).toBe('custom');
   });
 });
 
@@ -139,7 +198,7 @@ describe('SeatingPlan component', () => {
     storage.clear();
   });
 
-  it('renders centered student names, swaps seats, locks on shuffle, and supports pair/group tables', () => {
+  it('renders centered student names, swaps seats, locks on shuffle, and supports presets and undo', () => {
     renderSeatingPlan();
 
     expect(screen.getByTestId('classroom-map')).toBeInTheDocument();
@@ -155,13 +214,17 @@ describe('SeatingPlan component', () => {
     expect(screen.getByTestId('seat-table-1-s1')).toHaveTextContent('Student 2');
     expect(screen.getByTestId('seat-table-2-s1')).toHaveTextContent('Student 1');
 
-    // Lock seat 1 and shuffle -> Student 2 remains in seat 1
+    // Undo restores previous order
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByTestId('seat-table-1-s1')).toHaveTextContent('Student 1');
+
+    // Lock seat 1 via inline popover and shuffle -> Student 1 remains in seat 1
     fireEvent.click(screen.getByTestId('seat-table-1-s1'));
     fireEvent.click(screen.getByRole('button', { name: 'Lock' }));
     fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
-    expect(screen.getByTestId('seat-table-1-s1')).toHaveTextContent('Student 2');
+    expect(screen.getByTestId('seat-table-1-s1')).toHaveTextContent('Student 1');
 
-    // Switch to Pairs (14 x 2-seat tables) and Groups (7 x 4-seat tables)
+    // Switch through Pairs, Groups, Groups 6, and U-Shape
     fireEvent.click(screen.getByRole('button', { name: 'Pairs' }));
     expect(screen.getByTestId('seat-table-1-s1')).toBeInTheDocument();
     expect(screen.getByTestId('seat-table-1-s2')).toBeInTheDocument();
@@ -170,18 +233,33 @@ describe('SeatingPlan component', () => {
     expect(screen.getByTestId('seat-table-1-s1')).toBeInTheDocument();
     expect(screen.getByTestId('seat-table-1-s4')).toBeInTheDocument();
 
-    // Unseat a student from 4-seat table -> appears in unseated tray, Seat All restores them
-    fireEvent.click(screen.getByTestId('seat-table-1-s2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Groups 6' }));
+    expect(screen.getByTestId('seat-table-1-s6')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'U-Shape' }));
+    expect(screen.getByTestId('seat-table-1-s1')).toBeInTheDocument();
+
+    // Flip Student View / Teacher View
+    fireEvent.click(screen.getByRole('button', { name: 'Student View' }));
+    expect(screen.getByRole('button', { name: 'Teacher View' })).toBeInTheDocument();
+
+    // Unseat a student -> appears in unseated tray, Seat All restores them
+    fireEvent.click(screen.getByTestId('seat-table-1-s1'));
     fireEvent.click(screen.getByRole('button', { name: 'Unseat' }));
     expect(screen.getByTestId('unseated-tray')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Seat All' }));
     expect(screen.queryByTestId('unseated-tray')).not.toBeInTheDocument();
 
-    // Enter Edit Desks mode, add Pair (2) and Group (4) tables, and delete a table
+    // Enter Edit Desks mode, add Pair (2), Group (4), Group (6), rotate, tidy, and delete table
     fireEvent.click(screen.getByRole('button', { name: 'Edit Desks' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pair (2)' }));
+    expect(screen.getByRole('button', { name: 'Rotate' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate' }));
     expect(screen.getByRole('button', { name: 'Delete Table' })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Group (4)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Group (6)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tidy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete Table' }));
   });
 });

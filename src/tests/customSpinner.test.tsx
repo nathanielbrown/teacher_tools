@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { IntlProvider } from 'react-intl';
+import { MotionGlobalConfig } from 'framer-motion';
 import enMessages from '../i18n/en.json';
 import { SettingsProvider } from '../contexts/SettingsContext';
 import { HeaderProvider, useHeader } from '../contexts/HeaderContext';
@@ -13,11 +14,22 @@ import {
   parseSpinnerLines,
 } from '../components/tools/games/CustomSpinner/presets';
 
+const setViewportWidth = (width: number) => {
+  Object.defineProperty(window, 'innerWidth', {
+    writable: true,
+    configurable: true,
+    value: width,
+  });
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+};
+
 const HeaderTestControls = () => {
   const { setIsConfigOpen } = useHeader();
   return (
-    <button type="button" onClick={() => setIsConfigOpen(true)}>
-      Open Test Settings
+    <button type="button" onClick={() => setIsConfigOpen((prev) => !prev)}>
+      Toggle Test Settings
     </button>
   );
 };
@@ -64,11 +76,14 @@ describe('CustomSpinner helpers', () => {
 describe('CustomSpinner component', () => {
   beforeEach(() => {
     storage.clear();
+    MotionGlobalConfig.skipAnimations = true;
+    setViewportWidth(1280);
   });
 
-  it('updates slices from textarea and loads preset wheels', () => {
+  it('moves choices and presets into config sidebar and supports shared Wheel/List modes', async () => {
     renderCustomSpinner();
 
+    // Open by default on desktop
     expect(screen.getByTestId('spinner-count')).toHaveTextContent('6');
 
     const textarea = screen.getByLabelText('Choices (one per line)');
@@ -79,5 +94,29 @@ describe('CustomSpinner component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Class Rewards' }));
     expect(screen.getByTestId('spinner-count')).toHaveTextContent('6');
     expect(screen.getByText('Pick a Game')).toBeInTheDocument();
+
+    // Main stage stays free of choices editor and supports Wheel/List switcher
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Test Settings' }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Choices (one per line)')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('customspinner-list')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wheel' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('customspinner-list')).not.toBeInTheDocument();
+    });
+  });
+
+  it('starts with config closed on mobile so the spinner stage fills the screen', () => {
+    setViewportWidth(375);
+    renderCustomSpinner();
+
+    expect(screen.queryByLabelText('Choices (one per line)')).not.toBeInTheDocument();
+    expect(screen.getByTestId('customspinner-stage')).toBeInTheDocument();
   });
 });

@@ -152,14 +152,11 @@ export const VirtualViewerCard: React.FC<{
   return (
     <div
       data-testid="virtual-viewer"
-      className="bg-surface border border-border rounded-2xl p-3 flex flex-col items-center gap-2 min-w-[170px]"
+      className="bg-surface border border-border rounded-xl lg:rounded-2xl p-2 lg:p-3 flex flex-row lg:flex-col items-center justify-center gap-2.5 lg:gap-2 min-w-0 lg:min-w-[170px] shrink-0"
     >
-      <div className="text-[11px] font-black uppercase tracking-wide text-text-muted">
-        Eyepiece View
-      </div>
-      <div className="w-32 h-32 rounded-full border-4 border-primary/40 bg-background flex items-center justify-center relative overflow-hidden">
+      <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-32 lg:h-32 rounded-full border-2 lg:border-4 border-primary/40 bg-background flex items-center justify-center relative overflow-hidden shrink-0">
         {isInf ? (
-          <div className="text-[11px] font-black text-amber-600 dark:text-amber-400 text-center px-2">
+          <div className="text-[10px] lg:text-[11px] font-black text-amber-600 dark:text-amber-400 text-center px-1.5 lg:px-2 leading-tight">
             Blurry (At ∞)
           </div>
         ) : isBehindEye ? (
@@ -209,20 +206,25 @@ export const VirtualViewerCard: React.FC<{
           </svg>
         )}
       </div>
-      <div className="text-[11px] font-bold text-text text-center leading-tight">
-        {isInf
-          ? 'Parallel rays'
-          : isBehindEye
-          ? 'Blurry — image forms behind eye'
-          : `${solution.nature === 'real' ? 'Real' : 'Virtual'} · ${
-              solution.orientation === 'inverted' ? 'Inverted' : 'Upright'
-            } · ${formatOptic(absMag, 2)}×`}
-      </div>
-      {isBehindEye && (
-        <div className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 text-center leading-tight">
-          Converging rays can&apos;t focus
+      <div className="flex flex-col items-start lg:items-center gap-0.5 lg:gap-1 min-w-0">
+        <div className="text-[10px] lg:text-[11px] font-black uppercase tracking-wide text-text-muted leading-tight">
+          Eyepiece View
         </div>
-      )}
+        <div className="text-[11px] font-bold text-text lg:text-center leading-tight">
+          {isInf
+            ? 'Parallel rays'
+            : isBehindEye
+            ? 'Blurry — image forms behind eye'
+            : `${solution.nature === 'real' ? 'Real' : 'Virtual'} · ${
+                solution.orientation === 'inverted' ? 'Inverted' : 'Upright'
+              } · ${formatOptic(absMag, 2)}×`}
+        </div>
+        {isBehindEye && (
+          <div className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 lg:text-center leading-tight">
+            Converging rays can&apos;t focus
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -491,11 +493,11 @@ export const OpticsBenchSvg: React.FC<OpticsBenchSvgProps> = ({
   const eyeDir = isLens ? -1 : 1;
 
   return (
-    <div className="bg-surface border border-border rounded-2xl p-3 sm:p-4">
+    <div className="bg-surface border border-border rounded-xl lg:rounded-2xl p-1.5 sm:p-3 lg:p-4 flex-1 min-h-0 flex items-center justify-center overflow-hidden">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        className="w-full h-auto touch-none select-none overflow-hidden"
+        className="w-full h-full max-h-full touch-none select-none overflow-hidden"
         role="img"
         aria-label="Optical bench ray diagram"
         onPointerMove={(e) => {

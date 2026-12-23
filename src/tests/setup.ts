@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
 // Mock ResizeObserver
@@ -21,31 +21,79 @@ global.cancelAnimationFrame = window.cancelAnimationFrame = vi.fn().mockImplemen
 };
 
 // Mock AudioContext
+const createMockAudioParam = (value = 0) => ({
+  value,
+  setValueAtTime: vi.fn(),
+  linearRampToValueAtTime: vi.fn(),
+  exponentialRampToValueAtTime: vi.fn(),
+});
+
 (global as any).AudioContext = class AudioContext {
-  createOscillator() { 
-    return { 
-      connect: vi.fn(), 
-      start: vi.fn(), 
+  sampleRate = 44100;
+  destination = {};
+  createOscillator() {
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: vi.fn(),
       stop: vi.fn(),
       type: 'sine',
-      frequency: { 
-        value: 440, 
-        setValueAtTime: vi.fn(), 
-        linearRampToValueAtTime: vi.fn(),
-        exponentialRampToValueAtTime: vi.fn() 
-      }
-    }; 
+      frequency: createMockAudioParam(440),
+    };
   }
-  createGain() { 
-    return { 
-      connect: vi.fn(), 
-      gain: { 
-        value: 0, 
-        setValueAtTime: vi.fn(),
-        exponentialRampToValueAtTime: vi.fn(),
-        linearRampToValueAtTime: vi.fn()
-      } 
-    }; 
+  createGain() {
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      gain: createMockAudioParam(0),
+    };
+  }
+  createBiquadFilter() {
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      type: 'lowpass',
+      frequency: createMockAudioParam(350),
+      Q: createMockAudioParam(1),
+      gain: createMockAudioParam(0),
+    };
+  }
+  createBuffer(channels: number, length: number, sampleRate: number) {
+    const channelData = Array.from({ length: channels }, () => new Float32Array(length));
+    return {
+      numberOfChannels: channels,
+      length,
+      sampleRate,
+      getChannelData: (idx: number) => channelData[idx],
+    };
+  }
+  createBufferSource() {
+    return {
+      buffer: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    };
+  }
+  createDynamicsCompressor() {
+    return {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      threshold: createMockAudioParam(-24),
+      knee: createMockAudioParam(30),
+      ratio: createMockAudioParam(12),
+      attack: createMockAudioParam(0.003),
+      release: createMockAudioParam(0.25),
+    };
+  }
+  createConvolver() {
+    return {
+      buffer: null,
+      normalize: true,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
   }
   decodeAudioData() { return Promise.resolve(); }
   resume() { return Promise.resolve(); }

@@ -30,6 +30,7 @@ import {
 import { SpringScales } from '../components/tools/science/SpringScales';
 import {
   SCALES,
+  MAX_ATTACHED_WEIGHTS,
   calculateForceNewtons,
   calculateTargetExtensionCm,
   isScaleOverloaded,
@@ -267,5 +268,40 @@ describe('SpringScales', () => {
     });
     expect(screen.queryByText('Spring Snapped!')).not.toBeInTheDocument();
     expect(screen.getByText('0 g')).toBeInTheDocument();
+  });
+
+  it('sizes the load bar to fit all attached 1kg weights without overhanging', () => {
+    renderWithProviders(<SpringScales />);
+
+    fireEvent.click(screen.getByRole('button', { name: /10N Scale/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Moon/i }));
+
+    const oneKgButton = screen.getByRole('button', { name: '1kg' });
+    for (let i = 0; i < MAX_ATTACHED_WEIGHTS; i++) {
+      fireEvent.click(oneKgButton);
+    }
+
+    const loadBar = screen.getByTestId('springscales-load-bar');
+    const barX1 = Number(loadBar.getAttribute('x1'));
+    const barX2 = Number(loadBar.getAttribute('x2'));
+
+    const weightGroups = screen.getAllByRole('button', { name: 'Remove 1kg weight' });
+    expect(weightGroups).toHaveLength(MAX_ATTACHED_WEIGHTS);
+
+    for (const group of weightGroups) {
+      const hangerLine = group.querySelector('line');
+      const bodyRect = group.querySelector('rect:not([fill="transparent"])');
+      expect(hangerLine).not.toBeNull();
+      expect(bodyRect).not.toBeNull();
+
+      const stringX = Number(hangerLine!.getAttribute('x1'));
+      const rectLeft = Number(bodyRect!.getAttribute('x'));
+      const rectRight = rectLeft + Number(bodyRect!.getAttribute('width'));
+
+      expect(stringX).toBeGreaterThan(barX1);
+      expect(stringX).toBeLessThan(barX2);
+      expect(rectLeft).toBeGreaterThan(barX1);
+      expect(rectRight).toBeLessThan(barX2);
+    }
   });
 });

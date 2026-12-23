@@ -29,7 +29,7 @@ const dynamicPatterns = [
   /^simonsays\.command\..+$/,
   /^soundlevel\.status\..+$/,
   /^storystarters\.prompt\..+$/,
-  /^wordbuilder\.group\..+$/,
+  /^wordbuilder\.(group|mode|case|speed|legend)\..+$/,
   /^wyr\.level\..+$/,
   /^[a-z0-9.]+\.help\.(title|step\d+)$/i,
   /^molecularmodels\.view\..+$/,

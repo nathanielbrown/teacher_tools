@@ -10,6 +10,7 @@ interface PracticeClockProps {
   showPastTo: boolean;
   ghostTarget?: ClockTime | null;
   size?: 'md' | 'sm';
+  className?: string;
   onChange?: (next: ClockTime) => void;
   onTick?: () => void;
 }
@@ -22,6 +23,7 @@ export const PracticeClock: React.FC<PracticeClockProps> = ({
   showPastTo,
   ghostTarget = null,
   size = 'md',
+  className = '',
   onChange,
   onTick,
 }) => (
@@ -34,6 +36,7 @@ export const PracticeClock: React.FC<PracticeClockProps> = ({
     showPastTo={showPastTo}
     ghostTarget={ghostTarget}
     size={size}
+    className={className}
     testId={size === 'sm' ? 'practice-clock-mini' : 'practice-clock'}
     onChange={onChange}
     onTick={onTick}

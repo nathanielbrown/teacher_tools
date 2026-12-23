@@ -4,45 +4,16 @@ import { Trophy, CheckCircle2, XCircle, Activity, ArrowLeft } from 'lucide-react
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useQuizSession, useIsMobile, useAnimationFrame } from '@hooks';
-import { audioEngine, shuffle } from '@utils';
+import { audioEngine } from '@utils';
 import { ToolPanel, HelpSteps, QuizResultCard } from '@shared';
-
-interface MarbleType {
-  name: string;
-  color: string;
-  text: string;
-}
-
-interface MarbleItem {
-  id: string;
-  name: string;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  color: string;
-  size: number;
-}
-
-interface MarbleRound {
-  targetType: MarbleType;
-  targetCount: number;
-  options: number[];
-  marbles: MarbleItem[];
-}
+import {
+  MarbleItem,
+  MarbleRound,
+  createMarbleRound,
+  stepMarblePhysics,
+} from './MarbleCounting/physics';
 
 const TOTAL_QUESTIONS = 10;
-
-const MARBLE_TYPES: readonly MarbleType[] = [
-  { name: 'Red', color: 'bg-red-500', text: 'text-red-500' },
-  { name: 'Blue', color: 'bg-blue-500', text: 'text-blue-500' },
-  { name: 'Green', color: 'bg-green-500', text: 'text-green-500' },
-  { name: 'Yellow', color: 'bg-yellow-400', text: 'text-yellow-500' },
-  { name: 'Purple', color: 'bg-purple-500', text: 'text-purple-500' },
-  { name: 'Orange', color: 'bg-orange-500', text: 'text-orange-500' },
-  { name: 'Pink', color: 'bg-rose-500', text: 'text-caution' },
-  { name: 'Cyan', color: 'bg-cyan-500', text: 'text-cyan-500' },
-];
 
 const DIFFICULTIES = [
   { id: '1-5', label: 'Easy', range: '1-5', color: 'bg-success-bg text-success border-success-border' },
@@ -51,47 +22,6 @@ const DIFFICULTIES = [
 ];
 
 const HELP_CONTENT = <HelpSteps prefix="marblecounting" stepCount={4} />;
-
-const createMarbleRound = (range: string): MarbleRound => {
-  const [min, max] = range.split('-').map(Number);
-  const selectedTypes = shuffle([...MARBLE_TYPES]).slice(0, 3);
-  const targetType = selectedTypes[Math.floor(Math.random() * selectedTypes.length)];
-
-  const marbles: MarbleItem[] = [];
-  let targetCount = 0;
-
-  selectedTypes.forEach((type) => {
-    const count = Math.floor(Math.random() * (max - min + 1)) + min;
-    if (type.name === targetType.name) targetCount = count;
-
-    for (let i = 0; i < count; i++) {
-      marbles.push({
-        id: `${type.name}-${i}-${Math.random()}`,
-        name: type.name,
-        x: Math.random() * 70 + 15,
-        y: Math.random() * 70 + 15,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
-        color: type.color,
-        size: 48,
-      });
-    }
-  });
-
-  const opts = new Set<number>([targetCount]);
-  while (opts.size < 4) {
-    const offset = Math.floor(Math.random() * 7) - 3;
-    const fake = Math.max(1, targetCount + offset);
-    opts.add(fake);
-  }
-
-  return {
-    targetType,
-    targetCount,
-    options: Array.from(opts).sort((a, b) => a - b),
-    marbles,
-  };
-};
 
 export const MarbleCounting = () => {
   const { settings } = useSettings();
@@ -160,53 +90,7 @@ export const MarbleCounting = () => {
     const height = containerRef.current.clientHeight;
     if (width === 0 || height === 0) return;
 
-    const sizePx = 48;
-    const sizeXPercent = (sizePx / width) * 100;
-    const sizeYPercent = (sizePx / height) * 100;
-
-    setMarbles((prev) => {
-      const next = prev.map((m) => {
-        let nx = m.x + m.vx;
-        let ny = m.y + m.vy;
-        let nvx = m.vx;
-        let nvy = m.vy;
-
-        if (nx <= sizeXPercent / 2 || nx >= 100 - sizeXPercent / 2) nvx *= -1;
-        if (ny <= sizeYPercent / 2 || ny >= 100 - sizeYPercent / 2) nvy *= -1;
-
-        nx = Math.max(sizeXPercent / 2, Math.min(100 - sizeXPercent / 2, nx));
-        ny = Math.max(sizeYPercent / 2, Math.min(100 - sizeYPercent / 2, ny));
-
-        return { ...m, x: nx, y: ny, vx: nvx, vy: nvy };
-      });
-
-      for (let i = 0; i < next.length; i++) {
-        for (let j = i + 1; j < next.length; j++) {
-          const m1 = next[i];
-          const m2 = next[j];
-          const dx = (m1.x - m2.x) * (width / 100);
-          const dy = (m1.y - m2.y) * (height / 100);
-          const distance = Math.sqrt(dx * dx + dy * dy);
-
-          if (distance > 0 && distance < sizePx) {
-            const v1x = m1.vx;
-            const v1y = m1.vy;
-            m1.vx = m2.vx;
-            m1.vy = m2.vy;
-            m2.vx = v1x;
-            m2.vy = v1y;
-            const overlap = sizePx - distance;
-            const nx = dx / distance;
-            const ny = dy / distance;
-            m1.x += ((nx * overlap) / 2) * (100 / width);
-            m1.y += ((ny * overlap) / 2) * (100 / height);
-            m2.x -= ((nx * overlap) / 2) * (100 / width);
-            m2.y -= ((ny * overlap) / 2) * (100 / height);
-          }
-        }
-      }
-      return next;
-    });
+    setMarbles((prev) => stepMarblePhysics(prev, width, height));
   }, []);
 
   useAnimationFrame(() => updatePhysics(), gameState === 'playing');
@@ -234,7 +118,15 @@ export const MarbleCounting = () => {
   const kickMarble = (id: string) => {
     audioEngine.playTick(settings.soundTheme);
     setMarbles((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, vx: -m.vx * 1.8, vy: -m.vy * 1.8 } : m))
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              vx: Math.max(-1.5, Math.min(1.5, -m.vx * 1.8)),
+              vy: Math.max(-1.5, Math.min(1.5, -m.vy * 1.8)),
+            }
+          : m
+      )
     );
   };
 
@@ -270,7 +162,7 @@ export const MarbleCounting = () => {
             key="menu"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+            exit={{ opacity: 0, y: -20 }}
             className="w-full max-w-2xl bg-surface/80 backdrop-blur-xl rounded-card p-6 sm:p-12 border-none flex flex-col items-center gap-8 sm:gap-12 text-center italic"
           >
             <div className="space-y-4">
@@ -330,17 +222,17 @@ export const MarbleCounting = () => {
                 {marbles.map((m) => (
                   <motion.div
                     key={m.id}
+                    data-testid="marble-item"
                     onClick={() => kickMarble(m.id)}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     exit={{ scale: 0 }}
-                    className={`absolute rounded-full cursor-pointer transition-transform active:scale-75 ${m.color} z-10`}
+                    className={`absolute rounded-full border-2 border-black/15 cursor-pointer transition-transform active:scale-75 ${m.color} z-10`}
                     style={{
-                      left: `${m.x}%`,
-                      top: `${m.y}%`,
+                      left: `calc(${m.x}% - ${m.size / 2}px)`,
+                      top: `calc(${m.y}% - ${m.size / 2}px)`,
                       width: `${m.size}px`,
                       height: `${m.size}px`,
-                      transform: 'translate(-50%, -50%)',
                     }}
                   >
                     <div className="absolute top-1.5 left-1.5 w-3 h-3 bg-surface/40 rounded-full blur-[1px]" />

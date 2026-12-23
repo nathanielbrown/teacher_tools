@@ -3,7 +3,9 @@ import {
   BASE_RATING,
   K_FACTOR,
   calculateEloDelta,
+  computeEloStats,
   recalculateEloHistory,
+  suggestBalancedMatchup,
 } from '../components/tools/classroom/Tournaments/eloLogic';
 import type { EloMatch } from '../components/tools/classroom/Tournaments/types';
 
@@ -39,5 +41,46 @@ describe('Tournaments ELO Logic', () => {
     expect(result.history[1].winnerOld).toBe(1200);
     expect(result.history[1].winnerNew).toBe(1216);
     expect(result.history[0].winnerOld).toBe(1184);
+  });
+
+  it('computes wins, losses, and most recent rating deltas per participant', () => {
+    const rawHistory: EloMatch[] = [
+      { id: 2, winner: 'Bob', loser: 'Alice', winnerOld: 0, winnerNew: 0, loserOld: 0, loserNew: 0, date: '2026-01-02' },
+      { id: 1, winner: 'Alice', loser: 'Bob', winnerOld: 0, winnerNew: 0, loserOld: 0, loserNew: 0, date: '2026-01-01' },
+    ];
+    const { history } = recalculateEloHistory(['Alice', 'Bob', 'Cara'], rawHistory);
+    const stats = computeEloStats(['Alice', 'Bob', 'Cara'], history);
+
+    expect(stats.Alice.wins).toBe(1);
+    expect(stats.Alice.losses).toBe(1);
+    expect(stats.Alice.lastDelta).toBeLessThan(0);
+
+    expect(stats.Bob.wins).toBe(1);
+    expect(stats.Bob.losses).toBe(1);
+    expect(stats.Bob.lastDelta).toBeGreaterThan(0);
+
+    expect(stats.Cara).toEqual({ wins: 0, losses: 0, lastDelta: null });
+  });
+
+  it('suggests balanced matchups avoiding the latest match and prioritizing fewer games', () => {
+    expect(suggestBalancedMatchup(['Alice'], {}, [])).toBeNull();
+
+    const history: EloMatch[] = [
+      { id: 1, winner: 'Alice', loser: 'Bob', winnerOld: 1200, winnerNew: 1216, loserOld: 1200, loserNew: 1184, date: '2026-01-01' },
+    ];
+    const pair = suggestBalancedMatchup(
+      ['Alice', 'Bob', 'Cara', 'Dan'],
+      { Alice: 1216, Bob: 1184, Cara: 1200, Dan: 1200 },
+      history
+    );
+    expect(pair).toEqual(['Cara', 'Dan']);
+
+    const altPair = suggestBalancedMatchup(
+      ['Alice', 'Bob', 'Cara', 'Dan'],
+      { Alice: 1216, Bob: 1184, Cara: 1200, Dan: 1200 },
+      history,
+      pair
+    );
+    expect(altPair).not.toEqual(['Cara', 'Dan']);
   });
 });

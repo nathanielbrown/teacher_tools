@@ -4,22 +4,45 @@ import React, {
   useRef,
   useCallback,
   useLayoutEffect,
+  useEffect,
   Dispatch,
   SetStateAction,
 } from 'react';
 import { motion, useMotionValue, animate } from 'framer-motion';
-import { Trophy, Check, Maximize2, ChevronLeft, Download, ZoomIn, ZoomOut } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import {
+  Trophy,
+  Check,
+  Maximize2,
+  ChevronLeft,
+  Download,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Target,
+  GitBranch,
+  List,
+} from 'lucide-react';
 import * as htmlToImage from 'html-to-image';
 import { useSettings } from '@contexts/SettingsContext';
+import { SegmentedControl } from '@shared';
 import { audioEngine, downloadDataUrl } from '@utils';
-import { applyMatchWinner } from './bracketLogic';
-import { BracketMatch, Tournament } from './types';
+import {
+  applyMatchWinner,
+  getBracketProgress,
+  getTournamentChampion,
+  isByeMatch,
+  isMatchReady,
+} from './bracketLogic';
+import { computeBracketConnectors, MatchRect } from './connectorGeometry';
+import { BracketMatch, Tournament, TournamentType } from './types';
 
 interface BracketManagerProps {
   tournament: Tournament;
   setTournaments: Dispatch<SetStateAction<Tournament[]>>;
   activeTournamentId: string | null;
   onBack: () => void;
+  onResetBracket: () => void;
 }
 
 interface NavButton {
@@ -28,34 +51,93 @@ interface NavButton {
   color: string;
 }
 
+type BracketViewMode = 'bracket' | 'list';
+
 /**
- * Interactive zoomable/pannable bracket board supporting single and double elimination with PNG export.
+ * Formats a compact bracket round key (e.g. '1', 'W2', 'L3', 'Final') into a clear label.
+ */
+const formatRoundLabel = (
+  roundText: string,
+  roundIndex: number,
+  totalRounds: number,
+  type: TournamentType,
+  groupSize?: number
+): string => {
+  if (roundText === 'Final') {
+    return type === 'double' ? 'Grand Final' : 'Final';
+  }
+  if (roundText.startsWith('W')) {
+    const roundNum = parseInt(roundText.slice(1), 10);
+    if (groupSize && roundNum === groupSize) return 'Winners Final';
+    return `Winners R${roundNum}`;
+  }
+  if (roundText.startsWith('L')) {
+    const roundNum = parseInt(roundText.slice(1), 10);
+    if (groupSize && roundNum === groupSize) return 'Losers Final';
+    return `Losers R${roundNum}`;
+  }
+  const remaining = totalRounds - 1 - roundIndex;
+  if (remaining === 0) return 'Final';
+  if (remaining === 1) return 'Semifinals';
+  if (remaining === 2) return 'Quarterfinals';
+  return `Round ${roundText}`;
+};
+
+/**
+ * Interactive zoomable/pannable bracket board (plus mobile-friendly List View)
+ * supporting single and double elimination with orthogonal connectors, undo, and PNG export.
  */
 export const BracketManager: React.FC<BracketManagerProps> = ({
   tournament,
   setTournaments,
   activeTournamentId,
   onBack,
+  onResetBracket,
 }) => {
   const { settings } = useSettings();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const scale = useMotionValue(1);
-  const [matchPositions, setMatchPositions] = useState<
-    Record<string, { x: number; y: number }>
-  >({});
+  const [viewMode, setViewMode] = useState<BracketViewMode>('bracket');
+  const [matchPositions, setMatchPositions] = useState<Record<string, MatchRect>>({});
+  const [hoveredMatchId, setHoveredMatchId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const roundsRef = useRef<HTMLDivElement>(null);
   const matchRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const listMatchRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const pinchPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
   const matches = useMemo(() => tournament.matches || [], [tournament.matches]);
 
+  const champion = useMemo(() => getTournamentChampion(matches), [matches]);
+  const progress = useMemo(() => getBracketProgress(matches), [matches]);
+  const connectors = useMemo(
+    () => computeBracketConnectors(matches, matchPositions),
+    [matches, matchPositions]
+  );
+  const prevChampionRef = useRef<string | null>(champion);
+
+  useEffect(() => {
+    if (prevChampionRef.current === null && champion !== null) {
+      try {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      } catch {
+        // Ignore confetti failures in headless environments.
+      }
+      audioEngine.playSuccess(settings.soundTheme);
+    }
+    prevChampionRef.current = champion;
+  }, [champion, settings.soundTheme]);
+
   const handleExport = async () => {
     if (!roundsRef.current) return;
     try {
+      const computedBg =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-background')
+          .trim() || '#ffffff';
       const dataUrl = await htmlToImage.toPng(roundsRef.current, {
-        backgroundColor: '#ffffff',
+        backgroundColor: computedBg,
         pixelRatio: 2,
         style: {
           transform: 'none',
@@ -73,22 +155,42 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
   };
 
   const updatePositions = useCallback(() => {
-    const positions: Record<string, { x: number; y: number }> = {};
+    const positions: Record<string, MatchRect> = {};
     const root = roundsRef.current;
     if (!root) return;
 
     Object.entries(matchRefs.current).forEach(([id, el]) => {
       if (!el) return;
       let curr: HTMLElement | null = el;
-      let px = curr.offsetWidth / 2;
-      let py = curr.offsetHeight / 2;
+      let left = 0;
+      let top = 0;
 
       while (curr && curr !== root) {
-        px += curr.offsetLeft;
-        py += curr.offsetTop;
+        left += curr.offsetLeft;
+        top += curr.offsetTop;
         curr = curr.offsetParent as HTMLElement | null;
       }
-      positions[id] = { x: px, y: py };
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      const buttons = el.querySelectorAll('button');
+      const slotYs: [number, number] | undefined =
+        buttons.length >= 2 && buttons[0].offsetHeight > 0 && buttons[1].offsetHeight > 0
+          ? [
+              top + buttons[0].offsetTop + buttons[0].offsetHeight / 2,
+              top + buttons[1].offsetTop + buttons[1].offsetHeight / 2,
+            ]
+          : undefined;
+      positions[id] = {
+        x: left + width / 2,
+        y: top + height / 2,
+        left,
+        right: left + width,
+        top,
+        bottom: top + height,
+        width,
+        height,
+        slotYs,
+      };
     });
     setMatchPositions(positions);
   }, []);
@@ -103,11 +205,11 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
       const rh = rounds.offsetHeight;
       const cw = container.offsetWidth;
       const ch = container.offsetHeight;
-      if (!rw || !rh) return;
+      if (!rw || !rh || !cw || !ch) return;
 
       const targetScale = Math.min(
-        Math.max(Math.min((cw * 0.9) / rw, (ch * 0.9) / rh), 0.1),
-        1.5
+        Math.max(Math.min((cw * 0.9) / rw, (ch * 0.88) / rh), 0.12),
+        1.25
       );
 
       animate(scale, targetScale, { type: 'spring', damping: 25, stiffness: 200 });
@@ -121,21 +223,39 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
         damping: 25,
         stiffness: 200,
       });
-    }, 100);
+    }, 60);
   }, [scale, x, y]);
 
+  // Effect 1: Recalculate connector coordinates whenever matches or view mode change (never resets camera).
   useLayoutEffect(() => {
+    if (viewMode !== 'bracket') return;
     updatePositions();
-    zoomToFitAll();
-    const timer = setTimeout(updatePositions, 500);
+    const timer = setTimeout(updatePositions, 300);
     window.addEventListener('resize', updatePositions);
+
+    const root = roundsRef.current;
+    let observer: ResizeObserver | null = null;
+    if (root && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        updatePositions();
+      });
+      observer.observe(root);
+    }
+
     return () => {
       clearTimeout(timer);
       window.removeEventListener('resize', updatePositions);
+      observer?.disconnect();
     };
-  }, [updatePositions, tournament.id, matches, zoomToFitAll]);
+  }, [updatePositions, matches, viewMode]);
 
-  const { rounds, roundMap } = useMemo(() => {
+  // Effect 2: Auto-fit camera only when opening a tournament, changing bracket structure, or switching to bracket view.
+  useLayoutEffect(() => {
+    if (viewMode !== 'bracket') return;
+    zoomToFitAll();
+  }, [tournament.id, tournament.type, matches.length, viewMode, zoomToFitAll]);
+
+  const { rounds, roundMap, winnersCount, losersCount } = useMemo(() => {
     const grouped: BracketMatch[][] = [];
     const indexMap: Record<string, number> = {};
     let nextRoundIdx = 0;
@@ -149,11 +269,31 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
       if (!grouped[idx]) grouped[idx] = [];
       grouped[idx].push(m);
     });
-    return { rounds: grouped, roundMap: indexMap };
+
+    const keys = Object.keys(indexMap);
+    return {
+      rounds: grouped,
+      roundMap: indexMap,
+      winnersCount: keys.filter((k) => k.startsWith('W')).length,
+      losersCount: keys.filter((k) => k.startsWith('L')).length,
+    };
   }, [matches]);
+
+  const getRoundDisplayLabel = useCallback(
+    (roundText: string, idx: number) => {
+      const groupSize = roundText.startsWith('W')
+        ? winnersCount
+        : roundText.startsWith('L')
+          ? losersCount
+          : undefined;
+      return formatRoundLabel(roundText, idx, rounds.length, tournament.type, groupSize);
+    },
+    [rounds.length, tournament.type, winnersCount, losersCount]
+  );
 
   const jumpToRound = useCallback(
     (roundIdx: number, wing?: 'left' | 'right' | 'center') => {
+      if (viewMode !== 'bracket') setViewMode('bracket');
       let roundMatches = rounds[roundIdx];
       if (!roundMatches || roundMatches.length === 0) return;
 
@@ -172,8 +312,8 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
         const pos = matchPositions[m.id];
         if (pos) {
           sumX += pos.x;
-          minY = Math.min(minY, pos.y - 150);
-          maxY = Math.max(maxY, pos.y + 150);
+          minY = Math.min(minY, pos.y - 120);
+          maxY = Math.max(maxY, pos.y + 120);
           count++;
         }
       });
@@ -186,8 +326,8 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
       if (!container) return;
 
       const targetScale = Math.min(
-        Math.max((container.offsetHeight * 0.8) / roundHeight, 0.15),
-        1.5
+        Math.max((container.offsetHeight * 0.8) / roundHeight, 0.2),
+        1.25
       );
       const midY = (minY + maxY) / 2;
 
@@ -205,13 +345,44 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
 
       audioEngine.playTick(settings.soundTheme);
     },
-    [rounds, matchPositions, scale, x, y, settings.soundTheme]
+    [rounds, matchPositions, scale, x, y, settings.soundTheme, viewMode]
   );
+
+  const jumpToNextMatch = useCallback(() => {
+    const nextMatch = progress.readyMatches[0];
+    if (!nextMatch) return;
+    audioEngine.playTick(settings.soundTheme);
+
+    if (viewMode === 'list') {
+      listMatchRefs.current[nextMatch.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      return;
+    }
+
+    const pos = matchPositions[nextMatch.id];
+    const container = containerRef.current;
+    if (!pos || !container) return;
+
+    const targetScale = Math.min(Math.max(scale.get(), 0.75), 1.15);
+    animate(scale, targetScale, { type: 'spring', damping: 25, stiffness: 200 });
+    animate(x, container.offsetWidth / 2 - pos.x * targetScale, {
+      type: 'spring',
+      damping: 25,
+      stiffness: 200,
+    });
+    animate(y, container.offsetHeight / 2 - pos.y * targetScale, {
+      type: 'spring',
+      damping: 25,
+      stiffness: 200,
+    });
+  }, [progress.readyMatches, viewMode, matchPositions, scale, x, y, settings.soundTheme]);
 
   const navigationButtons = useMemo<NavButton[]>(() => {
     const roundKeys = Object.keys(roundMap);
 
-    if (tournament.type === 'double') {
+    if (tournament.type === 'double' && rounds.length > 1) {
       const winnersRounds = rounds.filter((_, i) => roundKeys[i]?.startsWith('W'));
       const losersRounds = rounds.filter((_, i) => roundKeys[i]?.startsWith('L'));
       const finalRound = rounds.filter((_, i) => roundKeys[i] === 'Final');
@@ -220,7 +391,7 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
         ...winnersRounds.map((rm) => ({
           label: rm[0].tournamentRoundText,
           onClick: () => jumpToRound(roundMap[rm[0].tournamentRoundText], 'center'),
-          color: 'bg-surface text-success hover:text-emerald-700',
+          color: 'bg-surface text-success hover:bg-success-bg',
         })),
         ...finalRound.map(() => ({
           label: 'Final',
@@ -231,10 +402,22 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
           .map((rm) => ({
             label: rm[0].tournamentRoundText,
             onClick: () => jumpToRound(roundMap[rm[0].tournamentRoundText], 'center'),
-            color: 'bg-surface text-caution hover:text-rose-700',
+            color: 'bg-surface text-caution hover:bg-caution-bg',
           }))
           .reverse(),
       ];
+    }
+
+    if (rounds.length <= 1) {
+      return rounds.length === 1
+        ? [
+            {
+              label: 'Final',
+              onClick: () => jumpToRound(0, 'center'),
+              color: 'bg-primary text-white hover:bg-primary/90',
+            },
+          ]
+        : [];
     }
 
     const wingRounds = rounds.slice(0, -1);
@@ -242,7 +425,7 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
       ...wingRounds.map((_, idx) => ({
         label: `L${idx + 1}`,
         onClick: () => jumpToRound(idx, 'left'),
-        color: 'bg-surface text-success hover:text-emerald-700',
+        color: 'bg-surface text-success hover:bg-success-bg',
       })),
       {
         label: 'Final',
@@ -253,7 +436,7 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
         .map((_, idx) => ({
           label: `R${idx + 1}`,
           onClick: () => jumpToRound(idx, 'right'),
-          color: 'bg-surface text-caution hover:text-rose-700',
+          color: 'bg-surface text-caution hover:bg-caution-bg',
         }))
         .reverse(),
     ];
@@ -272,16 +455,39 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
 
   const handleMatchClick = (match: BracketMatch, participantId: string) => {
     if (!participantId || participantId === 'bye' || participantId === 'TBD') return;
+    if (isByeMatch(match)) return;
+
+    const clickedParticipant = match.participants.find((p) => p.id === participantId);
+    if (clickedParticipant?.isWinner && match.state === 'DONE') {
+      updateWinner(match.id, '');
+      return;
+    }
     updateWinner(match.id, participantId);
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const delta = e.deltaY > 0 ? 0.9 : 1.1;
-      const newScale = Math.min(Math.max(scale.get() * delta, 0.1), 3);
+  const zoomAtPoint = useCallback(
+    (factor: number, clientX: number, clientY: number) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+
+      const oldScale = scale.get();
+      const newScale = Math.min(Math.max(oldScale * factor, 0.12), 2.5);
+      const ratio = newScale / oldScale;
+
+      x.set(px - (px - x.get()) * ratio);
+      y.set(py - (py - y.get()) * ratio);
       scale.set(newScale);
-    }
+    },
+    [scale, x, y]
+  );
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    zoomAtPoint(factor, e.clientX, e.clientY);
   };
 
   const resetView = () => {
@@ -290,8 +496,10 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
   };
 
   const adjustZoom = (factor: number) => {
-    const newScale = Math.min(Math.max(scale.get() * factor, 0.15), 3);
-    scale.set(newScale);
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    zoomAtPoint(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
   };
 
   const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -309,7 +517,10 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
     if (pinchPointersRef.current.size === 2 && pinchStartRef.current) {
       const pts = Array.from(pinchPointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const next = Math.min(Math.max(pinchStartRef.current.scale * (dist / pinchStartRef.current.dist), 0.15), 3);
+      const next = Math.min(
+        Math.max(pinchStartRef.current.scale * (dist / pinchStartRef.current.dist), 0.12),
+        2.5
+      );
       scale.set(next);
     }
   };
@@ -321,97 +532,147 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
     }
   };
 
-  const renderRound = (roundMatches: BracketMatch[], keySuffix = '') => (
-    <div
-      key={`${roundMatches[0]?.tournamentRoundText ?? 'round'}${keySuffix}`}
-      className="flex flex-col justify-around gap-16 py-4 relative min-w-[320px]"
-    >
-      <div className="absolute -top-16 left-1/2 -translate-x-1/2">
-        <div className="px-6 py-2 bg-surface rounded-full border-2 border-border min-w-[120px]">
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em] italic block text-center">
-            {roundMatches[0]?.tournamentRoundText}
-          </span>
+  const renderMatchCard = (m: BracketMatch, options?: { registerRef?: boolean; compact?: boolean }) => {
+    const ready = isMatchReady(m);
+    const bye = isByeMatch(m);
+
+    return (
+      <div
+        ref={(el) => {
+          if (options?.registerRef) {
+            matchRefs.current[m.id] = el;
+          } else {
+            listMatchRefs.current[m.id] = el;
+          }
+        }}
+        onMouseEnter={() => {
+          if (options?.registerRef) setHoveredMatchId(m.id);
+        }}
+        onMouseLeave={() => {
+          if (options?.registerRef) {
+            setHoveredMatchId((prev) => (prev === m.id ? null : prev));
+          }
+        }}
+        className={`${
+          options?.compact ? 'w-full' : 'w-80'
+        } bg-surface rounded-card border-4 overflow-hidden transition-colors z-10 relative ${
+          ready
+            ? 'border-primary'
+            : m.state === 'DONE' && !bye
+              ? 'border-success-border'
+              : 'border-border'
+        }`}
+      >
+        <div
+          className={`h-6 text-[10px] font-black uppercase tracking-widest px-3 flex items-center justify-between ${
+            ready
+              ? 'bg-primary text-white'
+              : bye
+                ? 'bg-surface-muted text-text/40'
+                : m.state === 'DONE'
+                  ? 'bg-success-bg text-success'
+                  : 'bg-surface-muted text-text/40'
+          }`}
+        >
+          <span>{ready ? 'Up Next' : bye ? 'Bye' : m.state === 'DONE' ? 'Complete' : 'Waiting'}</span>
+          {ready && <span>Tap winner</span>}
         </div>
-      </div>
+        {m.participants.map((p, pIdx) => {
+          const isBye = p.id === 'bye';
+          const isTBD = !p.id || p.id === 'TBD';
+          const isSelectedWinner = Boolean(p.isWinner);
+          const displayName = isBye ? 'BYE' : isTBD ? p.sourceLabel || 'TBD' : p.name;
 
-      {roundMatches.map((m) => (
-        <div key={m.id} className="relative flex items-center">
-          <div
-            ref={(el) => {
-              matchRefs.current[m.id] = el;
-            }}
-            className="w-80 bg-surface rounded-card border-4 border-border overflow-hidden group/match transition-all z-10"
-          >
-            {m.participants.map((p, pIdx) => {
-              const isTBD = !p.id || p.id === 'TBD';
-              const isBye = p.id === 'bye';
-              const isSelectedWinner = p.isWinner;
-
-              return (
-                <button
-                  key={pIdx}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleMatchClick(m, p.id);
-                  }}
-                  disabled={isTBD || isBye}
-                  className={`w-full px-6 py-6 flex items-center justify-between border-b-4 border-border last:border-b-0 transition-all relative overflow-hidden text-left ${
+          return (
+            <button
+              key={pIdx}
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleMatchClick(m, p.id);
+              }}
+              disabled={isTBD || isBye}
+              title={
+                isSelectedWinner && !bye
+                  ? 'Click again to undo winner'
+                  : isTBD || isBye
+                    ? undefined
+                    : `Select ${displayName} as winner`
+              }
+              className={`w-full px-4 py-4 flex items-center justify-between border-b-2 border-border last:border-b-0 transition-colors text-left ${
+                isSelectedWinner
+                  ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                  : isTBD || isBye
+                    ? 'bg-surface-muted/60 text-text/40 cursor-default'
+                    : 'bg-surface text-text hover:bg-primary/10 cursor-pointer'
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1 mr-2">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-black shrink-0 tabular-nums ${
                     isSelectedWinner
-                      ? 'bg-[#35B995] text-white'
-                      : isTBD || isBye
-                        ? 'bg-slate-50/50 text-slate-300'
-                        : 'bg-surface text-text hover:bg-slate-50'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-surface-muted text-text/50'
                   }`}
                 >
-                  <div className="flex items-center gap-4 min-w-0 relative z-10 flex-1 mr-2">
-                    <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-black transition-colors shrink-0 ${
-                        isSelectedWinner
-                          ? 'bg-surface/20 text-white'
-                          : 'bg-surface-muted text-neutral-400'
-                      }`}
-                    >
-                      {pIdx + 1}
-                    </div>
-                    <div className="flex flex-col items-start min-w-0 w-full">
-                      <span
-                        className={`text-[10px] font-black uppercase tracking-[0.15em] leading-none ${
-                          isSelectedWinner ? 'text-white/70' : 'text-neutral-400'
-                        }`}
-                      >
-                        Competitor
-                      </span>
-                      <span
-                        className={`text-lg font-black uppercase truncate tracking-tight leading-none mt-1.5 w-full ${
-                          isSelectedWinner ? 'text-white' : 'text-text'
-                        }`}
-                      >
-                        {isBye ? 'BYE' : p.name || 'TBD'}
-                      </span>
-                    </div>
-                  </div>
-                  {isSelectedWinner && (
-                    <div className="flex flex-col items-end relative z-10 shrink-0">
-                      <Check size={20} strokeWidth={4} className="text-white mb-0.5" />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-white/90">
-                        Winner
-                      </span>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+                  {pIdx + 1}
+                </div>
+                <span
+                  className={`text-base font-black truncate tracking-tight leading-tight w-full ${
+                    isTBD || isBye ? 'text-text/40 text-xs uppercase tracking-wider' : 'uppercase'
+                  } ${isSelectedWinner ? 'text-white' : ''}`}
+                >
+                  {displayName}
+                </span>
+              </div>
+              {isSelectedWinner && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-white/90">
+                    {p.resultText === 'ADVANCED' ? 'BYE' : 'Won'}
+                  </span>
+                  <Check size={18} strokeWidth={3.5} className="text-white" />
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderRound = (roundMatches: BracketMatch[], keySuffix = '') => {
+    const roundText = roundMatches[0]?.tournamentRoundText ?? '';
+    const rIdx = roundMap[roundText] ?? 0;
+    const label = getRoundDisplayLabel(roundText, rIdx);
+
+    return (
+      <div
+        key={`${roundText}${keySuffix}`}
+        className="flex flex-col justify-around gap-14 py-4 relative min-w-[320px]"
+      >
+        <div className="absolute -top-14 left-1/2 -translate-x-1/2">
+          <div className="px-5 py-1.5 bg-surface rounded-full border-2 border-border whitespace-nowrap">
+            <span className="text-xs font-black text-primary uppercase tracking-widest block text-center">
+              {label}
+            </span>
           </div>
         </div>
-      ))}
-    </div>
-  );
+
+        {roundMatches.map((m) => (
+          <div key={m.id} className="relative flex items-center">
+            {renderMatchCard(m, { registerRef: true })}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   const renderBracketLayout = () => {
     const totalRounds = rounds.length;
     if (totalRounds === 0) return null;
 
-    if (tournament.type === 'double') {
+    if (tournament.type === 'double' && totalRounds > 1) {
       const roundKeys = Object.keys(roundMap);
       const winners = rounds.filter((_, i) => roundKeys[i]?.startsWith('W'));
       const losers = rounds.filter((_, i) => roundKeys[i]?.startsWith('L'));
@@ -449,130 +710,276 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
     );
   };
 
+  const renderListView = () => {
+    const readyMatches = progress.readyMatches;
+    return (
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
+        {readyMatches.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Target size={16} className="text-primary" strokeWidth={2.5} />
+              <h4 className="text-xs font-black uppercase tracking-widest text-primary">
+                Up Next ({readyMatches.length})
+              </h4>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {readyMatches.map((m) => (
+                <div key={`ready-${m.id}`}>{renderMatchCard(m, { compact: true })}</div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {rounds.map((rm, idx) => {
+          const roundText = rm[0]?.tournamentRoundText ?? '';
+          const visibleMatches = rm.filter((m) => !isByeMatch(m));
+          if (visibleMatches.length === 0) return null;
+
+          return (
+            <section key={`list-round-${roundText}-${idx}`} className="space-y-3">
+              <h4 className="text-xs font-black uppercase tracking-widest text-text/60 border-b border-border pb-1.5">
+                {getRoundDisplayLabel(roundText, idx)}
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {visibleMatches.map((m) => (
+                  <div key={m.id}>{renderMatchCard(m, { compact: true })}</div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
-    <div className="flex-1 flex flex-col min-h-0 italic overflow-hidden">
-      <div className="px-3 sm:px-6 py-3 sm:py-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-b-4 border-border bg-surface shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="flex-1 flex flex-col min-h-0 italic overflow-hidden bg-surface rounded-card border-2 border-border">
+      {/* Toolbar */}
+      <div className="px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b-2 border-border bg-surface shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
+            type="button"
             onClick={onBack}
-            className="min-w-[40px] min-h-[40px] rounded-2xl bg-surface-muted flex items-center justify-center text-neutral-400 hover:text-primary hover:bg-surface transition-all active:scale-90 shrink-0"
+            className="min-w-[38px] min-h-[38px] rounded-xl bg-surface-muted flex items-center justify-center text-text/60 hover:text-primary border border-border transition-all active:scale-95 shrink-0"
             aria-label="Back to setup"
           >
-            <ChevronLeft size={22} strokeWidth={3} />
+            <ChevronLeft size={20} strokeWidth={2.5} />
           </button>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-primary flex items-center justify-center text-white shrink-0">
-              <Trophy size={20} strokeWidth={3} />
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shrink-0">
+              <Trophy size={18} strokeWidth={2.5} />
             </div>
             <div className="flex flex-col min-w-0">
-              <h3 className="text-base sm:text-xl font-black text-text uppercase tracking-tight leading-none truncate">
+              <h3 className="text-sm sm:text-lg font-black text-text uppercase tracking-tight leading-none truncate">
                 {tournament.name}
               </h3>
-              <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mt-1">
-                {tournament.type === 'single' ? 'Single' : 'Double'} Elimination
-              </span>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-[10px] font-black text-text/50 uppercase tracking-widest">
+                  {tournament.type === 'single' ? 'Single' : 'Double'} Elim
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-surface-muted border border-border text-[10px] font-black text-primary tabular-nums">
+                  {progress.completed} / {progress.total}
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => adjustZoom(0.8)}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary transition-all active:scale-95"
-            aria-label="Zoom out"
+            onClick={jumpToNextMatch}
+            disabled={progress.readyMatches.length === 0}
+            className="min-h-[36px] px-3 py-1.5 bg-primary text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5"
           >
-            <ZoomOut size={16} strokeWidth={2.5} />
+            <Target size={14} strokeWidth={2.5} />
+            <span>Next Match</span>
           </button>
-          <button
-            type="button"
-            onClick={() => adjustZoom(1.25)}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary transition-all active:scale-95"
-            aria-label="Zoom in"
-          >
-            <ZoomIn size={16} strokeWidth={2.5} />
-          </button>
-          <button
-            onClick={resetView}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all active:scale-95"
-            title="Reset View"
-          >
-            <Maximize2 size={16} strokeWidth={3} />
-          </button>
-          <button
-            onClick={handleExport}
-            className="min-h-[36px] px-3 sm:px-6 py-2 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all flex items-center gap-2 text-xs font-black uppercase tracking-widest"
-            title="Export as PNG"
-          >
-            <Download size={16} strokeWidth={3} />
-            <span className="hidden sm:inline">Export Image</span>
-          </button>
-        </div>
 
-        <div className="w-full lg:w-auto flex items-center justify-center">
-          <div className="flex items-center justify-start sm:justify-center gap-1.5 bg-surface-muted p-1 rounded-2xl overflow-x-auto max-w-full no-scrollbar">
-            {navigationButtons.map((btn, idx) => (
+          <SegmentedControl<BracketViewMode>
+            value={viewMode}
+            onChange={(next) => {
+              setViewMode(next);
+              audioEngine.playTick(settings.soundTheme);
+            }}
+            size="sm"
+            options={[
+              {
+                value: 'bracket',
+                label: <span className="hidden sm:inline">Bracket</span>,
+                icon: <GitBranch size={14} strokeWidth={2.5} />,
+                ariaLabel: 'Bracket view',
+              },
+              {
+                value: 'list',
+                label: <span className="hidden sm:inline">List</span>,
+                icon: <List size={14} strokeWidth={2.5} />,
+                ariaLabel: 'List view',
+              },
+            ]}
+          />
+
+          {viewMode === 'bracket' && (
+            <>
               <button
-                key={`${btn.label}-${idx}`}
-                onClick={btn.onClick}
-                className={`min-h-[36px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all active:scale-95 uppercase tracking-widest shrink-0 ${btn.color}`}
+                type="button"
+                onClick={() => adjustZoom(0.8)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border border-border rounded-xl text-text/60 hover:text-primary transition-all active:scale-95"
+                aria-label="Zoom out"
               >
-                {btn.label}
+                <ZoomOut size={15} strokeWidth={2.5} />
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => adjustZoom(1.25)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border border-border rounded-xl text-text/60 hover:text-primary transition-all active:scale-95"
+                aria-label="Zoom in"
+              >
+                <ZoomIn size={15} strokeWidth={2.5} />
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border border-border rounded-xl text-text/60 hover:text-primary transition-all active:scale-95"
+                title="Fit bracket to screen"
+                aria-label="Fit bracket to screen"
+              >
+                <Maximize2 size={15} strokeWidth={2.5} />
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="min-w-[36px] min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 bg-surface border border-border rounded-xl text-text/60 hover:text-primary transition-all text-xs font-black uppercase tracking-wider"
+                title="Export as PNG"
+                aria-label="Export PNG"
+              >
+                <Download size={15} strokeWidth={2.5} />
+                <span className="hidden md:inline">PNG</span>
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={onResetBracket}
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border border-border rounded-xl text-text/60 hover:text-caution hover:border-caution-border transition-all active:scale-95"
+            title="Reset bracket"
+            aria-label="Reset bracket"
+          >
+            <RotateCcw size={15} strokeWidth={2.5} />
+          </button>
         </div>
-      </div>
 
-      <div
-        ref={containerRef}
-        onWheel={handleWheel}
-        onPointerDown={handleContainerPointerDown}
-        onPointerMove={handleContainerPointerMove}
-        onPointerUp={handleContainerPointerUp}
-        onPointerCancel={handleContainerPointerUp}
-        className="flex-1 relative overflow-hidden bg-slate-50/10 cursor-grab active:cursor-grabbing touch-none"
-      >
-        <motion.div
-          drag
-          dragMomentum={true}
-          dragElastic={0}
-          style={{ x, y, scale, transformOrigin: '0 0' }}
-          className="absolute top-0 left-0"
-        >
-          <div ref={roundsRef} className="relative rounds-container w-max">
-            <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0">
-              {matches.map((m) => {
-                if (!m.nextMatchId) return null;
-                const start = matchPositions[m.id];
-                const nextMatch = matches.find((nm) => nm.id === m.nextMatchId);
-                if (!nextMatch) return null;
-                const end = matchPositions[nextMatch.id];
-                if (!start || !end) return null;
-
-                return (
-                  <g key={`link-${m.id}`}>
-                    <line
-                      x1={start.x}
-                      y1={start.y}
-                      x2={end.x}
-                      y2={end.y}
-                      stroke="black"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      style={{ opacity: 0.8 }}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-
-            <div className="flex gap-60 min-w-max items-center justify-center relative z-10 p-20">
-              {renderBracketLayout()}
+        {viewMode === 'bracket' && navigationButtons.length > 1 && (
+          <div className="w-full flex items-center justify-center">
+            <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-xl overflow-x-auto max-w-full no-scrollbar border border-border">
+              {navigationButtons.map((btn, idx) => (
+                <button
+                  key={`${btn.label}-${idx}`}
+                  type="button"
+                  onClick={btn.onClick}
+                  className={`min-h-[30px] px-3 py-1 rounded-lg text-xs font-black transition-all active:scale-95 uppercase tracking-wider shrink-0 ${btn.color}`}
+                >
+                  {btn.label}
+                </button>
+              ))}
             </div>
           </div>
-        </motion.div>
+        )}
       </div>
+
+      {/* Champion Banner */}
+      {champion && (
+        <div className="px-4 py-3 bg-success-bg border-b-2 border-success-border flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Trophy size={22} className="text-success shrink-0" strokeWidth={2.5} />
+            <div className="text-sm sm:text-base font-black text-success uppercase tracking-wide truncate">
+              Champion: {champion}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {viewMode === 'bracket' && (
+              <button
+                type="button"
+                onClick={handleExport}
+                className="px-3 py-1.5 rounded-xl bg-surface border border-success-border text-success font-black text-xs uppercase tracking-wider hover:bg-success-bg transition-all flex items-center gap-1.5"
+              >
+                <Download size={14} strokeWidth={2.5} />
+                Export PNG
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onResetBracket}
+              className="px-3 py-1.5 rounded-xl bg-surface border border-border text-text/70 font-black text-xs uppercase tracking-wider hover:text-caution hover:border-caution-border transition-all flex items-center gap-1.5"
+            >
+              <RotateCcw size={14} strokeWidth={2.5} />
+              Reset Bracket
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {viewMode === 'list' ? (
+        renderListView()
+      ) : (
+        <div
+          ref={containerRef}
+          onWheel={handleWheel}
+          onPointerDown={handleContainerPointerDown}
+          onPointerMove={handleContainerPointerMove}
+          onPointerUp={handleContainerPointerUp}
+          onPointerCancel={handleContainerPointerUp}
+          className="flex-1 relative overflow-hidden bg-background/40 cursor-grab active:cursor-grabbing touch-none"
+        >
+          <motion.div
+            drag
+            dragMomentum={false}
+            dragElastic={0}
+            style={{ x, y, scale, transformOrigin: '0 0' }}
+            className="absolute top-0 left-0"
+          >
+            <div ref={roundsRef} className="relative rounds-container w-max">
+              <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0">
+                {connectors.map((connector) => {
+                  const isHighlighted =
+                    hoveredMatchId !== null &&
+                    (connector.fromMatchId === hoveredMatchId ||
+                      connector.toMatchId === hoveredMatchId);
+                  const stroke = isHighlighted
+                    ? 'var(--color-primary)'
+                    : connector.isCompleted
+                      ? 'var(--color-primary)'
+                      : 'var(--color-neutral-300)';
+                  const opacity = hoveredMatchId === null ? 1 : isHighlighted ? 1 : 0.3;
+                  const strokeWidth = isHighlighted ? 5 : 4;
+
+                  return (
+                    <g key={connector.id}>
+                      <path
+                        d={connector.path}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={strokeWidth}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity={opacity}
+                      />
+                      <circle cx={connector.sx} cy={connector.sy} r={4} fill={stroke} opacity={opacity} />
+                      <circle cx={connector.ex} cy={connector.ey} r={4} fill={stroke} opacity={opacity} />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              <div className="flex gap-44 min-w-max items-stretch justify-center relative z-10 pt-24 pb-20 px-20">
+                {renderBracketLayout()}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

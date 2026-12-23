@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Dice5, History as HistoryIcon } from 'lucide-react';
+import { Dices, History as HistoryIcon, Trash2, X } from 'lucide-react';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
-import { audioEngine } from '@utils';
+import { audioEngine, downloadCSV } from '@utils';
 import { useLocalStorage, useIsMobile } from '@hooks';
 import { ToolPanel, HistoryPanel, HelpSteps } from '@shared';
 import { DieSVG, DiceSvgDefs } from './DiceRoller/DiceComponents';
@@ -13,15 +13,35 @@ export const DiceRoller = () => {
   const { settings } = useSettings();
   const isMobile = useIsMobile();
 
-  const [activeDice, setActiveDice] = useLocalStorage<ActiveDie[]>('dice_roller_active_pool', []);
+  const [activeDice, setActiveDice] = useLocalStorage<ActiveDie[]>(
+    'dice_roller_active_pool',
+    DEFAULT_DICE
+  );
   const [isRolling, setIsRolling] = useState(false);
-  const [history, setHistory] = useLocalStorage<number[]>('dice_roller_history_pool', []);
-  const [wiggleId, setWiggleId] = useState<number | null>(null);
+  const [rawHistory, setRawHistory] = useLocalStorage<Array<RollHistoryItem | number>>(
+    'dice_roller_history_pool',
+    []
+  );
+  const rollTimeoutRef = useRef<number | null>(null);
+
+  const history = useMemo(() => rawHistory.map(normalizeHistoryItem), [rawHistory]);
+
+  const clearRollTimer = useCallback(() => {
+    if (rollTimeoutRef.current !== null) {
+      window.clearTimeout(rollTimeoutRef.current);
+      rollTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearRollTimer, [clearRollTimer]);
 
   const reset = useCallback(() => {
-    setActiveDice([]);
+    clearRollTimer();
+    setIsRolling(false);
+    setActiveDice(DEFAULT_DICE);
+    setRawHistory([]);
     audioEngine.playTick(settings.soundTheme);
-  }, [settings.soundTheme, setActiveDice]);
+  }, [clearRollTimer, settings.soundTheme, setActiveDice, setRawHistory]);
 
   useToolHeader({
     help: HELP_CONTENT,
@@ -29,23 +49,36 @@ export const DiceRoller = () => {
   });
 
   const addDie = (sides: number) => {
-    if (activeDice.length >= 24) return;
+    if (isRolling || activeDice.length >= 24) return;
     const newDie: ActiveDie = {
       id: Date.now() + Math.random(),
       sides,
       value: 0,
     };
-    setActiveDice((prev) => prev.map((d) => ({ ...d, value: 0 })).concat(newDie));
+    setActiveDice((prev) => [...prev, newDie]);
     audioEngine.playTick(settings.soundTheme);
   };
 
-  const rollDice = () => {
+  const removeDie = (id: number) => {
+    if (isRolling) return;
+    setActiveDice((prev) => prev.filter((d) => d.id !== id));
+    audioEngine.playTick(settings.soundTheme);
+  };
+
+  const clearDice = () => {
+    if (isRolling) return;
+    setActiveDice([]);
+    audioEngine.playTick(settings.soundTheme);
+  };
+
+  const rollDice = useCallback(() => {
     if (isRolling || activeDice.length === 0) return;
 
+    clearRollTimer();
     setIsRolling(true);
     audioEngine.playTick(settings.soundTheme);
 
-    setTimeout(() => {
+    rollTimeoutRef.current = window.setTimeout(() => {
       const rolledDice = activeDice.map((d) => ({
         ...d,
         value: Math.floor(Math.random() * d.sides) + 1,
@@ -54,85 +87,104 @@ export const DiceRoller = () => {
       setActiveDice(rolledDice);
 
       const newTotal = rolledDice.reduce((sum, d) => sum + d.value, 0);
-      setHistory((prev) => [newTotal, ...prev].slice(0, 20));
+      const entry: RollHistoryItem = {
+        total: newTotal,
+        values: rolledDice.map((d) => d.value),
+        time: new Date().toISOString(),
+      };
+      setRawHistory((prev) => [entry, ...prev].slice(0, 20));
 
       setIsRolling(false);
+      rollTimeoutRef.current = null;
       audioEngine.playSuccess(settings.soundTheme);
     }, 600);
-  };
+  }, [isRolling, activeDice, clearRollTimer, settings.soundTheme, setActiveDice, setRawHistory]);
+
+  const handleDownloadHistory = useCallback(() => {
+    downloadCSV(
+      history.map((item) => ({
+        total: item.total,
+        values: item.values.join(' + '),
+        time: item.time,
+      })),
+      'dice_rolls.csv'
+    );
+    audioEngine.playTick(settings.soundTheme);
+  }, [history, settings.soundTheme]);
 
   const totalValue = useMemo(
     () => activeDice.reduce((sum, d) => sum + d.value, 0),
     [activeDice]
   );
 
-  useEffect(() => {
-    if (isRolling || activeDice.length === 0) return;
-
-    let timeoutId: ReturnType<typeof setTimeout>;
-    let clearWiggleId: ReturnType<typeof setTimeout>;
-
-    const triggerWiggle = () => {
-      const randomIndex = Math.floor(Math.random() * activeDice.length);
-      setWiggleId(activeDice[randomIndex].id);
-      clearWiggleId = setTimeout(() => setWiggleId(null), 500);
-
-      const nextDelay = 1000 + Math.random() * 500;
-      timeoutId = setTimeout(triggerWiggle, nextDelay);
-    };
-
-    timeoutId = setTimeout(triggerWiggle, 1000);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(clearWiggleId);
-    };
-  }, [isRolling, activeDice]);
+  const formulaLabel = useMemo(() => formatDiceFormula(activeDice), [activeDice]);
+  const dieSize = getDieSize(activeDice.length, isMobile);
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic overflow-y-auto lg:overflow-hidden px-0 lg:px-0 py-4 lg:py-0 custom-scrollbar">
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full italic overflow-y-auto lg:overflow-hidden py-2 lg:py-0 custom-scrollbar">
       <DiceSvgDefs />
 
-      <ToolPanel baseWidth={isMobile ? 420 : 1000} baseHeight={isMobile ? 900 : 800} fluid={true} wrapperClassName="min-h-[360px] lg:min-h-0">
-        <div className="flex flex-col w-full h-full relative">
-          {/* Main Stage */}
-          <div
-            className="flex-1 flex items-center justify-center relative overflow-hidden p-6 lg:p-12 cursor-pointer group"
-            onClick={rollDice}
-          >
-            <div
-              className="absolute inset-0 opacity-[0.03] pointer-events-none"
-              style={{
-                backgroundImage: 'radial-gradient(circle at 2px 2px, black 1px, transparent 0)',
-                backgroundSize: '64px 64px',
-              }}
-            />
+      <ToolPanel scalable={false} wrapperClassName="min-h-[440px] lg:min-h-0">
+        <div
+          data-testid="diceroller-stage"
+          className="flex flex-col w-full h-full flex-1 min-h-0 justify-between"
+        >
+          {/* Top Summary Bar */}
+          <div className="shrink-0 flex items-center justify-between gap-2 px-3 pt-3 sm:px-6 sm:pt-5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                data-testid="diceroller-formula"
+                className="px-3 py-1.5 rounded-xl bg-surface-muted border-2 border-border text-xs sm:text-sm font-black text-text truncate"
+              >
+                {formulaLabel || '0 dice'}
+              </div>
+              {activeDice.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearDice}
+                  disabled={isRolling}
+                  aria-label="Clear dice"
+                  className="p-2 rounded-xl border-2 border-border bg-surface text-text/60 hover:text-rose-500 hover:border-rose-300 transition-colors active:scale-95 disabled:opacity-40 shrink-0 touch-manipulation"
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-            {/* Total Result Overlay */}
-            <div className="absolute top-6 lg:top-10 right-6 lg:right-10 z-20 flex flex-col items-end bg-surface/40 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/50">
-              <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest mb-1">Total</span>
+            <div className="bg-surface/90 border-2 border-border rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 shrink-0">
+              <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                Total
+              </span>
               <motion.span
                 key={totalValue}
-                initial={{ scale: 0.8, opacity: 0 }}
+                data-testid="diceroller-total"
+                initial={{ scale: 0.85, opacity: 0.5 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="text-4xl lg:text-5xl font-black text-text leading-none tabular-nums"
+                className="text-2xl sm:text-3xl font-black text-primary leading-none tabular-nums"
               >
                 {totalValue}
               </motion.span>
             </div>
+          </div>
 
-            <div className="flex flex-wrap justify-center items-center gap-10 relative z-10 w-full max-w-4xl">
+          {/* Center Dice Tray */}
+          <div
+            onClick={rollDice}
+            className="flex-1 min-h-0 overflow-y-auto mx-3 sm:mx-6 my-2 sm:my-3 rounded-3xl bg-surface-muted/45 border-2 border-border/70 flex items-center justify-center p-4 sm:p-6 cursor-pointer custom-scrollbar"
+          >
+            <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-6 w-full max-w-4xl">
               <AnimatePresence>
                 {activeDice.length === 0 ? (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.8 }}
+                    key="empty"
+                    initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    className="flex flex-col items-center gap-6 text-slate-200"
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="flex flex-col items-center gap-3 text-text/35 py-8"
                   >
-                    <Dice5 className="w-32 h-32 lg:w-40 lg:h-40" strokeWidth={1} />
-                    <span className="text-[10px] lg:text-[12px] font-black uppercase tracking-[0.8em]">
-                      Click to add dice
+                    <Dices className="w-16 h-16 sm:w-20 sm:h-20" strokeWidth={1.3} aria-hidden="true" />
+                    <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-center">
+                      Tap a die below to add
                     </span>
                   </motion.div>
                 ) : (
@@ -140,108 +192,111 @@ export const DiceRoller = () => {
                     <motion.div
                       key={die.id}
                       layout
-                      initial={{ scale: 0, rotate: -45, y: 50 }}
-                      animate={{
-                        scale: 1,
-                        rotate: wiggleId === die.id ? [0, -8, 8, -8, 0] : 0,
-                        y: 0,
-                      }}
-                      exit={{ scale: 0, rotate: 45, y: -50 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 300,
-                        damping: 20,
-                        rotate: { duration: 0.4, ease: 'easeInOut' },
-                      }}
-                      className="relative group/die"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveDice(activeDice.filter((d) => d.id !== die.id));
-                        audioEngine.playTick(settings.soundTheme);
-                      }}
+                      initial={{ scale: 0, y: 24 }}
+                      animate={{ scale: 1, y: 0 }}
+                      exit={{ scale: 0, y: -24 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+                      className="relative group/die flex flex-col items-center gap-1"
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeDie(die.id);
+                        }}
+                        disabled={isRolling}
+                        aria-label={`Remove D${die.sides}`}
+                        className="absolute -top-2 -right-2 z-20 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center border-2 border-surface opacity-100 lg:opacity-0 lg:group-hover/die:opacity-100 focus:opacity-100 transition-opacity active:scale-90 disabled:opacity-0 touch-manipulation"
+                      >
+                        <X size={12} strokeWidth={3} aria-hidden="true" />
+                      </button>
+
                       <DieSVG
                         sides={die.sides}
                         value={die.value}
                         isRolling={isRolling}
-                        size={activeDice.length > 12 ? 100 : 140}
-                        delay={index * 0.05}
+                        size={dieSize}
+                        delay={index * 0.04}
                       />
-                      <div className="absolute -top-2 -right-2 opacity-100 lg:opacity-0 lg:group-hover/die:opacity-100 transition-opacity bg-rose-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">
-                        ✕
-                      </div>
+
+                      <span className="px-2 py-0.5 rounded-full bg-surface/90 border border-border text-[9px] font-black text-text/60 uppercase tracking-wider leading-none">
+                        D{die.sides}
+                      </span>
                     </motion.div>
                   ))
                 )}
               </AnimatePresence>
             </div>
-
-            {/* Explicit Roll CTA */}
-            {activeDice.length > 0 && (
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
-                <button
-                  type="button"
-                  disabled={isRolling}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    rollDice();
-                  }}
-                  className="min-h-[44px] px-8 py-2.5 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-widest active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
-                >
-                  {isRolling ? 'Rolling...' : 'Roll Dice'}
-                </button>
-              </div>
-            )}
           </div>
 
-          {/* Selector Tray */}
-          <div className="w-full p-2 lg:p-8 flex flex-wrap justify-center gap-2 lg:gap-6">
-            {DICE_TYPES.map((type) => (
-              <button
-                key={type.sides}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  addDie(type.sides);
-                }}
-                className="group relative flex flex-col items-center justify-center w-24 h-28 lg:w-32 lg:h-36 rounded-card bg-surface border-4 border-transparent hover:border-primary/20 hover:scale-105 transition-all active:scale-95"
-              >
-                <DieSVG
-                  sides={type.sides}
-                  value={type.sides}
-                  isRolling={false}
-                  size={isMobile ? 64 : 80}
-                  showValue={false}
-                  className="mb-2 lg:mb-3"
-                />
-                <span className="text-[9px] lg:text-[11px] font-black text-neutral-400 uppercase tracking-[0.2em]">
-                  {type.label}
-                </span>
-              </button>
-            ))}
+          {/* Bottom Roll CTA & Single-Row 6-Die Selector */}
+          <div className="shrink-0 flex flex-col items-center gap-2.5 sm:gap-3 px-3 pb-3 sm:px-6 sm:pb-5">
+            <button
+              type="button"
+              disabled={isRolling || activeDice.length === 0}
+              onClick={rollDice}
+              className="min-h-[48px] px-8 sm:px-10 py-3 rounded-2xl bg-primary text-white font-black text-sm sm:text-base uppercase tracking-widest flex items-center gap-2.5 active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
+            >
+              <Dices size={18} className={isRolling ? 'animate-spin' : ''} aria-hidden="true" />
+              <span>{isRolling ? 'Rolling...' : 'Roll Dice'}</span>
+            </button>
+
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5 w-full max-w-xl">
+              {DICE_TYPES.map((type) => (
+                <button
+                  key={type.sides}
+                  type="button"
+                  onClick={() => addDie(type.sides)}
+                  disabled={isRolling || activeDice.length >= 24}
+                  aria-label={`Add ${type.label}`}
+                  className="group flex flex-col items-center justify-center gap-1 py-2 px-1 sm:py-2.5 rounded-2xl bg-surface border-2 border-border hover:border-primary/40 active:scale-95 disabled:opacity-40 transition-all touch-manipulation"
+                >
+                  <DieSVG
+                    sides={type.sides}
+                    value={type.sides}
+                    isRolling={false}
+                    size={isMobile ? 34 : 46}
+                    showValue={false}
+                    className="group-hover:scale-110 transition-transform"
+                  />
+                  <span className="text-[10px] sm:text-xs font-black text-text/75 uppercase tracking-wider leading-none">
+                    {type.label}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </ToolPanel>
 
       {/* Side Panel */}
-      <div className="w-full lg:w-[380px] shrink-0 flex flex-col gap-6 pb-8 lg:pb-0">
+      <div className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 pb-6 lg:pb-0">
         <HistoryPanel
           title="Roll History"
           className="min-h-[220px] lg:min-h-0"
           items={history}
-          onClear={() => setHistory([])}
+          onClear={() => setRawHistory([])}
+          onDownload={handleDownloadHistory}
           emptyMessage="No rolls yet"
           icon={HistoryIcon}
           itemsPerPage={isMobile ? 4 : 12}
-          reservePaginationSpace={true}
-          listClassName="grid grid-cols-4 gap-4"
-          renderItem={(h, i) => (
+          reservePaginationSpace
+          listClassName="grid grid-cols-3 sm:grid-cols-4 gap-2.5"
+          renderItem={(item, i) => (
             <motion.div
-              key={`${h}-${i}`}
-              initial={{ scale: 0.8, opacity: 0 }}
+              key={`${item.time}-${i}`}
+              initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="h-16 lg:h-20 rounded-2xl bg-surface border-4 border-border flex items-center justify-center text-xl font-black text-primary hover:scale-105 transition-transform"
+              className="min-h-[60px] px-2 py-2 rounded-2xl bg-surface border-2 border-border flex flex-col items-center justify-center gap-0.5 hover:border-primary/40 transition-colors"
             >
-              {h}
+              <span className="text-xl font-black text-primary leading-none tabular-nums">
+                {item.total}
+              </span>
+              {item.values.length > 0 && (
+                <span className="text-[9px] font-bold text-text/50 truncate max-w-full tabular-nums leading-tight">
+                  {item.values.join(' + ')}
+                </span>
+              )}
             </motion.div>
           )}
         />
@@ -250,7 +305,33 @@ export const DiceRoller = () => {
   );
 };
 
+// Helpers
+const normalizeHistoryItem = (entry: RollHistoryItem | number): RollHistoryItem => {
+  if (typeof entry === 'number') {
+    return { total: entry, values: [], time: '' };
+  }
+  return entry;
+};
+
+const formatDiceFormula = (dice: ActiveDie[]): string => {
+  if (dice.length === 0) return '';
+  const counts = new Map<number, number>();
+  dice.forEach((d) => counts.set(d.sides, (counts.get(d.sides) ?? 0) + 1));
+  return Array.from(counts.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([sides, count]) => `${count}×D${sides}`)
+    .join(' + ');
+};
+
+const getDieSize = (count: number, isMobile: boolean): number => {
+  if (count <= 2) return isMobile ? 96 : 132;
+  if (count <= 6) return isMobile ? 80 : 108;
+  if (count <= 12) return isMobile ? 68 : 88;
+  return isMobile ? 56 : 72;
+};
+
 // Static content
+const DEFAULT_DICE: ActiveDie[] = [{ id: 1, sides: 6, value: 6 }];
 const HELP_CONTENT = <HelpSteps prefix="diceroller" stepCount={4} />;
 
 // Types
@@ -258,4 +339,10 @@ interface ActiveDie {
   id: number;
   sides: number;
   value: number;
+}
+
+interface RollHistoryItem {
+  total: number;
+  values: number[];
+  time: string;
 }

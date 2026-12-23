@@ -57,11 +57,15 @@ export const exportSongToWav = async (
   splits: number,
   percussionArr: { id: string }[]
 ): Promise<void> => {
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OfflineCtx) return;
+
   const cols = grid[0]?.length || 0;
   const interval = 60 / tempo / splits;
+  const noteDuration = Math.max(0.18, Math.min(0.85, interval * 0.92));
   const totalDuration = cols * interval + 2;
   const sampleRate = 44100;
-  const offlineCtx = new window.OfflineAudioContext(2, sampleRate * totalDuration, sampleRate);
+  const offlineCtx = new OfflineCtx(2, Math.ceil(sampleRate * totalDuration), sampleRate);
   const midiToFreq = (m: number) => Math.pow(2, (m - 69) / 12) * 440;
 
   grid.forEach((row, rIdx) => {
@@ -70,9 +74,9 @@ export const exportSongToWav = async (
       const time = cIdx * interval;
       if (rIdx >= notes.length) {
         const perc = percussionArr[rIdx - notes.length];
-        playDrumOnContext(offlineCtx, perc.id, time);
+        playDrumOnContext(offlineCtx, perc.id, time, true);
       } else {
-        playInstrumentOnContext(offlineCtx, midiToFreq(notes[rIdx]), cellVal, 0.4, time, true);
+        playInstrumentOnContext(offlineCtx, midiToFreq(notes[rIdx]), cellVal, noteDuration, time, true);
       }
     });
   });

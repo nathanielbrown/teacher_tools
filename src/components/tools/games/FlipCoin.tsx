@@ -1,6 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, History as HistoryIcon } from 'lucide-react';
+import { RotateCw, History as HistoryIcon } from 'lucide-react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
@@ -17,11 +17,23 @@ export const FlipCoin = () => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [history, setHistory] = useLocalStorage<FlipHistoryEntry[]>('flip_coin_history', []);
+  const timeoutsRef = useRef<number[]>([]);
+
+  const clearTimers = useCallback(() => {
+    timeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    timeoutsRef.current = [];
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
 
   const reset = useCallback(() => {
+    clearTimers();
+    setIsFlipping(false);
+    setRotation(0);
+    setResult('heads');
     setHistory([]);
     audioEngine.playTick(settings.soundTheme);
-  }, [settings.soundTheme, setHistory]);
+  }, [clearTimers, settings.soundTheme, setHistory]);
 
   useToolHeader({
     help: HELP_CONTENT,
@@ -30,13 +42,15 @@ export const FlipCoin = () => {
 
   const flip = useCallback(() => {
     if (isFlipping) return;
+    clearTimers();
     setIsFlipping(true);
 
     if (settings.soundTheme !== 'none') {
       audioEngine.playTick(settings.soundTheme);
-      setTimeout(() => audioEngine.playTick(settings.soundTheme), 200);
-      setTimeout(() => audioEngine.playTick(settings.soundTheme), 400);
-      setTimeout(() => audioEngine.playTick(settings.soundTheme), 600);
+      [180, 360, 560, 780].forEach((delay) => {
+        const id = window.setTimeout(() => audioEngine.playTick(settings.soundTheme), delay);
+        timeoutsRef.current.push(id);
+      });
     }
 
     const newResult: CoinSide = Math.random() > 0.5 ? 'heads' : 'tails';
@@ -45,15 +59,16 @@ export const FlipCoin = () => {
 
     setRotation(nextRotation);
 
-    setTimeout(() => {
+    const finishId = window.setTimeout(() => {
       setResult(newResult);
       setHistory((prev) => [{ result: newResult, time: new Date().toISOString() }, ...prev]);
       setIsFlipping(false);
       if (settings.soundTheme !== 'none') {
         audioEngine.playSuccess(settings.soundTheme);
       }
-    }, 1500);
-  }, [isFlipping, rotation, settings.soundTheme, setHistory]);
+    }, 1450);
+    timeoutsRef.current.push(finishId);
+  }, [clearTimers, isFlipping, rotation, settings.soundTheme, setHistory]);
 
   const handleDownload = useCallback(() => {
     downloadCSV(history, 'coin_flips.csv');
@@ -62,83 +77,139 @@ export const FlipCoin = () => {
 
   const headsCount = history.filter((h) => h.result === 'heads').length;
   const tailsCount = history.length - headsCount;
+  const headsPct = history.length > 0 ? Math.round((headsCount / history.length) * 100) : 0;
+  const tailsPct = history.length > 0 ? 100 - headsPct : 0;
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic overflow-y-auto lg:overflow-hidden px-0 lg:px-0 py-4 lg:py-0 custom-scrollbar">
-      <ToolPanel baseWidth={isMobile ? 420 : 1000} baseHeight={isMobile ? 900 : 800} fluid={true} wrapperClassName="min-h-[360px] lg:min-h-0">
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full italic overflow-y-auto lg:overflow-hidden py-2 lg:py-0 custom-scrollbar">
+      <ToolPanel scalable={false} wrapperClassName="min-h-[440px] lg:min-h-0">
         <div
-          className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden cursor-pointer group"
+          data-testid="flipcoin-stage"
+          className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between gap-3 sm:gap-5 p-4 sm:p-6 lg:p-8 relative overflow-hidden cursor-pointer group"
           onClick={flip}
         >
-          <div className="tool-grid-bg opacity-20 pointer-events-none" />
+          {/* Ambient color halo shifting between Gold (Heads) and Silver-Indigo (Tails) */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-500"
+            style={{
+              background:
+                result === 'heads'
+                  ? 'radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.16), transparent 60%)'
+                  : 'radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.15), transparent 60%)',
+            }}
+          />
 
-          {/* Coin Visualization */}
-          <div className="relative w-64 h-64 lg:w-80 lg:h-80 flex items-center justify-center mb-6 lg:mb-10 z-10">
-            <div className="absolute inset-0 bg-amber-400/20 blur-[100px] rounded-full animate-pulse pointer-events-none" />
+          {/* 3D Perspective Coin Stage */}
+          <div
+            className="relative flex-1 w-full min-h-[210px] sm:min-h-[260px] flex flex-col items-center justify-center z-10"
+            style={{ perspective: '1100px' }}
+          >
+            {/* Landing ripple ring */}
+            {history.length > 0 && !isFlipping && (
+              <motion.div
+                key={`ripple-${history.length}`}
+                initial={{ scale: 0.72, opacity: 0.55 }}
+                animate={{ scale: 1.38, opacity: 0 }}
+                transition={{ duration: 0.55, ease: 'easeOut' }}
+                aria-hidden="true"
+                className={`absolute w-48 h-48 sm:w-60 sm:h-60 lg:w-72 lg:h-72 rounded-full border-4 pointer-events-none ${
+                  result === 'heads' ? 'border-amber-400' : 'border-indigo-400'
+                }`}
+              />
+            )}
 
             <motion.div
               animate={{
                 rotateX: rotation,
-                y: isFlipping ? [0, -150, 0] : 0,
-                scale: isFlipping ? [1, 1.2, 1] : 1,
+                y: isFlipping ? [0, -105, 0] : 0,
+                scale: isFlipping ? [1, 1.14, 1] : 1,
               }}
               transition={{
-                rotateX: { duration: 1.5, ease: 'easeOut' },
-                y: { duration: 1.5, ease: 'easeInOut' },
-                scale: { duration: 1.5, ease: 'easeInOut' },
+                rotateX: { duration: 1.45, ease: [0.22, 1, 0.36, 1] },
+                y: { duration: 1.45, ease: 'easeInOut' },
+                scale: { duration: 1.45, ease: 'easeInOut' },
               }}
-              className="w-56 h-56 lg:w-72 lg:h-72 relative"
+              className="w-48 h-48 sm:w-60 sm:h-60 lg:w-72 lg:h-72 relative"
               style={{ transformStyle: 'preserve-3d' }}
             >
-              {/* Coin Edges */}
+              {/* Metallic Coin Edge Thickness */}
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
-                  className="absolute inset-0 rounded-full bg-amber-600"
-                  style={{ transform: `translateZ(${-6 + i * 1.5}px)` }}
+                  aria-hidden="true"
+                  className={`absolute inset-0 rounded-full ${
+                    i % 2 === 0 ? 'bg-amber-700' : 'bg-amber-500'
+                  }`}
+                  style={{ transform: `translateZ(${-5.25 + i * 1.5}px)` }}
                 />
               ))}
 
-              <CoinFace label="H" sparkleClassName="top-10 right-10" />
-              <CoinFace label="T" isBack sparkleClassName="bottom-10 left-10" />
+              <CoinFace side="heads" />
+              <CoinFace side="tails" isBack />
             </motion.div>
+
+            {/* Ground Contact Ellipse (pure opacity + scale, no shadow utility) */}
+            <motion.div
+              aria-hidden="true"
+              animate={{
+                scale: isFlipping ? [1, 0.45, 1] : 1,
+                opacity: isFlipping ? [0.6, 0.15, 0.6] : 0.6,
+              }}
+              transition={{ duration: 1.45, ease: 'easeInOut' }}
+              className="mt-5 w-36 sm:w-44 lg:w-52 h-3.5 sm:h-4 rounded-full bg-text/15 pointer-events-none"
+            />
           </div>
 
-          {/* Result Interface */}
-          <div className="flex flex-col items-center justify-center z-10">
-            <div className="h-32 flex items-center justify-center">
+          {/* Result, Flip CTA & Live Stats */}
+          <div className="w-full flex flex-col items-center gap-3 sm:gap-4 z-10 shrink-0">
+            {/* Fixed-height result slot */}
+            <div className="min-h-[54px] sm:min-h-[68px] flex items-center justify-center">
               <AnimatePresence mode="wait">
                 {!isFlipping ? (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
                     key={result}
-                    className="flex flex-col items-center gap-2"
+                    initial={{ opacity: 0, scale: 0.9, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9, y: -8 }}
+                    transition={{ duration: 0.22 }}
+                    className="flex flex-col items-center"
                   >
-                    <span className="text-8xl font-black text-text uppercase tracking-tighter italic">
+                    <span
+                      className={`text-4xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-none ${
+                        result === 'heads' ? 'text-amber-500' : 'text-indigo-500'
+                      }`}
+                    >
                       <FormattedMessage
                         id={result === 'heads' ? 'flipcoin.result.heads' : 'flipcoin.result.tails'}
                       />
                     </span>
                   </motion.div>
                 ) : (
-                  <div className="flex flex-col items-center gap-6">
-                    <div className="w-64 h-3 bg-surface rounded-full overflow-hidden p-1 border border-border">
-                      <motion.div
-                        className="h-full bg-amber-500 rounded-full"
-                        animate={{ x: [-150, 150] }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+                  <motion.div
+                    key="flipping"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-2.5"
+                  >
+                    {[0, 1, 2].map((dot) => (
+                      <motion.span
+                        key={dot}
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 0.5, repeat: Infinity, delay: dot * 0.12 }}
+                        className="w-2.5 h-2.5 rounded-full bg-amber-500"
                       />
-                    </div>
-                    <span className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.8em] animate-pulse italic">
+                    ))}
+                    <span className="text-xs sm:text-sm font-black text-text/60 uppercase tracking-[0.25em] ml-1">
                       <FormattedMessage id="flipcoin.status.flipping" />
                     </span>
-                  </div>
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Explicit Flip CTA */}
+            {/* Flip Coin CTA */}
             <button
               type="button"
               disabled={isFlipping}
@@ -146,47 +217,76 @@ export const FlipCoin = () => {
                 e.stopPropagation();
                 flip();
               }}
-              className="mt-4 min-h-[48px] px-10 py-3 rounded-2xl bg-amber-500 text-white font-black text-base uppercase tracking-widest active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
+              className="min-h-[48px] px-8 sm:px-10 py-3 rounded-2xl bg-primary text-white font-black text-sm sm:text-base uppercase tracking-widest flex items-center gap-2.5 active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
             >
-              {isFlipping ? 'Flipping...' : 'Flip Coin'}
+              <RotateCw size={18} className={isFlipping ? 'animate-spin' : ''} aria-hidden="true" />
+              <span>{isFlipping ? 'Flipping...' : 'Flip Coin'}</span>
             </button>
 
-            {/* Stats Summary */}
-            <div className="flex gap-6 sm:gap-12 mt-5 bg-surface/40 backdrop-blur-md px-5 sm:px-8 py-3 sm:py-4 rounded-3xl border border-white/50">
-              <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
-                  <FormattedMessage id="flipcoin.stats.total" />
-                </span>
-                <span className="text-3xl font-black text-text italic tabular-nums">{history.length}</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1">
-                  <FormattedMessage id="flipcoin.stats.heads" />
-                </span>
-                <span className="text-3xl font-black text-amber-500 italic tabular-nums">
-                  {headsCount}{' '}
-                  <span className="text-lg opacity-50 ml-1">
-                    {history.length > 0 ? Math.round((headsCount / history.length) * 100) : 0}%
+            {/* Stats Summary Card with Live 50/50 Probability Bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-surface/85 backdrop-blur-md px-4 sm:px-6 py-3 sm:py-4 rounded-2xl sm:rounded-3xl border-2 border-border flex flex-col gap-2.5 cursor-default"
+            >
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                    <FormattedMessage id="flipcoin.stats.total" />
                   </span>
-                </span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-[10px] font-black text-text uppercase tracking-widest mb-1">
-                  <FormattedMessage id="flipcoin.stats.tails" defaultMessage="Tails" />
-                </span>
-                <span className="text-3xl font-black text-text italic tabular-nums">
-                  {tailsCount}{' '}
-                  <span className="text-lg opacity-50 ml-1">
-                    {history.length > 0 ? Math.round((tailsCount / history.length) * 100) : 0}%
+                  <span
+                    data-testid="flipcoin-total"
+                    className="text-2xl sm:text-3xl font-black text-text tabular-nums leading-tight"
+                  >
+                    {history.length}
                   </span>
-                </span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
+                    <FormattedMessage id="flipcoin.stats.heads" />
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-amber-500 tabular-nums leading-tight">
+                    {headsCount}
+                    <span className="text-xs sm:text-sm opacity-70 ml-1">{headsPct}%</span>
+                  </span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="text-[10px] font-black text-indigo-500 uppercase tracking-widest">
+                    <FormattedMessage id="flipcoin.stats.tails" defaultMessage="Tails" />
+                  </span>
+                  <span className="text-2xl sm:text-3xl font-black text-indigo-500 tabular-nums leading-tight">
+                    {tailsCount}
+                    <span className="text-xs sm:text-sm opacity-70 ml-1">{tailsPct}%</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* 50/50 Probability Balance Bar */}
+              <div
+                data-testid="flipcoin-balance-bar"
+                className="h-2.5 w-full rounded-full bg-surface-muted overflow-hidden relative flex"
+                aria-label="Heads vs Tails balance"
+              >
+                <motion.div
+                  animate={{ width: `${headsPct}%` }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                  className="h-full bg-amber-400"
+                />
+                <motion.div
+                  animate={{ width: `${tailsPct}%` }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                  className="h-full bg-indigo-500"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-surface"
+                />
               </div>
             </div>
           </div>
         </div>
       </ToolPanel>
 
-      <div className="w-full lg:w-[380px] shrink-0 flex flex-col gap-6 pb-8 lg:pb-0">
+      <div className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 pb-6 lg:pb-0">
         <HistoryPanel
           title={intl.formatMessage({ id: 'flipcoin.history.title' })}
           className="min-h-[220px] lg:min-h-0"
@@ -196,19 +296,21 @@ export const FlipCoin = () => {
           emptyMessage={intl.formatMessage({ id: 'flipcoin.history.empty' })}
           icon={HistoryIcon}
           itemsPerPage={isMobile ? 4 : 12}
-          listClassName="grid grid-cols-4 gap-4"
+          listClassName="grid grid-cols-4 gap-3"
           renderItem={(h, i) => (
             <motion.div
               key={`${history.length - i}-${h.time}`}
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className={`h-16 lg:h-20 flex items-center justify-center rounded-2xl border-4 transition-all hover:scale-105 italic ${
+              className={`aspect-square max-h-[64px] mx-auto w-full flex items-center justify-center rounded-full border-4 transition-transform hover:scale-105 ${
                 h.result === 'heads'
-                  ? 'bg-amber-400 border-amber-300 text-amber-900'
-                  : 'bg-dark-bg border-slate-700 text-slate-300'
+                  ? 'bg-amber-400 border-amber-200 text-amber-950'
+                  : 'bg-slate-700 border-slate-400 text-slate-100'
               }`}
             >
-              <span className="text-2xl font-black">{h.result === 'heads' ? 'H' : 'T'}</span>
+              <span className="text-xl font-black leading-none">
+                {h.result === 'heads' ? 'H' : 'T'}
+              </span>
             </motion.div>
           )}
         />
@@ -218,24 +320,180 @@ export const FlipCoin = () => {
 };
 
 // Subcomponents
-const CoinFace: React.FC<CoinFaceProps> = ({ label, isBack = false, sparkleClassName }) => (
-  <div
-    className="absolute inset-0 rounded-full border-[12px] border-amber-300 flex items-center justify-center overflow-hidden"
-    style={{
-      backfaceVisibility: 'hidden',
-      transform: isBack ? 'rotateX(180deg) translateZ(8px)' : 'translateZ(8px)',
-      background: 'linear-gradient(135deg, #ffd700 0%, #fbbf24 50%, #d97706 100%)',
-    }}
-  >
-    <div className="w-full h-full flex flex-col items-center justify-center relative">
-      <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/40 to-white/0 translate-y-[-100%] group-hover:translate-y-[100%] transition-transform duration-1000" />
-      <span className="text-[10rem] font-black text-amber-900 italic">{label}</span>
-      <Sparkles size={32} className={`absolute text-white/60 animate-pulse ${sparkleClassName}`} />
+const CoinFace: React.FC<CoinFaceProps> = ({ side, isBack = false }) => {
+  const isHeads = side === 'heads';
+  const gradId = isHeads ? 'coin-gold-face' : 'coin-silver-face';
+  const rimId = isHeads ? 'coin-gold-rim' : 'coin-silver-rim';
+
+  return (
+    <div
+      data-coin-face={side}
+      className="absolute inset-0 rounded-full overflow-hidden"
+      style={{
+        backfaceVisibility: 'hidden',
+        transform: isBack ? 'rotateX(180deg) translateZ(7px)' : 'translateZ(7px)',
+      }}
+    >
+      <svg viewBox="0 0 200 200" className="w-full h-full" aria-hidden="true">
+        <defs>
+          <radialGradient id={gradId} cx="35%" cy="30%" r="72%">
+            {isHeads ? (
+              <>
+                <stop offset="0%" stopColor="#fef08a" />
+                <stop offset="48%" stopColor="#f59e0b" />
+                <stop offset="100%" stopColor="#b45309" />
+              </>
+            ) : (
+              <>
+                <stop offset="0%" stopColor="#f8fafc" />
+                <stop offset="52%" stopColor="#cbd5e1" />
+                <stop offset="100%" stopColor="#64748b" />
+              </>
+            )}
+          </radialGradient>
+          <linearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
+            {isHeads ? (
+              <>
+                <stop offset="0%" stopColor="#fde68a" />
+                <stop offset="50%" stopColor="#d97706" />
+                <stop offset="100%" stopColor="#92400e" />
+              </>
+            ) : (
+              <>
+                <stop offset="0%" stopColor="#fde68a" />
+                <stop offset="50%" stopColor="#94a3b8" />
+                <stop offset="100%" stopColor="#334155" />
+              </>
+            )}
+          </linearGradient>
+        </defs>
+
+        {/* Outer metallic rim */}
+        <circle cx="100" cy="100" r="98" fill={`url(#${rimId})`} />
+
+        {/* Milled reeded edge ticks */}
+        {REED_ANGLES.map((deg) => (
+          <line
+            key={deg}
+            x1="100"
+            y1="4"
+            x2="100"
+            y2="11"
+            stroke={isHeads ? '#78350f' : '#1e293b'}
+            strokeWidth="2"
+            strokeOpacity="0.45"
+            transform={`rotate(${deg} 100 100)`}
+          />
+        ))}
+
+        {/* Inner recessed face */}
+        <circle cx="100" cy="100" r="85" fill={`url(#${gradId})`} />
+        <circle
+          cx="100"
+          cy="100"
+          r="76"
+          fill="none"
+          stroke={isHeads ? '#fef3c7' : '#ffffff'}
+          strokeWidth="2"
+          strokeOpacity="0.55"
+          strokeDasharray="4 4"
+        />
+
+        {/* Top & bottom embossed labels */}
+        <text
+          x="100"
+          y="44"
+          textAnchor="middle"
+          fontSize="14"
+          fontWeight="900"
+          letterSpacing="4"
+          fill={isHeads ? '#78350f' : '#334155'}
+          fillOpacity="0.82"
+        >
+          {isHeads ? 'HEADS' : 'TAILS'}
+        </text>
+        <text
+          x="100"
+          y="167"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="900"
+          letterSpacing="3"
+          fill={isHeads ? '#78350f' : '#334155'}
+          fillOpacity="0.65"
+        >
+          ★ 50 / 50 ★
+        </text>
+
+        {/* Center Emblem */}
+        {isHeads ? (
+          <g transform="translate(100 94)">
+            {/* Crown emblem */}
+            <path
+              d="M -30 -10 L -22 -30 L -8 -16 L 0 -36 L 8 -16 L 22 -30 L 30 -10 Z"
+              fill="#78350f"
+              fillOpacity="0.22"
+              stroke="#78350f"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <rect
+              x="-30"
+              y="-6"
+              width="60"
+              height="9"
+              rx="3"
+              fill="#78350f"
+              fillOpacity="0.3"
+            />
+            <text
+              x="0"
+              y="40"
+              textAnchor="middle"
+              fontSize="44"
+              fontWeight="900"
+              fill="#78350f"
+            >
+              H
+            </text>
+          </g>
+        ) : (
+          <g transform="translate(100 94)">
+            {/* Star crest emblem */}
+            <polygon
+              points="0,-38 9,-16 32,-16 14,-2 20,20 0,7 -20,20 -14,-2 -32,-16 -9,-16"
+              fill="#1e293b"
+              fillOpacity="0.16"
+              stroke="#334155"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <text
+              x="0"
+              y="45"
+              textAnchor="middle"
+              fontSize="44"
+              fontWeight="900"
+              fill="#1e293b"
+            >
+              T
+            </text>
+          </g>
+        )}
+      </svg>
+
+      {/* Diagonal glossy sheen sweep */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/35 to-white/0 -translate-y-full group-hover:translate-y-full transition-transform duration-1000 pointer-events-none"
+      />
     </div>
-  </div>
-);
+  );
+};
 
 // Static content
+const REED_ANGLES = Array.from({ length: 36 }, (_, i) => i * 10);
+
 const HELP_CONTENT = (
   <HelpSteps prefix="flipcoin" stepCount={4} />
 );
@@ -249,7 +507,6 @@ interface FlipHistoryEntry {
 }
 
 interface CoinFaceProps {
-  label: string;
+  side: CoinSide;
   isBack?: boolean;
-  sparkleClassName: string;
 }

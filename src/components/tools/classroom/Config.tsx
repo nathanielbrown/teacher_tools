@@ -2,10 +2,17 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Trees, Sparkles, Moon } from 'lucide-react';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, SOUND_THEMES, downloadJSON, readFileAsText, storage } from '@utils';
+import { STORAGE_KEYS } from '@data/storageKeys';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { FlagIcon } from '@shared';
 import { WordManager } from '../literacy/WordManager';
 import { StatsDashboard } from './Config/StatsDashboard';
+import {
+  MAX_BACKUP_BYTES,
+  isSafeBackupStorageKey,
+  parseBackupPayload,
+  sanitizeImportedSettings,
+} from './Config/backup';
 import { useToolHeader } from '@contexts/HeaderContext';
 
 const SOUND_THEME_META: Record<string, { defaultLabel: string; emoji: string }> = {
@@ -181,11 +188,14 @@ export const Config = () => {
     const dataToExport: Record<string, unknown> = {};
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      const isAppKey = key && (key.startsWith('teacherTools') || key.includes('_') || key === 'gdprConsent');
-      if (isAppKey) {
+      if (key && isSafeBackupStorageKey(key)) {
         const item = storage.getItem(key);
-        if (item) {
-          dataToExport[key] = JSON.parse(item);
+        if (item !== null) {
+          try {
+            dataToExport[key] = JSON.parse(item);
+          } catch {
+            dataToExport[key] = item;
+          }
         }
       }
     }
@@ -197,24 +207,24 @@ export const Config = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > MAX_BACKUP_BYTES) {
+      alert(intl.formatMessage({ id: 'config.alert.import_failed', defaultMessage: "Failed to parse the imported JSON file. Please make sure it's a valid backup." }));
+      e.target.value = '';
+      return;
+    }
+
     void readFileAsText(file)
       .then((text) => {
-        const importedData = JSON.parse(text);
+        const { entries, rawSettings } = parseBackupPayload(text);
 
-        Object.keys(importedData).forEach((key) => {
-          const isAppKey = key && (key.startsWith('teacherTools') || key.includes('_') || key === 'gdprConsent');
-          if (isAppKey) {
-            storage.setItem(key, JSON.stringify(importedData[key]));
-          }
+        entries.forEach(([key, serialized]) => {
+          storage.setItem(key, serialized);
         });
 
-        if (importedData['teacherToolsSettings']) {
-          const importedSettings = importedData['teacherToolsSettings'];
-          if (importedSettings.theme === 'early-years') {
-            importedSettings.theme = 'primary';
-            storage.setItem('teacherToolsSettings', JSON.stringify(importedSettings));
-          }
-          setSettings(importedSettings);
+        if (rawSettings !== undefined) {
+          const sanitized = sanitizeImportedSettings(rawSettings, settings);
+          storage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(sanitized));
+          setSettings(sanitized);
         }
 
         window.location.reload();

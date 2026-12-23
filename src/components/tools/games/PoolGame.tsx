@@ -23,14 +23,18 @@ import {
   computeShotPrediction,
 } from './PoolGame/physics';
 
+const TABLE_VISUAL_PAD = 40;
+
 export const PoolGame: React.FC = () => {
   const { settings } = useSettings();
   const isMobile = useIsMobile();
 
+  const stageRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Matter.Engine | null>(null);
   const renderRef = useRef<Matter.Render | null>(null);
 
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [balls, setBalls] = useState<PoolBall[]>([]);
   const [cueBall, setCueBall] = useState<PoolBall | null>(null);
   const [isAiming, setIsAiming] = useState(false);
@@ -117,10 +121,39 @@ export const PoolGame: React.FC = () => {
     onReset: initPhysics,
   });
 
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const updateStageSize = () => {
+      const rect = el.getBoundingClientRect();
+      setStageSize({ width: rect.width, height: rect.height });
+    };
+    const resizeObserver = new ResizeObserver(updateStageSize);
+    resizeObserver.observe(el);
+    window.addEventListener('resize', updateStageSize);
+    updateStageSize();
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updateStageSize);
+    };
+  }, []);
+
+  const isRotated = isMobile && (stageSize.width === 0 || stageSize.height >= stageSize.width);
+  const logicalWidth = isRotated
+    ? TABLE_HEIGHT + TABLE_VISUAL_PAD * 2
+    : TABLE_WIDTH + TABLE_VISUAL_PAD * 2;
+  const logicalHeight = isRotated
+    ? TABLE_WIDTH + TABLE_VISUAL_PAD * 2
+    : TABLE_HEIGHT + TABLE_VISUAL_PAD * 2;
+  const tableScale =
+    stageSize.width > 0 && stageSize.height > 0
+      ? Math.min(stageSize.width / logicalWidth, stageSize.height / logicalHeight)
+      : 1;
+
   const updateAim = useCallback(
     (clientX: number, clientY: number) => {
       if (!containerRef.current || !cueBall || !engineRef.current) return;
-      const point = getTablePoint(clientX, clientY, containerRef.current);
+      const point = getTablePoint(clientX, clientY, containerRef.current, isRotated);
       const origin = aimOriginRef.current ?? cueBall;
       const dx = point.x - origin.x;
       const dy = point.y - origin.y;
@@ -130,7 +163,7 @@ export const PoolGame: React.FC = () => {
       setPower(Math.min(dist / 2, 50));
       setPrediction(dist >= 10 ? computeShotPrediction(engineRef.current, cueBall, relativeAim) : null);
     },
-    [cueBall]
+    [cueBall, isRotated]
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -142,7 +175,7 @@ export const PoolGame: React.FC = () => {
     if (isMoving) return;
 
     e.currentTarget.setPointerCapture(e.pointerId);
-    const startPt = getTablePoint(e.clientX, e.clientY, containerRef.current);
+    const startPt = getTablePoint(e.clientX, e.clientY, containerRef.current, isRotated);
     aimOriginRef.current = startPt;
     isAimCancelledRef.current = false;
     setIsAiming(true);
@@ -192,23 +225,33 @@ export const PoolGame: React.FC = () => {
   };
 
   return (
-    <ToolPanel baseWidth={isMobile ? 500 : 1200} baseHeight={800}>
-      <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden group bg-[#1a1a1a] rounded-card border-[12px] border-[#3e2723]">
+    <ToolPanel scalable={false}>
+      <div className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-center relative overflow-hidden group bg-[#1a1a1a] rounded-card border-[8px] sm:border-[12px] border-[#3e2723]">
         <div className="tool-grid-bg opacity-30 pointer-events-none" />
 
         <div
-          ref={containerRef}
-          className="relative overflow-visible z-10 touch-none cursor-crosshair"
-          style={{
-            width: TABLE_WIDTH,
-            height: TABLE_HEIGHT,
-            background: 'radial-gradient(ellipse at center, #1e824c 0%, #0a3d1c 100%)',
-          }}
+          ref={stageRef}
+          className="flex-1 min-h-0 w-full relative flex items-center justify-center overflow-hidden touch-none cursor-crosshair"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
         >
+          <div
+            ref={containerRef}
+            data-testid="pool-table"
+            data-rotated={isRotated ? 'true' : 'false'}
+            className="relative overflow-visible z-10 pointer-events-none shrink-0"
+            style={{
+              width: TABLE_WIDTH,
+              height: TABLE_HEIGHT,
+              transform: isRotated
+                ? `scale(${tableScale}) rotate(-90deg)`
+                : `scale(${tableScale})`,
+              transformOrigin: 'center center',
+              background: 'radial-gradient(ellipse at center, #1e824c 0%, #0a3d1c 100%)',
+            }}
+          >
           <svg
             width={TABLE_WIDTH}
             height={TABLE_HEIGHT}
@@ -320,7 +363,8 @@ export const PoolGame: React.FC = () => {
                       prediction.targetPath.x,
                       prediction.targetPath.y,
                       prediction.targetPath.dx,
-                      prediction.targetPath.dy
+                      prediction.targetPath.dy,
+                      isRotated
                     )}
                   </>
                 )}
@@ -355,7 +399,8 @@ export const PoolGame: React.FC = () => {
                       prediction.impact.x,
                       prediction.impact.y,
                       prediction.bouncePath.dx,
-                      prediction.bouncePath.dy
+                      prediction.bouncePath.dy,
+                      isRotated
                     )}
                   </>
                 )}
@@ -373,6 +418,8 @@ export const PoolGame: React.FC = () => {
                   const endX = cueBall.x + r * Math.cos(angleRad);
                   const endY = cueBall.y + r * Math.sin(angleRad);
                   const largeArcFlag = angleDeg > 180 ? 1 : 0;
+                  const angleTextX = cueBall.x + (r + 20) * Math.cos(angleRad / 2);
+                  const angleTextY = cueBall.y + (r + 20) * Math.sin(angleRad / 2);
                   return (
                     <g>
                       <line
@@ -390,13 +437,14 @@ export const PoolGame: React.FC = () => {
                         strokeWidth="2.5"
                       />
                       <text
-                        x={cueBall.x + (r + 20) * Math.cos(angleRad / 2)}
-                        y={cueBall.y + (r + 20) * Math.sin(angleRad / 2)}
+                        x={angleTextX}
+                        y={angleTextY}
                         fill="white"
                         fontSize="14"
                         textAnchor="middle"
                         alignmentBaseline="middle"
                         fontWeight="black"
+                        transform={isRotated ? `rotate(90, ${angleTextX}, ${angleTextY})` : undefined}
                       >
                         {angleDeg}°
                       </text>
@@ -457,41 +505,78 @@ export const PoolGame: React.FC = () => {
               </g>
             ))}
           </svg>
-        </div>
-
-        <div className="absolute bottom-6 right-6 lg:bottom-12 lg:right-12 flex items-center gap-4 z-20">
-          {isAiming && (
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                handleCancelShot();
-              }}
-              className="min-h-[44px] px-4 py-2 rounded-2xl bg-rose-600 text-white text-xs font-black uppercase tracking-widest"
-            >
-              Cancel Shot
-            </button>
-          )}
-          <div className="flex items-center gap-4 bg-white/5 border-2 border-white/10 p-4 lg:p-6 rounded-[2rem] backdrop-blur-md pointer-events-none">
-            <div className="text-right">
-              <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none">
-                Aim &amp; Shoot
-              </p>
-              <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1.5 leading-none">
-                {isMobile ? 'Drag Anywhere' : 'Drag Cue Ball'}
-              </p>
-            </div>
-            <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white border border-white/20">
-              <MousePointer2 size={20} strokeWidth={3} />
-            </div>
           </div>
         </div>
+
+        {isMobile ? (
+          <div className="shrink-0 w-full px-3 py-2 bg-black/40 border-t border-white/10 flex items-center justify-between gap-2 z-20">
+            <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
+              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-white border border-white/20 shrink-0">
+                <MousePointer2 size={16} strokeWidth={3} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none">
+                  Aim &amp; Shoot
+                </p>
+                <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1 leading-none">
+                  Drag Anywhere
+                </p>
+              </div>
+            </div>
+            {isAiming && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  handleCancelShot();
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-2xl bg-rose-600 text-white text-xs font-black uppercase tracking-widest shrink-0"
+              >
+                Cancel Shot
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="absolute bottom-12 right-12 flex items-center gap-4 z-20">
+            {isAiming && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  handleCancelShot();
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-2xl bg-rose-600 text-white text-xs font-black uppercase tracking-widest"
+              >
+                Cancel Shot
+              </button>
+            )}
+            <div className="flex items-center gap-4 bg-white/5 border-2 border-white/10 p-6 rounded-[2rem] backdrop-blur-md pointer-events-none">
+              <div className="text-right">
+                <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none">
+                  Aim &amp; Shoot
+                </p>
+                <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1.5 leading-none">
+                  Drag Cue Ball
+                </p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white border border-white/20">
+                <MousePointer2 size={20} strokeWidth={3} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </ToolPanel>
   );
 };
 
-const renderCompassAngle = (cx: number, cy: number, targetDx: number, targetDy: number) => {
+const renderCompassAngle = (
+  cx: number,
+  cy: number,
+  targetDx: number,
+  targetDy: number,
+  isRotated = false
+) => {
   const angleRad = Math.atan2(targetDy, targetDx);
   const compassRad = Math.atan2(targetDx, -targetDy);
   let compassDeg = Math.round((compassRad * 180) / Math.PI);
@@ -503,6 +588,8 @@ const renderCompassAngle = (cx: number, cy: number, targetDx: number, targetDy: 
   const endY = cy + r * Math.sin(angleRad);
   const largeArcFlag = compassDeg > 180 ? 1 : 0;
   const bisectAngle = -Math.PI / 2 + compassRad / 2;
+  const textX = cx + (r + 15) * Math.cos(bisectAngle);
+  const textY = cy + (r + 15) * Math.sin(bisectAngle);
 
   return (
     <g>
@@ -522,13 +609,14 @@ const renderCompassAngle = (cx: number, cy: number, targetDx: number, targetDy: 
         strokeWidth="1.5"
       />
       <text
-        x={cx + (r + 15) * Math.cos(bisectAngle)}
-        y={cy + (r + 15) * Math.sin(bisectAngle)}
+        x={textX}
+        y={textY}
         fill="white"
         fontSize="10"
         textAnchor="middle"
         alignmentBaseline="middle"
         fontWeight="bold"
+        transform={isRotated ? `rotate(90, ${textX}, ${textY})` : undefined}
       >
         {compassDeg}°
       </text>

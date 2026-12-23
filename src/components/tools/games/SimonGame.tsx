@@ -14,6 +14,9 @@ import { useIsMobile, useLocalStorage } from '@hooks';
 import { audioEngine } from '@utils';
 
 // 1. Constants
+const NOTE_DURATION_SEC = 0.4;
+const NOTE_HIGHLIGHT_MS = 400;
+
 const COLORS = [
   { id: 0, color: 'green', bg: 'bg-green-500', activeBg: 'bg-green-300', freq: 415.30 },
   { id: 1, color: 'red', bg: 'bg-red-500', activeBg: 'bg-red-300', freq: 311.13 },
@@ -44,15 +47,24 @@ export const SimonGame = () => {
   const [activeButton, setActiveButton] = useState<number | null>(null);
   const [highScore, setHighScore] = useLocalStorage<number>('simon_game_high_score', 0);
   const playbackAbortRef = useRef(0);
+  const activeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       playbackAbortRef.current += 1;
+      if (activeTimeoutRef.current) {
+        clearTimeout(activeTimeoutRef.current);
+        activeTimeoutRef.current = null;
+      }
     };
   }, []);
 
   const resetGame = useCallback(() => {
     playbackAbortRef.current += 1;
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+      activeTimeoutRef.current = null;
+    }
     setGameState('menu');
     setSequence([]);
     setUserStep(0);
@@ -62,6 +74,10 @@ export const SimonGame = () => {
 
   const playSequence = useCallback(async (newSequence: number[]) => {
     const token = ++playbackAbortRef.current;
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+      activeTimeoutRef.current = null;
+    }
     setGameState('playback');
     await new Promise(r => setTimeout(r, 800));
     if (playbackAbortRef.current !== token) return;
@@ -72,7 +88,7 @@ export const SimonGame = () => {
       const colorObj = COLORS[colorId];
       
       setActiveButton(colorId);
-      audioEngine.playTone(colorObj.freq, 0.4);
+      audioEngine.playTone(colorObj.freq, NOTE_DURATION_SEC);
       await new Promise(r => setTimeout(r, 500));
       if (playbackAbortRef.current !== token) return;
       setActiveButton(null);
@@ -96,9 +112,15 @@ export const SimonGame = () => {
     if (gameState !== 'playing') return;
     
     const colorObj = COLORS[id];
-    audioEngine.playTone(colorObj.freq, 0.2);
+    audioEngine.playTone(colorObj.freq, NOTE_DURATION_SEC);
+    if (activeTimeoutRef.current) {
+      clearTimeout(activeTimeoutRef.current);
+    }
     setActiveButton(id);
-    setTimeout(() => setActiveButton(null), 200);
+    activeTimeoutRef.current = setTimeout(() => {
+      setActiveButton(null);
+      activeTimeoutRef.current = null;
+    }, NOTE_HIGHLIGHT_MS);
 
     if (id === sequence[userStep]) {
       if (userStep === sequence.length - 1) {

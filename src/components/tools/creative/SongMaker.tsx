@@ -5,11 +5,6 @@ import {
   Square,
   Clock,
   Paintbrush,
-  Circle,
-  Triangle,
-  Star,
-  Pentagon,
-  Diamond,
   Download,
   Minus,
   Plus,
@@ -20,6 +15,7 @@ import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { audioEngine, exportMidi } from '@utils';
 import { INSTRUMENTS, PERCUSSION } from './SongMaker/songData';
+import { InstrumentIcon } from './SongMaker/InstrumentIcon';
 
 // 1. Constants
 const SCALES = {
@@ -42,19 +38,6 @@ const HELP_INFO = <HelpSteps italic prefix="songmaker" stepCount={4} />;
 // 6. Functions
 const midiToFreq = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-
-const ShapeIcon = ({ shape, className, size = 16 }: { shape: string, className?: string, size?: number }) => {
-  switch (shape) {
-    case 'circle': return <Circle size={size} className={className} />;
-    case 'square': return <Square size={size} className={className} />;
-    case 'triangle': return <Triangle size={size} className={className} />;
-    case 'pentagon': return <Pentagon size={size} className={className} />;
-    case 'star': return <Star size={size} className={className} />;
-    case 'diamond': return <Diamond size={size} className={className} />;
-    default: return null;
-  }
-};
-
 // 7. Component
 export const SongMaker = () => {
   const { settings } = useSettings();
@@ -64,9 +47,23 @@ export const SongMaker = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeStep, setActiveStep] = useState(-1);
   const [activeBar, setActiveBar] = useState(0);
+  const [pulseCounts, setPulseCounts] = useState<Record<string, number>>({});
   const gridRef = useRef<HTMLDivElement>(null);
   const isPaintingRef = useRef(false);
   const paintValueRef = useRef<string | null>(null);
+  const stepRef = useRef(-1);
+
+  const triggerPulse = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    const uniqueIds = Array.from(new Set(ids));
+    setPulseCounts((prev) => {
+      const next = { ...prev };
+      uniqueIds.forEach((id) => {
+        next[id] = (next[id] ?? 0) + 1;
+      });
+      return next;
+    });
+  }, []);
   const [config, setConfig] = useLocalStorage('song_maker_config', {
     bars: 2,
     beatsPerBar: 2,
@@ -129,6 +126,8 @@ export const SongMaker = () => {
     
     setIsPlaying(false);
     setActiveStep(-1);
+    stepRef.current = -1;
+    setPulseCounts({});
     audioEngine.playTick(settings.soundTheme);
   }, [settings.soundTheme, setConfig, setTempo, setGrid]);
 
@@ -181,10 +180,12 @@ export const SongMaker = () => {
       if (current !== perc.id) {
         nextValue = perc.id;
         audioEngine.playDrum(perc.id);
+        triggerPulse([perc.id]);
       }
     } else if (current !== selectedInstrument.id) {
       nextValue = selectedInstrument.id;
       audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+      triggerPulse([selectedInstrument.id]);
     }
 
     isPaintingRef.current = true;
@@ -200,13 +201,19 @@ export const SongMaker = () => {
       const perc = PERCUSSION[r - notes.length];
       const nextPerc = value ? perc.id : null;
       if (grid[r]?.[c] !== nextPerc) {
-        if (nextPerc) audioEngine.playDrum(perc.id);
+        if (nextPerc) {
+          audioEngine.playDrum(perc.id);
+          triggerPulse([perc.id]);
+        }
         applyCellPaint(r, c, nextPerc);
       }
     } else {
       const nextNote = value ? selectedInstrument.id : null;
       if (grid[r]?.[c] !== nextNote) {
-        if (nextNote) audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+        if (nextNote) {
+          audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+          triggerPulse([selectedInstrument.id]);
+        }
         applyCellPaint(r, c, nextNote);
       }
     }
@@ -228,29 +235,37 @@ export const SongMaker = () => {
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     if (isPlaying) {
-      const interval = (60 / tempo) * 1000 / config.splits;
+      const stepSeconds = 60 / tempo / config.splits;
+      const interval = stepSeconds * 1000;
+      const noteDuration = Math.max(0.18, Math.min(0.85, stepSeconds * 0.92));
       timer = setInterval(() => {
-        setActiveStep(prev => {
-          const next = (prev + 1) % cols;
-          grid.forEach((row, rIdx) => {
-            if (row[next]) {
-              if (rIdx >= notes.length) {
-                const perc = PERCUSSION[rIdx - notes.length];
-                audioEngine.playDrum(perc.id);
-              } else {
-                audioEngine.playInstrument(midiToFreq(notes[rIdx]), row[next], 0.2);
-              }
-            }
-          });
-          return next;
+        const next = (stepRef.current + 1) % cols;
+        stepRef.current = next;
+        setActiveStep(next);
+
+        const triggeredIds: string[] = [];
+        grid.forEach((row, rIdx) => {
+          const cellVal = row[next];
+          if (!cellVal) return;
+          if (rIdx >= notes.length) {
+            const perc = PERCUSSION[rIdx - notes.length];
+            audioEngine.playDrum(perc.id);
+            triggeredIds.push(perc.id);
+          } else {
+            audioEngine.playInstrument(midiToFreq(notes[rIdx]), cellVal, noteDuration);
+            triggeredIds.push(cellVal);
+          }
         });
+
+        triggerPulse(triggeredIds);
       }, interval);
     }
     return () => clearInterval(timer);
-  }, [isPlaying, tempo, grid, cols, config.splits, notes]);
+  }, [isPlaying, tempo, grid, cols, config.splits, notes, triggerPulse]);
 
   useEffect(() => {
     if (!isPlaying && activeStep !== -1) {
+      stepRef.current = -1;
       const timer = setTimeout(() => setActiveStep(-1), 0);
       return () => clearTimeout(timer);
     }
@@ -359,29 +374,52 @@ export const SongMaker = () => {
       <ToolPanel baseWidth={isMobile ? 500 : 1200} baseHeight={800} alignTop fluid>
         <div className="flex flex-col lg:flex-row w-full h-full gap-3 lg:gap-6 p-2 sm:p-4 lg:p-6 italic overflow-hidden">
           {/* Palette (Horizontal bar on mobile, Sidebar on desktop) */}
-          <div className="w-full lg:w-24 shrink-0 flex flex-row lg:flex-col gap-3 lg:gap-4 py-1 lg:py-6 items-center overflow-x-auto no-scrollbar">
+          <div className="w-full lg:w-24 shrink-0 flex flex-row lg:flex-col gap-3 lg:gap-4 p-1.5 lg:py-6 lg:px-2 items-center overflow-x-auto no-scrollbar">
             <div className="hidden lg:flex items-center justify-center mb-2 text-neutral-400">
               <Paintbrush size={24} />
             </div>
             <div className="flex flex-row lg:flex-col gap-2.5 lg:gap-5 shrink-0">
-              {INSTRUMENTS.map(inst => (
-                <div key={inst.id} className="flex flex-col items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedInstrument(inst)}
-                    className={`w-12 h-12 lg:w-16 lg:h-16 rounded-2xl border-4 transition-all flex items-center justify-center group touch-manipulation ${selectedInstrument.id === inst.id ? 'bg-surface border-primary' : 'bg-surface border-white text-neutral-400 hover:border-primary/20'}`}
-                    title={inst.label}
-                    aria-label={inst.label}
-                  >
-                    <div className="w-8 h-8 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ backgroundColor: inst.color }}>
-                      <ShapeIcon shape={inst.shape} className="text-white fill-white/20" size={isMobile ? 18 : 22} />
-                    </div>
-                  </button>
-                  <span className={`text-[8px] font-black uppercase tracking-[0.15em] text-center leading-none ${selectedInstrument.id === inst.id ? 'text-primary' : 'text-neutral-400'}`}>
-                    {inst.label}
-                  </span>
-                </div>
-              ))}
+              {INSTRUMENTS.map((inst) => {
+                const pulseCount = pulseCounts[inst.id] ?? 0;
+                return (
+                  <div key={inst.id} className="flex flex-col items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInstrument(inst)}
+                      data-testid={`instrument-btn-${inst.id}`}
+                      data-pulse-count={pulseCount}
+                      className={`relative w-12 h-12 lg:w-16 lg:h-16 rounded-2xl border-4 transition-all flex items-center justify-center group touch-manipulation ${selectedInstrument.id === inst.id ? 'bg-surface border-primary' : 'bg-surface border-white text-neutral-400 hover:border-primary/20'}`}
+                      title={inst.label}
+                      aria-label={inst.label}
+                    >
+                      {pulseCount > 0 && (
+                        <motion.span
+                          key={`ring-${pulseCount}`}
+                          initial={{ scale: 0.92, opacity: 0.75 }}
+                          animate={{ scale: 1.32, opacity: 0 }}
+                          transition={{ duration: 0.3, ease: 'easeOut' }}
+                          className="absolute inset-0 rounded-2xl border-2 pointer-events-none"
+                          style={{ borderColor: inst.color }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <motion.div
+                        key={pulseCount}
+                        initial={pulseCount > 0 ? { scale: 1.26 } : false}
+                        animate={{ scale: 1 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 16 }}
+                        className="w-8 h-8 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: inst.color }}
+                      >
+                        <InstrumentIcon instrumentId={inst.id} className="text-white" size={isMobile ? 22 : 28} />
+                      </motion.div>
+                    </button>
+                    <span className={`text-[8px] font-black uppercase tracking-[0.15em] text-center leading-none ${selectedInstrument.id === inst.id ? 'text-primary' : 'text-neutral-400'}`}>
+                      {inst.label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex flex-row lg:flex-col gap-2 lg:mt-4 shrink-0 ml-auto lg:ml-0 lg:w-full">
@@ -441,16 +479,32 @@ export const SongMaker = () => {
                         </div>
                       );
                     })}
-                    {PERCUSSION.map((perc, i) => (
-                      <div
-                        key={perc.id}
-                        className={`h-11 shrink-0 flex items-center justify-center text-[10px] font-black uppercase text-neutral-400
-                          ${i === 0 ? 'border-t-4 border-black mt-1' : ''}
-                        `}
-                      >
-                        {perc.label}
-                      </div>
-                    ))}
+                    {PERCUSSION.map((perc, i) => {
+                      const percPulse = pulseCounts[perc.id] ?? 0;
+                      return (
+                        <div
+                          key={perc.id}
+                          data-testid={`percussion-label-${perc.id}`}
+                          data-pulse-count={percPulse}
+                          className={`h-11 shrink-0 flex items-center justify-center text-neutral-400
+                            ${i === 0 ? 'border-t-4 border-black mt-1' : ''}
+                          `}
+                        >
+                          <motion.div
+                            key={percPulse}
+                            initial={percPulse > 0 ? { scale: 1.24 } : false}
+                            animate={{ scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 480, damping: 18 }}
+                            className="flex flex-col items-center justify-center gap-0.5"
+                          >
+                            <InstrumentIcon instrumentId={perc.id} size={16} className="text-neutral-500" />
+                            <span className="text-[8px] font-black uppercase tracking-wider leading-none">
+                              {perc.label}
+                            </span>
+                          </motion.div>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {/* Music Grid */}
@@ -477,10 +531,13 @@ export const SongMaker = () => {
                             const isPercussion = r >= notes.length;
                             const isFirstPercussion = r === notes.length;
                             const item = isPercussion ? PERCUSSION[r - notes.length] : INSTRUMENTS.find(i => i.id === cellVal);
+                            const isCellPlaying = isPlaying && activeStep === c && Boolean(cellVal);
+                            const isLightCell = cellVal === 'hihat' || cellVal === 'symbol';
 
                             return (
                               <div
                                 key={r}
+                                data-testid={`song-cell-${r}-${c}`}
                                 onPointerDown={(e) => {
                                   if (e.button !== 0 && e.pointerType === 'mouse') return;
                                   handleCellPointerDown(r, c);
@@ -493,15 +550,22 @@ export const SongMaker = () => {
                               >
                                 {cellVal && (
                                   <motion.div
-                                    layoutId={`cell-${r}-${c}`}
                                     initial={{ scale: 0 }}
-                                    animate={{ scale: 1 }}
-                                    className="w-full h-full flex items-center justify-center"
+                                    animate={isCellPlaying ? { scale: [1, 1.18, 1] } : { scale: 1 }}
+                                    transition={
+                                      isCellPlaying
+                                        ? { duration: 0.22, ease: 'easeOut' }
+                                        : { type: 'spring', stiffness: 420, damping: 24 }
+                                    }
+                                    data-playing={isCellPlaying ? 'true' : 'false'}
+                                    className={`w-full h-full flex items-center justify-center ${isCellPlaying ? 'relative z-20 brightness-110' : ''}`}
                                     style={{ backgroundColor: item?.color }}
                                   >
-                                    {!isPercussion && (
-                                      <ShapeIcon shape={item?.shape || 'circle'} className="text-white/40 fill-white/10" size={16} />
-                                    )}
+                                    <InstrumentIcon
+                                      instrumentId={cellVal}
+                                      className={isLightCell ? 'text-slate-700/80' : 'text-white/85'}
+                                      size={18}
+                                    />
                                   </motion.div>
                                 )}
                                 {activeStep === c && !cellVal && (

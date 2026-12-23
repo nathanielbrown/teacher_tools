@@ -36,6 +36,10 @@ const TRACK_TOP_Y = 66;
 const TRACK_BOTTOM_Y = 236;
 const TRACK_HEIGHT = TRACK_BOTTOM_Y - TRACK_TOP_Y; // 170px -> 10 cm
 const SCALE_CX = 180;
+const WEIGHT_SPACING = 44;
+const MAX_WEIGHT_WIDTH = Math.max(...WEIGHTS.map((w) => w.width));
+const LOAD_BAR_HALF_WIDTH =
+  ((MAX_ATTACHED_WEIGHTS - 1) * WEIGHT_SPACING) / 2 + MAX_WEIGHT_WIDTH / 2 + 4;
 
 const HELP_CONTENT = (
   <HelpSteps prefix="springscales" stepCount={4} />
@@ -407,7 +411,7 @@ export const SpringScales: React.FC = () => {
         {/* SVG Spring Scale Apparatus */}
         <div className="flex-1 min-h-[220px] relative rounded-[var(--radius-inner)] border-2 border-border bg-background overflow-hidden flex items-center justify-center">
           <svg
-            viewBox="0 0 460 440"
+            viewBox="0 0 460 456"
             className="w-full h-full max-h-full"
             role="img"
             aria-label={intl.formatMessage({
@@ -600,9 +604,10 @@ export const SpringScales: React.FC = () => {
                   strokeLinecap="round"
                 />
                 <line
-                  x1={95}
+                  data-testid="springscales-load-bar"
+                  x1={SCALE_CX - LOAD_BAR_HALF_WIDTH}
                   y1={rodBottomY + 24}
-                  x2={265}
+                  x2={SCALE_CX + LOAD_BAR_HALF_WIDTH}
                   y2={rodBottomY + 24}
                   stroke="var(--color-neutral-700)"
                   strokeWidth="5"
@@ -612,9 +617,8 @@ export const SpringScales: React.FC = () => {
                 {/* Hanging Weights */}
                 {attachedWeights.map((w, idx) => {
                   const total = attachedWeights.length;
-                  const spacing = 44;
-                  const startX = SCALE_CX - ((total - 1) * spacing) / 2;
-                  const wx = startX + idx * spacing;
+                  const startX = SCALE_CX - ((total - 1) * WEIGHT_SPACING) / 2;
+                  const wx = startX + idx * WEIGHT_SPACING;
                   const wy = rodBottomY + 28;
                   return (
                     <g

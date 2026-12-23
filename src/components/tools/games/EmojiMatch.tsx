@@ -33,7 +33,7 @@ const LEVELS: readonly MemoryMatchLevelOption<EmojiLevel>[] = [
     color: '#10b981',
     icon: Star,
     getGridCols: (isMobile) => (isMobile ? 2 : 4),
-    cardTextClass: 'text-5xl sm:text-6xl',
+    cardTextClass: 'text-6xl sm:text-7xl lg:text-8xl leading-none not-italic',
   },
   {
     key: 'medium',
@@ -42,7 +42,7 @@ const LEVELS: readonly MemoryMatchLevelOption<EmojiLevel>[] = [
     color: '#6366f1',
     icon: Zap,
     getGridCols: () => 4,
-    cardTextClass: 'text-3xl sm:text-5xl',
+    cardTextClass: 'text-5xl sm:text-6xl lg:text-7xl leading-none not-italic',
   },
   {
     key: 'hard',
@@ -51,7 +51,7 @@ const LEVELS: readonly MemoryMatchLevelOption<EmojiLevel>[] = [
     color: '#f43f5e',
     icon: Brain,
     getGridCols: (isMobile) => (isMobile ? 6 : 9),
-    cardTextClass: 'text-2xl sm:text-4xl',
+    cardTextClass: 'text-3xl sm:text-5xl lg:text-6xl leading-none not-italic',
   },
 ];
 

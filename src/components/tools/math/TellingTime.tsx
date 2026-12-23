@@ -20,7 +20,7 @@ import {
   SettingsToggle,
   ToolPanel,
 } from '@shared';
-import { useIsMobile, useLocalStorage, useQuizSession } from '@hooks';
+import { useLocalStorage, useQuizSession } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, speak } from '@utils';
@@ -60,7 +60,6 @@ const MODE_ICONS: Record<TimePracticeMode, React.FC<{ className?: string }>> = {
 
 export const TellingTime: React.FC = () => {
   const intl = useIntl();
-  const isMobile = useIsMobile();
   const { settings } = useSettings();
 
   const [prefs, setPrefs] = useLocalStorage<TellingTimeSettings>(
@@ -339,13 +338,15 @@ export const TellingTime: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1200}
-        padding={16}
-      >
-        <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-4 sm:p-6">
+      <ToolPanel scalable={false}>
+        <div
+          data-testid="tellingtime-stage"
+          className={`flex-1 flex flex-col w-full h-full min-h-0 ${
+            quiz.gameState === 'playing'
+              ? 'overflow-hidden lg:overflow-y-auto p-2.5 sm:p-4 lg:p-6'
+              : 'overflow-y-auto p-3 sm:p-5 lg:p-6'
+          }`}
+        >
         {quiz.gameState === 'menu' && (
           <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 max-w-5xl mx-auto w-full">
             <div className="flex flex-col items-center gap-3 shrink-0">
@@ -474,10 +475,13 @@ export const TellingTime: React.FC = () => {
         )}
 
         {quiz.gameState === 'playing' && currentQ && (
-          <div className="flex-1 flex flex-col items-center justify-center gap-5 max-w-5xl mx-auto w-full">
+          <div
+            data-testid="tellingtime-playing"
+            className="flex-1 flex flex-col items-center justify-start lg:justify-center gap-2 sm:gap-4 lg:gap-5 max-w-5xl mx-auto w-full min-h-0"
+          >
             {prefs.mode === 'read' && (
-              <div className="flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 w-full">
-                <div className="w-full max-w-[320px] shrink-0">
+              <div className="flex flex-col lg:flex-row items-center justify-center gap-3 sm:gap-5 lg:gap-10 w-full">
+                <div className="w-[196px] h-[196px] sm:w-[260px] sm:h-[260px] lg:w-[320px] lg:h-[320px] shrink-0">
                   <PracticeClock
                     time={currentQ.target}
                     interactive={false}
@@ -487,15 +491,15 @@ export const TellingTime: React.FC = () => {
                   />
                 </div>
 
-                <div className="w-full max-w-md space-y-4">
-                  <h3 className="text-xl sm:text-2xl font-black text-center lg:text-left">
+                <div className="w-full max-w-md space-y-2 sm:space-y-4">
+                  <h3 className="text-base sm:text-xl lg:text-2xl font-black text-center lg:text-left leading-tight">
                     <FormattedMessage
                       id="tellingtime.prompt.read"
                       defaultMessage="What time is on the clock?"
                     />
                   </h3>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     {(currentQ.choices ?? []).map((choice, idx) => {
                       const isTarget = isExactTimeEqual(
                         choice,
@@ -535,13 +539,13 @@ export const TellingTime: React.FC = () => {
                           disabled={Boolean(quiz.feedback)}
                           data-testid={`time-choice-${idx}`}
                           onClick={() => handleSelectChoice(choice)}
-                          className={`p-4 rounded-2xl border-2 transition-colors flex flex-col items-center gap-1 ${btnClass}`}
+                          className={`min-h-[62px] sm:min-h-[76px] p-2.5 sm:p-4 rounded-2xl border-2 transition-colors flex flex-col items-center justify-center gap-0.5 sm:gap-1 ${btnClass}`}
                         >
-                          <span className="text-2xl sm:text-3xl font-black tabular-nums">
+                          <span className="text-xl sm:text-3xl font-black tabular-nums leading-none">
                             {hh}:{mm}
                           </span>
                           {prefs.showWords && (
-                            <span className="text-xs font-bold opacity-80">
+                            <span className="text-[11px] sm:text-xs font-bold opacity-80 truncate max-w-full">
                               {formatWords(choice)}
                             </span>
                           )}
@@ -554,19 +558,21 @@ export const TellingTime: React.FC = () => {
             )}
 
             {(prefs.mode === 'set' || prefs.mode === 'elapsed') && (
-              <div className="flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 w-full">
+              <div className="flex flex-col lg:flex-row items-center justify-center gap-2.5 sm:gap-5 lg:gap-10 w-full">
                 {/* Interactive Clock */}
-                <div className="w-full max-w-[320px] shrink-0 flex flex-col items-center gap-2">
-                  <PracticeClock
-                    time={userClock}
-                    interactive={!quiz.feedback}
-                    gearedHands={prefs.gearedHands}
-                    showMinuteHelpers={prefs.showMinuteHelpers}
-                    showPastTo={prefs.showPastTo}
-                    ghostTarget={isWrongFeedback ? currentQ.target : null}
-                    onChange={setUserClock}
-                    onTick={() => audioEngine.playTick(settings.soundTheme)}
-                  />
+                <div className="flex flex-col items-center gap-1.5 lg:gap-2 shrink-0">
+                  <div className="w-[196px] h-[196px] sm:w-[260px] sm:h-[260px] lg:w-[320px] lg:h-[320px] shrink-0">
+                    <PracticeClock
+                      time={userClock}
+                      interactive={!quiz.feedback}
+                      gearedHands={prefs.gearedHands}
+                      showMinuteHelpers={prefs.showMinuteHelpers}
+                      showPastTo={prefs.showPastTo}
+                      ghostTarget={isWrongFeedback ? currentQ.target : null}
+                      onChange={setUserClock}
+                      onTick={() => audioEngine.playTick(settings.soundTheme)}
+                    />
+                  </div>
                   <div className="flex items-center gap-3 text-xs font-bold">
                     <span className="inline-flex items-center gap-1.5 text-red-500">
                       <span className="w-3 h-1.5 rounded-full bg-red-500" />
@@ -580,42 +586,44 @@ export const TellingTime: React.FC = () => {
                 </div>
 
                 {/* Target Prompt & Tactile Controls */}
-                <div className="w-full max-w-md space-y-4">
+                <div className="w-full max-w-md space-y-2 sm:space-y-4">
                   {prefs.mode === 'set' ? (
-                    <div className="p-4 rounded-2xl bg-surface-muted border-2 border-border text-center space-y-2">
-                      <div className="text-xs font-black uppercase tracking-wider text-text-muted">
+                    <div className="p-2.5 sm:p-4 rounded-2xl bg-surface-muted border-2 border-border text-center space-y-1 sm:space-y-2">
+                      <div className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-text-muted">
                         <FormattedMessage
                           id="tellingtime.prompt.set"
                           defaultMessage="Set the clock to:"
                         />
                       </div>
-                      <div className="text-4xl font-black tabular-nums">
-                        <span className="text-red-500">
-                          {formatDigitalTime(currentQ.target, prefs.is24Hour).split(':')[0]}
-                        </span>
-                        <span className="text-text-muted">:</span>
-                        <span className="text-sky-600">
-                          {formatDigitalTime(currentQ.target, prefs.is24Hour).split(':')[1]}
-                        </span>
+                      <div className="flex items-center justify-center gap-3">
+                        <div className="text-3xl sm:text-4xl font-black tabular-nums leading-none">
+                          <span className="text-red-500">
+                            {formatDigitalTime(currentQ.target, prefs.is24Hour).split(':')[0]}
+                          </span>
+                          <span className="text-text-muted">:</span>
+                          <span className="text-sky-600">
+                            {formatDigitalTime(currentQ.target, prefs.is24Hour).split(':')[1]}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSpeakTarget}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors shrink-0"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                          <FormattedMessage id="tellingtime.action.listen" defaultMessage="Listen" />
+                        </button>
                       </div>
                       {prefs.showWords && (
-                        <div className="text-sm font-bold text-text-muted">
+                        <div className="text-xs sm:text-sm font-bold text-text-muted truncate">
                           {formatWords(currentQ.target)}
                         </div>
                       )}
-                      <button
-                        type="button"
-                        onClick={handleSpeakTarget}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border text-xs font-bold hover:border-primary transition-colors"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" />
-                        <FormattedMessage id="tellingtime.action.listen" defaultMessage="Listen" />
-                      </button>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-2xl bg-surface-muted border-2 border-border flex items-center justify-between gap-4">
+                    <div className="p-2.5 sm:p-4 rounded-2xl bg-surface-muted border-2 border-border flex items-center justify-between gap-2 sm:gap-4">
                       {currentQ.startTime && (
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                           <PracticeClock
                             time={currentQ.startTime}
                             interactive={false}
@@ -623,19 +631,20 @@ export const TellingTime: React.FC = () => {
                             showMinuteHelpers={false}
                             showPastTo={false}
                             size="sm"
+                            className="!w-16 !h-16 sm:!w-28 sm:!h-28"
                           />
-                          <div>
-                            <div className="text-[11px] font-black uppercase tracking-wider text-text-muted">
+                          <div className="min-w-0">
+                            <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-text-muted">
                               <FormattedMessage
                                 id="tellingtime.label.startTime"
                                 defaultMessage="Start"
                               />
                             </div>
-                            <div className="text-2xl font-black tabular-nums">
+                            <div className="text-xl sm:text-2xl font-black tabular-nums leading-tight">
                               {formatDigitalTime(currentQ.startTime, prefs.is24Hour)}
                             </div>
                             {prefs.showWords && (
-                              <div className="text-xs font-bold text-text-muted">
+                              <div className="text-[11px] sm:text-xs font-bold text-text-muted truncate">
                                 {formatWords(currentQ.startTime)}
                               </div>
                             )}
@@ -645,7 +654,7 @@ export const TellingTime: React.FC = () => {
                       {currentQ.deltaMinutes !== undefined && (
                         <div
                           data-testid="elapsed-jump-badge"
-                          className={`px-3 py-2 rounded-xl text-sm font-black tabular-nums shrink-0 ${
+                          className={`px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-black tabular-nums shrink-0 ${
                             currentQ.deltaMinutes >= 0
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -658,12 +667,12 @@ export const TellingTime: React.FC = () => {
                   )}
 
                   {/* Quick Stepper Buttons */}
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(-60)}
-                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                      className="min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       −1h
                     </button>
@@ -671,7 +680,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(60)}
-                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                      className="min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       +1h
                     </button>
@@ -679,7 +688,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(prefs.difficulty === 'quarter' ? -15 : -5)}
-                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                      className="min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       −{prefs.difficulty === 'quarter' ? '15' : '5'}m
                     </button>
@@ -687,7 +696,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(prefs.difficulty === 'quarter' ? 15 : 5)}
-                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                      className="min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       +{prefs.difficulty === 'quarter' ? '15' : '5'}m
                     </button>
@@ -697,7 +706,7 @@ export const TellingTime: React.FC = () => {
                           type="button"
                           disabled={Boolean(quiz.feedback)}
                           onClick={() => handleStep(-1)}
-                          className="col-span-2 min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                          className="col-span-2 min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                         >
                           −1m
                         </button>
@@ -705,72 +714,75 @@ export const TellingTime: React.FC = () => {
                           type="button"
                           disabled={Boolean(quiz.feedback)}
                           onClick={() => handleStep(1)}
-                          className="col-span-2 min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
+                          className="col-span-2 min-h-[40px] sm:min-h-[44px] py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                         >
                           +1m
                         </button>
                       </>
                     )}
                   </div>
-
-                  {!quiz.feedback && (
-                    <button
-                      type="button"
-                      onClick={handleCheckClock}
-                      className="w-full py-3.5 rounded-2xl bg-primary text-white font-black text-base flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99] transition-all"
-                    >
-                      <Clock className="w-5 h-5" />
-                      <FormattedMessage id="tellingtime.action.check" defaultMessage="Check Time" />
-                    </button>
-                  )}
                 </div>
               </div>
             )}
 
-            {/* Inline Feedback Banner */}
-            {quiz.feedback && (
-              <div
-                data-testid="time-feedback-banner"
-                className={`w-full max-w-2xl flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-2xl border-2 ${
-                  quiz.feedback.isCorrect
-                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-300'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  {quiz.feedback.isCorrect ? (
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  ) : (
-                    <XCircle className="w-5 h-5 shrink-0" />
-                  )}
-                  <span className="text-sm font-black">
+            {/* Reserved Fixed-Height Action / Feedback Slot (prevents vertical jumping) */}
+            <div
+              data-testid="time-feedback-slot"
+              className="w-full max-w-2xl min-h-[68px] sm:min-h-[72px] shrink-0 flex items-center justify-center"
+            >
+              {quiz.feedback ? (
+                <div
+                  data-testid="time-feedback-banner"
+                  className={`w-full flex items-center justify-between gap-2 sm:gap-3 px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl border-2 ${
+                    quiz.feedback.isCorrect
+                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     {quiz.feedback.isCorrect ? (
-                      <FormattedMessage
-                        id="tellingtime.feedback.correct"
-                        defaultMessage="Spot on! Great reading."
-                      />
+                      <CheckCircle2 className="w-5 h-5 shrink-0" />
                     ) : (
-                      <FormattedMessage
-                        id="tellingtime.feedback.wrong"
-                        defaultMessage="Almost! The time is {digital} ({words})."
-                        values={{
-                          digital: formatDigitalTime(currentQ.target, prefs.is24Hour),
-                          words: formatWords(currentQ.target),
-                        }}
-                      />
+                      <XCircle className="w-5 h-5 shrink-0" />
                     )}
-                  </span>
+                    <span className="text-xs sm:text-sm font-black leading-tight">
+                      {quiz.feedback.isCorrect ? (
+                        <FormattedMessage
+                          id="tellingtime.feedback.correct"
+                          defaultMessage="Spot on! Great reading."
+                        />
+                      ) : (
+                        <FormattedMessage
+                          id="tellingtime.feedback.wrong"
+                          defaultMessage="Almost! The time is {digital} ({words})."
+                          values={{
+                            digital: formatDigitalTime(currentQ.target, prefs.is24Hour),
+                            words: formatWords(currentQ.target),
+                          }}
+                        />
+                      )}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 rounded-xl bg-surface text-text border border-border text-xs font-black hover:border-primary transition-colors"
+                  >
+                    <FormattedMessage id="tellingtime.action.next" defaultMessage="Next" />
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
+              ) : (prefs.mode === 'set' || prefs.mode === 'elapsed') ? (
                 <button
                   type="button"
-                  onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface text-text border border-border text-xs font-black hover:border-primary transition-colors"
+                  onClick={handleCheckClock}
+                  className="w-full max-w-md py-3 sm:py-3.5 rounded-2xl bg-primary text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.99] transition-all"
                 >
-                  <FormattedMessage id="tellingtime.action.next" defaultMessage="Next" />
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <Clock className="w-5 h-5" />
+                  <FormattedMessage id="tellingtime.action.check" defaultMessage="Check Time" />
                 </button>
-              </div>
-            )}
+              ) : null}
+            </div>
           </div>
         )}
 

@@ -30,10 +30,10 @@ export const SnellCanvasSvg: React.FC<SnellCanvasSvgProps> = ({
   const refrY = rad2 !== null ? CY + Math.cos(rad2) * RAY_LEN : CY;
 
   return (
-    <div className="bg-surface border border-border rounded-2xl p-3 sm:p-4 flex justify-center">
+    <div className="bg-surface border border-border rounded-xl lg:rounded-2xl p-2 sm:p-3 lg:p-4 flex-1 min-h-0 flex items-center justify-center overflow-hidden">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full max-w-[560px] h-auto select-none"
+        className="w-full h-full max-w-[560px] max-h-full select-none"
         role="img"
         aria-label="Snell's law refraction diagram"
       >

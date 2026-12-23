@@ -160,19 +160,20 @@ export const RayOptics: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1200}
-        padding={16}
-      >
-        <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-3 sm:p-5">
-        <div className="w-full max-w-6xl mx-auto flex flex-col gap-4">
+      <ToolPanel scalable={false}>
+        <div
+          data-testid="rayoptics-stage"
+          className="flex-1 flex flex-col w-full h-full min-h-0 overflow-hidden lg:overflow-y-auto p-2 sm:p-3 lg:p-5"
+        >
+        <div className="w-full max-w-6xl mx-auto flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2.5 lg:gap-4">
           {settings.mode === 'bench' ? (
             <>
               {/* Optical Element & Quick Controls Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-border rounded-2xl p-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 lg:gap-2 bg-surface border border-border rounded-xl lg:rounded-2xl p-1.5 lg:p-2.5">
+                <div
+                  data-testid="rayoptics-elements"
+                  className="flex flex-nowrap overflow-x-auto no-scrollbar lg:flex-wrap items-center gap-1 lg:gap-1.5"
+                >
                   {ELEMENTS_LIST.map((el) => (
                     <button
                       key={el}
@@ -180,7 +181,7 @@ export const RayOptics: React.FC = () => {
                       onClick={() =>
                         setBench((prev) => ({ ...prev, element: el }))
                       }
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                      className={`shrink-0 px-2 py-1 lg:px-3 lg:py-1.5 rounded-lg lg:rounded-xl text-[11px] lg:text-xs font-bold border transition-colors ${
                         bench.element === el
                           ? 'bg-primary text-white border-primary'
                           : 'bg-surface-muted border-border text-text hover:bg-background'
@@ -194,7 +195,7 @@ export const RayOptics: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar lg:flex-wrap items-center gap-1 lg:gap-1.5">
                   {(['principal', 'many'] as RayMode[]).map((rm) => (
                     <button
                       key={rm}
@@ -202,7 +203,7 @@ export const RayOptics: React.FC = () => {
                       onClick={() =>
                         setSettings((prev) => ({ ...prev, rayMode: rm }))
                       }
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      className={`shrink-0 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-lg text-[10px] lg:text-[11px] font-bold border transition-colors ${
                         (settings.rayMode ?? 'principal') === rm
                           ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-200'
                           : 'bg-surface-muted border-border text-text-muted'
@@ -218,7 +219,7 @@ export const RayOptics: React.FC = () => {
                       onClick={() =>
                         setSettings((prev) => ({ ...prev, objectShape: sh.id }))
                       }
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      className={`shrink-0 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-lg text-[10px] lg:text-[11px] font-bold border transition-colors ${
                         (settings.objectShape ?? 'candle') === sh.id
                           ? 'bg-sky-500/20 border-sky-500 text-sky-800 dark:text-sky-200'
                           : 'bg-surface-muted border-border text-text-muted'
@@ -235,7 +236,7 @@ export const RayOptics: React.FC = () => {
                         showViewer: !(prev.showViewer ?? true),
                       }))
                     }
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                    className={`shrink-0 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-lg text-[10px] lg:text-[11px] font-bold border transition-colors ${
                       (settings.showViewer ?? true)
                         ? 'bg-violet-500/20 border-violet-500 text-violet-800 dark:text-violet-200'
                         : 'bg-surface-muted border-border text-text-muted'
@@ -246,7 +247,13 @@ export const RayOptics: React.FC = () => {
                 </div>
               </div>
 
-              <div className={`grid gap-3 ${settings.showViewer ?? true ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_190px]' : 'grid-cols-1'}`}>
+              <div
+                className={`flex-1 min-h-0 flex flex-col gap-1.5 lg:grid lg:gap-3 ${
+                  settings.showViewer ?? true
+                    ? 'lg:grid-cols-[minmax(0,1fr)_190px]'
+                    : 'lg:grid-cols-1'
+                }`}
+              >
                 <OpticsBenchSvg
                   state={bench}
                   solution={benchSolution}
@@ -270,10 +277,10 @@ export const RayOptics: React.FC = () => {
               </div>
 
               {/* Badges + Equation Readout */}
-              <div className="bg-surface border border-border rounded-2xl p-4 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="shrink-0 bg-surface border border-border rounded-xl lg:rounded-2xl p-2 lg:p-4 flex flex-col gap-1.5 lg:gap-3">
+                <div className="flex flex-wrap items-center gap-1.5 lg:gap-2">
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-extrabold border ${
+                    className={`px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-full text-[10px] lg:text-xs font-extrabold border ${
                       benchSolution.nature === 'real'
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                         : benchSolution.nature === 'virtual'
@@ -287,7 +294,7 @@ export const RayOptics: React.FC = () => {
                     />
                   </span>
                   {benchSolution.orientation !== 'none' && (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-muted border border-border text-text">
+                    <span className="px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-full text-[10px] lg:text-xs font-extrabold bg-surface-muted border border-border text-text">
                       <FormattedMessage
                         id={`rayoptics.orientation.${benchSolution.orientation}`}
                         defaultMessage={ORIENT_DEFAULTS[benchSolution.orientation]}
@@ -295,7 +302,7 @@ export const RayOptics: React.FC = () => {
                     </span>
                   )}
                   {benchSolution.sizeKind !== 'none' && (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-surface-muted border border-border text-text">
+                    <span className="px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-full text-[10px] lg:text-xs font-extrabold bg-surface-muted border border-border text-text">
                       <FormattedMessage
                         id={`rayoptics.size.${benchSolution.sizeKind}`}
                         defaultMessage={SIZE_DEFAULTS[benchSolution.sizeKind]}
@@ -304,17 +311,27 @@ export const RayOptics: React.FC = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                <div
+                  data-testid="rayoptics-readouts"
+                  className="grid grid-cols-5 gap-1 lg:gap-2 text-center"
+                >
                   <ReadoutBox label="f (cm)" value={formatOptic(benchSolution.signedFocal)} />
                   <ReadoutBox label="dₒ (cm)" value={formatOptic(bench.objectDistance)} />
                   <ReadoutBox label="dᵢ (cm)" value={formatOptic(benchSolution.imageDistance)} />
-                  <ReadoutBox label="M = −dᵢ/dₒ" value={Number.isFinite(benchSolution.magnification) ? `${formatOptic(benchSolution.magnification, 2)}×` : '∞'} />
+                  <ReadoutBox
+                    label={isMobile ? 'M' : 'M = −dᵢ/dₒ'}
+                    value={Number.isFinite(benchSolution.magnification) ? `${formatOptic(benchSolution.magnification, 2)}×` : '∞'}
+                  />
                   <ReadoutBox label="hᵢ (cm)" value={formatOptic(benchSolution.imageHeight)} />
                 </div>
               </div>
 
               {/* Sliders */}
-              <div className="bg-surface border border-border rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div
+                className={`shrink-0 bg-surface border border-border rounded-xl lg:rounded-2xl p-2 lg:p-4 grid ${
+                  bench.element === 'planeMirror' ? 'grid-cols-2' : 'grid-cols-3'
+                } gap-2 lg:gap-4`}
+              >
                 <RangeSlider
                   label={intl.formatMessage({
                     id: 'rayoptics.objectDistance',
@@ -365,27 +382,29 @@ export const RayOptics: React.FC = () => {
             <>
               <SnellCanvasSvg state={snell} solution={snellSolution} />
 
-              <div className="bg-surface border border-border rounded-2xl p-4 flex flex-col gap-4">
-                <div className="text-center font-mono text-sm font-black text-text">
+              <div className="shrink-0 bg-surface border border-border rounded-xl lg:rounded-2xl p-2 lg:p-4 flex flex-col gap-2 lg:gap-4">
+                <div className="text-center font-mono text-[11px] sm:text-xs lg:text-sm font-black text-text truncate">
                   {`n₁ sin θ₁ = n₂ sin θ₂   ·   ${formatOptic(snell.n1, 2)} × sin(${formatOptic(snellSolution.incidentDeg, 1)}°) = ${formatOptic(snell.n1 * Math.sin((snellSolution.incidentDeg * Math.PI) / 180), 3)}`}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <RangeSlider
-                    label={intl.formatMessage({
-                      id: 'rayoptics.incidentAngle',
-                      defaultMessage: 'Incident Angle (θ₁)',
-                    })}
-                    value={snell.angleDeg}
-                    min={0}
-                    max={85}
-                    step={1}
-                    displayValue={`${snell.angleDeg}°`}
-                    onChange={(angleDeg) =>
-                      setSnell((prev) => ({ ...prev, angleDeg }))
-                    }
-                  />
-                  <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 lg:gap-4">
+                  <div className="col-span-2 md:col-span-1">
+                    <RangeSlider
+                      label={intl.formatMessage({
+                        id: 'rayoptics.incidentAngle',
+                        defaultMessage: 'Incident Angle (θ₁)',
+                      })}
+                      value={snell.angleDeg}
+                      min={0}
+                      max={85}
+                      step={1}
+                      displayValue={`${snell.angleDeg}°`}
+                      onChange={(angleDeg) =>
+                        setSnell((prev) => ({ ...prev, angleDeg }))
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 lg:gap-2">
                     <RangeSlider
                       label={intl.formatMessage({
                         id: 'rayoptics.n1',
@@ -406,7 +425,7 @@ export const RayOptics: React.FC = () => {
                           onClick={() =>
                             setSnell((prev) => ({ ...prev, n1: mat.n }))
                           }
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                          className={`px-1.5 py-0.5 lg:px-2 rounded-md text-[10px] lg:text-[11px] font-bold border ${
                             Math.abs(snell.n1 - mat.n) < 0.01
                               ? 'bg-primary text-white border-primary'
                               : 'bg-surface-muted border-border text-text'
@@ -420,7 +439,7 @@ export const RayOptics: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5 lg:gap-2">
                     <RangeSlider
                       label={intl.formatMessage({
                         id: 'rayoptics.n2',
@@ -441,7 +460,7 @@ export const RayOptics: React.FC = () => {
                           onClick={() =>
                             setSnell((prev) => ({ ...prev, n2: mat.n }))
                           }
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                          className={`px-1.5 py-0.5 lg:px-2 rounded-md text-[10px] lg:text-[11px] font-bold border ${
                             Math.abs(snell.n2 - mat.n) < 0.01
                               ? 'bg-primary text-white border-primary'
                               : 'bg-surface-muted border-border text-text'
@@ -530,9 +549,9 @@ const ReadoutBox: React.FC<{ label: string; value: string }> = ({
   label,
   value,
 }) => (
-  <div className="bg-surface-muted border border-border rounded-xl py-2 px-1">
-    <div className="text-[10px] font-bold text-text-muted">{label}</div>
-    <div className="text-sm sm:text-base font-black text-text font-mono">
+  <div className="bg-surface-muted border border-border rounded-xl py-1 px-0.5 lg:py-2 lg:px-1 min-w-0">
+    <div className="text-[9px] lg:text-[10px] font-bold text-text-muted truncate">{label}</div>
+    <div className="text-[11px] sm:text-sm lg:text-base font-black text-text font-mono">
       {value}
     </div>
   </div>

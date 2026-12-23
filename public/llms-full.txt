@@ -213,12 +213,12 @@
 - **Category:** Teacher Tools > Classroom Management
 - **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
 - **Also Known As:** seating chart, desk arrangement, classroom layout, table plan
-- **Overview:** Seating Plan is an interactive classroom seating chart builder for arranging desks, tables, and student pairs. Start from Rows, Pairs, or Groups presets, drag desks to match your room, lock fixed seats, and shuffle students while honoring keep-apart or sit-together rules.
+- **Overview:** Seating Plan is an interactive classroom seating chart builder. Choose Rows, Pairs, Groups, Groups 6, or U-Shape presets, drag students to swap seats, edit and rotate tables, lock fixed spots, honor keep-apart or sit-together rules when shuffling, and export to PNG, print, or CSV.
 - **How to Use:**
-  1. Pick a Class in the top bar and a room layout like Rows, Pairs, or Groups.
-  2. Tap two seats to swap students, or lock a seat to keep a student in place.
-  3. Click Edit Desks to drag tables or add 1-seat, 2-seat, and 4-seat tables.
-  4. Open Settings to add keep-apart or sit-together rules before shuffling.
+  1. Pick a Class in the top bar and a preset like Rows, Pairs, Groups, Groups 6, or U-Shape.
+  2. Drag students between seats or tap two seats to swap. Tap one seat to lock or unseat them.
+  3. Click Edit Desks to drag, rotate, tidy, or add 1, 2, 4, and 6-seat tables.
+  4. Open Settings to add seating rules and export as PNG, print chart, or CSV.
 - **Localized URLs:** https://classrex.com/TeacherTools/seatingplan | https://classrex.com/fr/TeacherTools/seatingplan | https://classrex.com/ja/TeacherTools/seatingplan | https://classrex.com/th/TeacherTools/seatingplan | https://classrex.com/vi/TeacherTools/seatingplan | https://classrex.com/zh/TeacherTools/seatingplan
 
 ### Class Jobs
@@ -369,10 +369,11 @@
 - **Also Known As:** phonics tiles, letter tiles, spelling builder, cvc words
 - **Overview:** Word Builder is an interactive phonics and letter tiles workspace for early reading, blending, and CVC word building. Drag vowels, consonants, and digraphs into word slots and play audio prompts to hear sounds as students construct and decode words.
 - **How to Use:**
-  1. Click a Sound to add it to your word.
-  2. Vowels are red and consonants are blue.
-  3. Click Listen to hear your word.
-  4. Click a sound on the board to remove it.
+  1. Tap a Sound below or type letters to add them to your word.
+  2. Colors show vowels, consonants, digraphs, and blends. Dots and bars show each sound button.
+  3. Tap a placed tile to hear it and swap it with another sound. Drag tiles to reorder them.
+  4. Use Sound Out, Say Word, or Listen, or drag across the blend bar to hear each sound.
+  5. Switch to Challenge mode to build words from your word lists and check your answer.
 - **Localized URLs:** https://classrex.com/TeacherTools/wordbuilder | https://classrex.com/fr/TeacherTools/wordbuilder | https://classrex.com/ja/TeacherTools/wordbuilder | https://classrex.com/th/TeacherTools/wordbuilder | https://classrex.com/vi/TeacherTools/wordbuilder | https://classrex.com/zh/TeacherTools/wordbuilder
 
 ### Graphic Organizer

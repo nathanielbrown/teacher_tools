@@ -73,4 +73,22 @@ describe('PulleySimulator component', () => {
     fireEvent.click(screen.getByRole('button', { name: '+10 N' }));
     expect(screen.getByText('Solved!')).toBeInTheDocument();
   });
+
+  it('shows a clear PULL handle and animated Drag down! hint until pulled', () => {
+    renderPulleySimulator();
+
+    const handle = screen.getByTestId('pulley-pull-handle');
+    expect(handle).toBeInTheDocument();
+    expect(handle.textContent).toContain('PULL');
+
+    const hint = screen.getByTestId('pulley-pull-hint');
+    expect(hint).toBeInTheDocument();
+    expect(hint.textContent).toContain('Drag down!');
+
+    // Pressing ArrowDown lifts the load and hides the initial hint
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    expect(screen.getAllByText('0.10 m').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('pulley-pull-hint')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pulley-pull-handle').textContent).toContain('PULL');
+  });
 });

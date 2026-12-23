@@ -23,42 +23,7 @@ const YEAR_LEVELS = [
   { id: 'Year 7+', label: 'Year 7+', sub: 'Advanced Algebra' },
 ];
 
-const HELP_CONTENT = (
-  <HelpSteps
-    title="How to Play Balance Equations"
-    steps={[
-      {
-        content: (
-          <>
-            Pick a <b>Year Level</b> to start your math mission.
-          </>
-        ),
-      },
-      {
-        badgeClassName: 'bg-info-bg text-info',
-        content: (
-          <>
-            Look at the <b>Left Side</b> and <b>Right Side</b> of the equals sign. They must have the same total!
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            Use the <b>Numpad</b> to type in the missing number (represented by the <b>?</b> box).
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            Click <b>Check</b> to see if you are right. Try to get 10/10!
-          </>
-        ),
-      },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="balanceequations" stepCount={4} />;
 
 const generateQuestion = (level: string): EquationQuestion => {
   let leftSide: (string | number)[] = [];
@@ -269,11 +234,12 @@ export const BalanceEquations = () => {
 
   return (
     <ToolPanel
-      className="items-center justify-center p-2 lg:p-6 overflow-hidden"
-      fluid={isMobile}
-      baseWidth={isMobile ? 800 : 1200}
+      fluid={true}
+      alignTop={isMobile}
+      baseWidth={isMobile ? 460 : 1200}
       baseHeight={isMobile ? 1200 : 800}
     >
+      <div className="flex-1 w-full h-full min-h-0 flex flex-col items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto custom-scrollbar">
       <div className="tool-grid-bg opacity-30 pointer-events-none" />
 
       <AnimatePresence mode="wait">
@@ -296,7 +262,7 @@ export const BalanceEquations = () => {
                 <button
                   key={level.id}
                   onClick={() => startGame(level.id)}
-                  className="group p-6 md:p-8 bg-surface border-4 border-border rounded-[2rem] md:rounded-[3rem] hover:border-primary hover:bg-neutral-50/50 transition-all flex items-center justify-between text-left"
+                  className="group p-6 md:p-8 bg-surface border-4 border-border rounded-card hover:border-primary hover:bg-neutral-50/50 transition-all flex items-center justify-between text-left"
                 >
                   <div className="flex flex-col items-start gap-1">
                     <span className="text-2xl md:text-4xl font-black text-text tracking-tighter">
@@ -450,9 +416,10 @@ export const BalanceEquations = () => {
           />
         )}
       </AnimatePresence>
+      </div>
 
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-info-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 w-[500px] h-[500px] bg-info-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
     </ToolPanel>
   );
 };

@@ -485,7 +485,7 @@ export const hitTestAtom = (
 ): AtomNode | null => {
   const sorted = [...projected].sort((a, b) => b.depth - a.depth);
   for (const item of sorted) {
-    const hitRadius = Math.max(16, item.radiusPx);
+    const hitRadius = Math.max(22, item.radiusPx + 4);
     const dist = Math.hypot(x - item.sx, y - item.sy);
     if (dist <= hitRadius) {
       return item.atom;
@@ -515,9 +515,15 @@ export const hitTestBond = (
   bonds: readonly BondEdge[],
   x: number,
   y: number,
-  thresholdPx = 12
+  thresholdPx = 18
 ): BondEdge | null => {
-  if (hitTestAtom(projected, x, y)) return null;
+  if (
+    projected.some(
+      (item) => Math.hypot(x - item.sx, y - item.sy) <= Math.max(16, item.radiusPx)
+    )
+  ) {
+    return null;
+  }
 
   const byId = new Map(projected.map((p) => [p.atom.id, p]));
   let bestBond: BondEdge | null = null;

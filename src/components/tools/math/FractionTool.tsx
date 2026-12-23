@@ -12,31 +12,7 @@ import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
 const DEFAULT_COLOR = '#ef4444';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    italic
-    steps={[
-      {
-        id: 'fractionTool.help.step1',
-        defaultMessage: 'Use the arrows to change the top number (numerator) and bottom number (denominator).',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'fractionTool.help.step2',
-        defaultMessage: 'Watch the rectangle and number line change to show your fraction.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'fractionTool.help.step3',
-        defaultMessage: 'Click on pieces of the rectangle to select how many you have.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'fractionTool.help.step4',
-        defaultMessage: 'Open the Colors menu to change the color of your fraction.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="fractionTool" stepCount={4} title="" italic />
 );
 
 export const FractionTool = () => {
@@ -131,32 +107,33 @@ export const FractionTool = () => {
       </SettingsPanel>
 
       <ToolPanel
-        className="flex-1 italic"
-        baseWidth={isMobile ? 400 : 1200}
+        contentClassName="italic"
+        baseWidth={isMobile ? 460 : 1200}
         baseHeight={800}
-        fluid={isMobile}
+        fluid={true}
+        alignTop={isMobile}
       >
         <div className="flex flex-col lg:flex-row gap-4 lg:gap-8 w-full h-full relative z-10 p-4 lg:p-8 overflow-y-auto lg:overflow-hidden custom-scrollbar">
           {/* Left: Fraction Readout Core */}
-          <div className="w-full lg:w-[400px] shrink-0 bg-surface rounded-[2rem] lg:rounded-[4rem] border-4 border-white flex flex-col items-center justify-center relative overflow-hidden group py-2 md:py-12 lg:py-0">
-            <div className="flex flex-col items-center gap-2 lg:gap-4 bg-surface p-2 md:p-6 lg:p-8 rounded-[2rem] lg:rounded-[5rem] border-4 border-white relative group/core">
+          <div className="w-full lg:w-[400px] shrink-0 bg-surface rounded-card border-4 border-white flex flex-col items-center justify-center relative overflow-hidden group py-2 md:py-12 lg:py-0">
+            <div className="flex flex-col items-center gap-2 lg:gap-4 bg-surface p-2 md:p-6 lg:p-8 rounded-card border-4 border-white relative group/core">
               <div className="flex items-center gap-2 md:gap-6 lg:gap-8">
                 <button
                   onClick={() => updateNumerator(-1)}
-                  className="text-slate-200 hover:text-primary transition-all active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-2xl bg-surface-muted text-text/50 hover:text-primary active:text-primary transition-all active:scale-95"
                   aria-label="Decrease numerator"
                 >
-                  <Minus size={isMobile ? 24 : 48} strokeWidth={4} />
+                  <Minus size={isMobile ? 24 : 40} strokeWidth={4} />
                 </button>
                 <span className="text-[4rem] md:text-[10rem] font-black leading-none text-text tabular-nums tracking-tighter">
                   {numerator}
                 </span>
                 <button
                   onClick={() => updateNumerator(1)}
-                  className="text-slate-200 hover:text-primary transition-all active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-2xl bg-surface-muted text-text/50 hover:text-primary active:text-primary transition-all active:scale-95"
                   aria-label="Increase numerator"
                 >
-                  <Plus size={isMobile ? 24 : 48} strokeWidth={4} />
+                  <Plus size={isMobile ? 24 : 40} strokeWidth={4} />
                 </button>
               </div>
 
@@ -165,20 +142,20 @@ export const FractionTool = () => {
               <div className="flex items-center gap-2 md:gap-6 lg:gap-8">
                 <button
                   onClick={() => updateDenominator(-1)}
-                  className="text-slate-200 hover:text-primary transition-all active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-2xl bg-surface-muted text-text/50 hover:text-primary active:text-primary transition-all active:scale-95"
                   aria-label="Decrease denominator"
                 >
-                  <Minus size={isMobile ? 24 : 48} strokeWidth={4} />
+                  <Minus size={isMobile ? 24 : 40} strokeWidth={4} />
                 </button>
                 <span className="text-[4rem] md:text-[10rem] font-black leading-none text-text tabular-nums tracking-tighter">
                   {denominator}
                 </span>
                 <button
                   onClick={() => updateDenominator(1)}
-                  className="text-slate-200 hover:text-primary transition-all active:scale-95"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-2xl bg-surface-muted text-text/50 hover:text-primary active:text-primary transition-all active:scale-95"
                   aria-label="Increase denominator"
                 >
-                  <Plus size={isMobile ? 24 : 48} strokeWidth={4} />
+                  <Plus size={isMobile ? 24 : 40} strokeWidth={4} />
                 </button>
               </div>
             </div>
@@ -187,7 +164,7 @@ export const FractionTool = () => {
           {/* Right Column: Rectangle (Top) and Line (Bottom) */}
           <div className="flex-1 flex flex-col gap-8">
             {/* Rectangle Visualization Module */}
-            <div className="flex-1 bg-surface rounded-[2.5rem] md:rounded-[4rem] border-4 border-white flex items-center justify-center relative overflow-hidden p-4 md:p-8">
+            <div className="flex-1 bg-surface rounded-card border-4 border-white flex items-center justify-center relative overflow-hidden p-4 md:p-8">
               <div className="w-full max-w-[900px] h-24 md:h-32 border-4 border-border rounded-[1.5rem] md:rounded-[2rem] overflow-hidden flex bg-background relative group/rect">
                 {Array.from({ length: denominator }).map((_, i) => {
                   const isActive = i < numerator;
@@ -210,13 +187,22 @@ export const FractionTool = () => {
             </div>
 
             {/* Number Line Module */}
-            <div className="h-[140px] md:h-[250px] bg-surface p-2 md:p-8 rounded-[1.5rem] md:rounded-[4rem] border-4 border-white flex flex-col justify-end pb-4 md:pb-12 relative overflow-hidden shrink-0 select-none">
+            <div className="h-[140px] md:h-[250px] bg-surface p-2 md:p-8 rounded-card border-4 border-white flex flex-col justify-end pb-4 md:pb-12 relative overflow-hidden shrink-0 select-none">
               <div className="px-4 md:px-8 pt-16 md:pt-24 pb-4 md:pb-8 relative z-10">
                 <div
                   ref={lineRef}
-                  onClick={(e) => updateNumeratorFromClientX(e.clientX)}
-                  className="h-4 bg-background rounded-full w-full relative cursor-pointer group"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    updateNumeratorFromClientX(e.clientX);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.buttons > 0 || e.pointerType === 'touch') {
+                      updateNumeratorFromClientX(e.clientX);
+                    }
+                  }}
+                  className="h-6 flex items-center bg-transparent w-full relative cursor-pointer group touch-none"
                 >
+                  <div className="h-4 bg-background rounded-full w-full relative">
                   {endpoints.map(({ value, positionClass }) => (
                     <div
                       key={positionClass}
@@ -260,16 +246,16 @@ export const FractionTool = () => {
                       </div>
                     ))}
                   <motion.div
-                    onPan={(_, info) => updateNumeratorFromClientX(info.point.x)}
-                    className="absolute top-1/2 -translate-y-1/2 w-8 h-8 md:w-12 md:h-12 rounded-xl md:rounded-2xl border-4 border-white flex items-center justify-center z-10 cursor-grab active:cursor-grabbing"
+                    className="absolute top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl border-4 border-white flex items-center justify-center z-10 pointer-events-none"
                     style={{
-                      left: `calc(${(numerator / denominator) * 100}% - ${isMobile ? '1rem' : '1.5rem'})`,
+                      left: `calc(${(numerator / denominator) * 100}% - ${isMobile ? '1.25rem' : '1.5rem'})`,
                       backgroundColor: activeColor,
                     }}
                     transition={{ type: 'spring', damping: 25, stiffness: 600 }}
                   >
                     <div className="w-2 h-2 rounded-full bg-surface/50" />
                   </motion.div>
+                  </div>
                 </div>
               </div>
             </div>

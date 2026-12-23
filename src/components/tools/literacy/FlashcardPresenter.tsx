@@ -19,8 +19,7 @@ import {
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
-  WordPanel,
-} from '@shared';
+  WordPanel, SettingsSection } from '@shared';
 import { useIsMobile, useLocalStorage, useWordLists } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -42,28 +41,7 @@ import type {
 } from './FlashcardPresenter/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="flashcards.help.title"
-    titleDefault="How to Use Flashcard Presenter"
-    steps={[
-      {
-        id: 'flashcards.help.step1',
-        defaultMessage: 'Click <b>Word Lists</b> to pick a list or add your own cards.',
-      },
-      {
-        id: 'flashcards.help.step2',
-        defaultMessage: 'Listen to the word, then tap the <b>card</b> or press <b>Space</b> to flip and see it.',
-      },
-      {
-        id: 'flashcards.help.step3',
-        defaultMessage: 'Use <b>Prev</b>, <b>Next</b>, <b>Shuffle</b>, or <b>Play</b> to move through the deck.',
-      },
-      {
-        id: 'flashcards.help.step4',
-        defaultMessage: 'Open <b>Settings</b> for starter decks, text case, speed, and voice.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="flashcards" stepCount={4} />
 );
 
 const STARTER_LABELS: Record<string, { id: string; defaultMessage: string }> = {
@@ -111,6 +89,7 @@ export const FlashcardPresenter: React.FC = () => {
   const [isFinished, setIsFinished] = useState(false);
 
   const wordsSignature = useMemo(() => words.join('\n'), [words]);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setDeck(buildDeck(words, { swapSides: prefs.swapSides }));
@@ -233,10 +212,12 @@ export const FlashcardPresenter: React.FC = () => {
         }`}
       >
         <BookOpen size={14} />
-        <FormattedMessage
-          id="flashcards.action.words"
-          defaultMessage="Word Lists"
-        />
+        <span className="hidden sm:inline">
+          <FormattedMessage
+            id="flashcards.action.words"
+            defaultMessage="Word Lists"
+          />
+        </span>
       </button>
     ),
     [isWordPanelOpen, handleToggleWordPanel]
@@ -381,13 +362,12 @@ export const FlashcardPresenter: React.FC = () => {
       >
         <div className="space-y-6">
           {/* Card Mode */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="flashcards.settings.mode"
                 defaultMessage="Card Mode"
-              />
-            </span>
+              />}
+          >
             <div className="grid grid-cols-2 gap-2">
               {(['flip', 'flash'] as CardMode[]).map((mode) => {
                 const active = prefs.mode === mode;
@@ -420,16 +400,15 @@ export const FlashcardPresenter: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Text Case */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="flashcards.settings.case"
                 defaultMessage="Text Case"
-              />
-            </span>
+              />}
+          >
             <div className="grid grid-cols-3 gap-2">
               {(['original', 'lower', 'upper'] as TextCase[]).map((tc) => {
                 const active = prefs.textCase === tc;
@@ -464,7 +443,7 @@ export const FlashcardPresenter: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Speed Slider */}
           <RangeSlider
@@ -525,13 +504,12 @@ export const FlashcardPresenter: React.FC = () => {
           </div>
 
           {/* Starter Decks */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="flashcards.settings.starters"
                 defaultMessage="Starter Decks"
-              />
-            </span>
+              />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {STARTER_DECKS.map((starter) => (
                 <button
@@ -545,7 +523,7 @@ export const FlashcardPresenter: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
         </div>
       </SettingsPanel>
 
@@ -571,7 +549,6 @@ export const FlashcardPresenter: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1140}
         padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
       >
         <div className="w-full h-full flex flex-col gap-4 min-h-0">
           {/* Top Progress & Deck Header */}
@@ -607,7 +584,28 @@ export const FlashcardPresenter: React.FC = () => {
           </div>
 
           {/* Center Card Stage */}
-          <div className="flex-1 min-h-0 flex items-center justify-center w-full">
+          <div
+            className="flex-1 min-h-0 flex items-center justify-center w-full touch-pan-y"
+            onPointerDown={(e) => {
+              swipeStartRef.current = { x: e.clientX, y: e.clientY };
+            }}
+            onPointerUp={(e) => {
+              if (!swipeStartRef.current || isFinished || deck.length === 0) {
+                swipeStartRef.current = null;
+                return;
+              }
+              const dx = e.clientX - swipeStartRef.current.x;
+              const dy = e.clientY - swipeStartRef.current.y;
+              swipeStartRef.current = null;
+              if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                if (dx < 0) goNext();
+                else goPrev();
+              }
+            }}
+            onPointerCancel={() => {
+              swipeStartRef.current = null;
+            }}
+          >
             {deck.length === 0 ? (
               <div className="w-full max-w-lg rounded-3xl border-2 border-dashed border-border bg-surface-muted p-8 text-center flex flex-col items-center gap-4">
                 <BookOpen size={40} className="text-text/35" />

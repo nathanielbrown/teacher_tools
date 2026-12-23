@@ -19,8 +19,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { HelpSteps, RangeSlider, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useLocalStorage } from '@hooks';
+import { HelpSteps, RangeSlider, SettingsPanel, SettingsToggle, ToolPanel, SettingsSection } from '@shared';
+import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadCSV, downloadDataUrl, speak } from '@utils';
@@ -72,28 +72,7 @@ const DEFAULT_PREFS: WordCloudPrefs = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="wordcloud.help.title"
-    titleDefault="How to Use Word Cloud"
-    steps={[
-      {
-        id: 'wordcloud.help.step1',
-        defaultMessage: 'Open <b>Settings</b> to paste text or load words from a web page URL.',
-      },
-      {
-        id: 'wordcloud.help.step2',
-        defaultMessage: 'Turn on <b>Remove common words</b> to hide words like a, an, I, and the.',
-      },
-      {
-        id: 'wordcloud.help.step3',
-        defaultMessage: 'Pick a shape or click <b>Draw Shape</b> to sketch your own outline.',
-      },
-      {
-        id: 'wordcloud.help.step4',
-        defaultMessage: 'Click any word to hear it or hide it, then <b>Save PNG</b> or export CSV.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="wordcloud" stepCount={4} />
 );
 
 const SHAPE_OPTIONS: Array<{
@@ -142,6 +121,7 @@ const capText = (value: string): string =>
 
 export const WordCloud: React.FC = () => {
   const intl = useIntl();
+  const isMobile = useIsMobile();
   const { settings } = useSettings();
   const isDark = settings.theme === 'dark';
 
@@ -381,7 +361,7 @@ export const WordCloud: React.FC = () => {
         <button
           onClick={handleShuffle}
           disabled={placedWords.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border-2 border-border text-text hover:border-primary/40 disabled:opacity-40 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95"
+          className="min-h-[36px] min-w-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text hover:border-primary/40 disabled:opacity-40 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95"
           aria-label={intl.formatMessage({ id: 'wordcloud.action.shuffle', defaultMessage: 'Shuffle' })}
         >
           <Shuffle size={14} aria-hidden="true" />
@@ -392,7 +372,7 @@ export const WordCloud: React.FC = () => {
 
         <button
           onClick={handleToggleStageDraw}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 ${
+          className={`min-h-[36px] min-w-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border-2 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 ${
             isDrawingOnStage
               ? 'bg-primary text-white border-primary'
               : 'bg-surface border-border text-text hover:border-primary/40'
@@ -407,7 +387,7 @@ export const WordCloud: React.FC = () => {
         <button
           onClick={handleSavePng}
           disabled={placedWords.length === 0}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border-2 border-border text-text hover:border-primary/40 disabled:opacity-40 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95"
+          className="min-h-[36px] min-w-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text hover:border-primary/40 disabled:opacity-40 text-[10px] font-black uppercase tracking-wider transition-all active:scale-95"
           aria-label={intl.formatMessage({ id: 'wordcloud.action.save_png', defaultMessage: 'Save PNG' })}
         >
           <Download size={14} aria-hidden="true" />
@@ -444,10 +424,9 @@ export const WordCloud: React.FC = () => {
         title={intl.formatMessage({ id: 'wordcloud.settings.title', defaultMessage: 'Word Cloud' })}
       >
         {/* 1. Text Source */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage id="wordcloud.source.label" defaultMessage="Text Source" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="wordcloud.source.label" defaultMessage="Text Source" />} className="space-y-3"
+        >
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-surface-muted border border-border">
             <button
               type="button"
@@ -571,7 +550,7 @@ export const WordCloud: React.FC = () => {
               )}
             </form>
           )}
-        </div>
+        </SettingsSection>
 
         {/* 2. Common Words Filter */}
         <div className="space-y-2.5 pt-2 border-t border-border">
@@ -826,7 +805,12 @@ export const WordCloud: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="p-2 lg:p-3 bg-surface text-text border-border relative overflow-hidden">
+      <ToolPanel
+        alignTop
+        fluid={true}
+        baseWidth={isMobile ? 460 : 1200}
+      >
+        <div className="flex-1 flex flex-col w-full h-full min-h-0 p-2 lg:p-3 overflow-y-auto">
         {isDrawingOnStage ? (
           <div className="flex-1 flex flex-col gap-3 min-h-0">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface-muted border border-border">
@@ -1022,37 +1006,38 @@ export const WordCloud: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSpeakWord(selectedWord.word)}
-                  className="p-1.5 rounded-lg bg-surface-muted hover:bg-primary/10 text-text hover:text-primary transition-all"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-xl bg-surface-muted hover:bg-primary/10 text-text hover:text-primary transition-all"
                   aria-label={intl.formatMessage({
                     id: 'wordcloud.action.speak',
                     defaultMessage: 'Speak word',
                   })}
                 >
-                  <Volume2 size={14} aria-hidden="true" />
+                  <Volume2 size={16} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={handleHideSelectedWord}
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-black uppercase tracking-wider transition-all"
+                  className="min-h-[40px] flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-black uppercase tracking-wider transition-all"
                 >
-                  <EyeOff size={12} aria-hidden="true" />
+                  <EyeOff size={14} aria-hidden="true" />
                   <FormattedMessage id="wordcloud.action.hide_word" defaultMessage="Hide" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedWord(null)}
-                  className="p-1 rounded-lg text-text/50 hover:text-text"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-xl text-text/50 hover:text-text"
                   aria-label={intl.formatMessage({
                     id: 'wordcloud.action.close',
                     defaultMessage: 'Close',
                   })}
                 >
-                  <X size={14} aria-hidden="true" />
+                  <X size={16} aria-hidden="true" />
                 </button>
               </div>
             )}
           </div>
         )}
+        </div>
       </ToolPanel>
     </div>
   );

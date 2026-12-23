@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { Eye, EyeOff, Plus, Trash2, Undo2 } from 'lucide-react';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { Eye, EyeOff, Minus, Plus, Trash2, Undo2 } from 'lucide-react';
+import { HelpSteps, SettingsSection, SettingsToggle, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import { GeoboardCanvas } from './Geoboard/GeoboardCanvas';
@@ -26,28 +25,7 @@ import type {
 } from './Geoboard/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="geoboard.help.title"
-    titleDefault="How to Use Geoboard"
-    steps={[
-      {
-        id: 'geoboard.help.step1',
-        defaultMessage: 'Drag from one <b>peg</b> to another to add a new rubber band.',
-      },
-      {
-        id: 'geoboard.help.step2',
-        defaultMessage: 'Drag the middle of a <b>band</b> onto a peg to stretch a new corner.',
-      },
-      {
-        id: 'geoboard.help.step3',
-        defaultMessage: 'Drag a white <b>corner handle</b> to reshape it, or double-tap to remove it.',
-      },
-      {
-        id: 'geoboard.help.step4',
-        defaultMessage: 'Open <b>Settings</b> for grid size, circle board, symmetry, and area.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="geoboard" stepCount={4} />
 );
 
 const SHAPE_LABELS: Record<PolygonKind, { id: string; defaultMessage: string }> = {
@@ -72,7 +50,6 @@ const SYMMETRY_LABELS: Record<SymmetryAxis, { id: string; defaultMessage: string
 export const Geoboard: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
 
   const [state, setState] = useLocalStorage<GeoboardState>(
     'geoboard_state',
@@ -195,6 +172,16 @@ export const Geoboard: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   };
 
+  const handleRemoveCorner = () => {
+    if (!selectedBand || selectedBand.pegs.length <= 2) return;
+    commitBands((bands) =>
+      bands.map((b) =>
+        b.id === selectedBand.id ? { ...b, pegs: b.pegs.slice(0, -1) } : b
+      )
+    );
+    audioEngine.playTick(settings.soundTheme);
+  };
+
   const handleRecolorSelected = (color: string) => {
     setActiveColor(color);
     if (!selectedBand) return;
@@ -214,47 +201,44 @@ export const Geoboard: React.FC = () => {
           <button
             type="button"
             onClick={handleUndo}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-primary/40 transition-all active:scale-95"
+            className="min-h-[36px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-primary/40 transition-all active:scale-95"
+            aria-label={intl.formatMessage({ id: 'geoboard.action.undo', defaultMessage: 'Undo' })}
           >
             <Undo2 size={14} />
-            <FormattedMessage id="geoboard.action.undo" defaultMessage="Undo" />
+            <span className="hidden sm:inline"><FormattedMessage id="geoboard.action.undo" defaultMessage="Undo" /></span>
           </button>
         )}
         {hasBands && (
           <button
             type="button"
             onClick={handleClearBands}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-rose-300 hover:text-rose-500 transition-all active:scale-95"
+            className="min-h-[36px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-rose-300 hover:text-rose-500 transition-all active:scale-95"
+            aria-label={intl.formatMessage({ id: 'geoboard.action.clear', defaultMessage: 'Clear' })}
           >
             <Trash2 size={14} />
-            <FormattedMessage id="geoboard.action.clear" defaultMessage="Clear" />
+            <span className="hidden sm:inline"><FormattedMessage id="geoboard.action.clear" defaultMessage="Clear" /></span>
           </button>
         )}
       </div>
     ),
-    [canUndo, hasBands, handleUndo, handleClearBands]
+    [canUndo, hasBands, handleUndo, handleClearBands, intl]
   );
 
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: headerActions,
-  });
-
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'geoboard.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={headerActions}
+      settingsTitle={intl.formatMessage({ id: 'geoboard.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={480}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
           {/* Board Type & Size */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="geoboard.settings.board_size" defaultMessage="Board Size" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="geoboard.settings.board_size" defaultMessage="Board Size" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               {([5, 7, 10] as GridSize[]).map((size) => {
                 const active = state.boardShape === 'square' && state.gridSize === size;
@@ -285,13 +269,12 @@ export const Geoboard: React.FC = () => {
                 <FormattedMessage id="geoboard.board.circle" defaultMessage="Circle" />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Symmetry Line */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="geoboard.settings.symmetry" defaultMessage="Symmetry Line" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="geoboard.settings.symmetry" defaultMessage="Symmetry Line" />}
+          >
             <div className="grid grid-cols-3 gap-2">
               {(['none', 'vertical', 'horizontal'] as SymmetryAxis[]).map((axis) => {
                 const active = state.symmetryAxis === axis;
@@ -311,7 +294,7 @@ export const Geoboard: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Toggles */}
           <div className="space-y-3">
@@ -346,16 +329,9 @@ export const Geoboard: React.FC = () => {
             />
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-3 sm:p-5 bg-surface text-text border-border"
-      >
-        <div className="w-full h-full flex flex-col lg:flex-row gap-4 min-h-0">
+      }
+    >
+        <div className="w-full h-full min-h-0 flex flex-col lg:flex-row gap-4 p-3 sm:p-5 overflow-y-auto lg:overflow-hidden">
           {/* Interactive Board */}
           <div className="flex-1 min-h-0 flex items-center justify-center">
             <GeoboardCanvas
@@ -394,7 +370,7 @@ export const Geoboard: React.FC = () => {
                         onClick={() => handleRecolorSelected(color)}
                         aria-label={`Band color ${color}`}
                         style={{ backgroundColor: color }}
-                        className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                        className={`w-9 h-9 rounded-full border-2 transition-transform ${
                           active ? 'border-text scale-110' : 'border-transparent opacity-80 hover:opacity-100'
                         }`}
                       />
@@ -466,6 +442,20 @@ export const Geoboard: React.FC = () => {
                   </button>
                 </div>
 
+                {selectedBand.pegs.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveCorner}
+                    className="w-full min-h-[40px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-surface border border-border text-xs font-bold text-text/80 hover:border-rose-300 hover:text-rose-500 transition-colors active:scale-95"
+                  >
+                    <Minus size={14} />
+                    <FormattedMessage
+                      id="geoboard.action.remove_corner"
+                      defaultMessage="Remove Corner"
+                    />
+                  </button>
+                )}
+
                 {state.showMeasurements ? (
                   <div className="grid grid-cols-2 gap-2">
                     <div className="p-2.5 rounded-xl bg-surface border border-border">
@@ -532,7 +522,6 @@ export const Geoboard: React.FC = () => {
             )}
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

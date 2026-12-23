@@ -65,7 +65,7 @@ export const FlipCoin = () => {
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic overflow-y-auto lg:overflow-hidden px-0 lg:px-0 py-4 lg:py-0 custom-scrollbar">
-      <ToolPanel baseWidth={isMobile ? 800 : 1000} baseHeight={isMobile ? 1000 : 800} fluid={true} className="p-0">
+      <ToolPanel baseWidth={isMobile ? 420 : 1000} baseHeight={isMobile ? 900 : 800} fluid={true} wrapperClassName="min-h-[360px] lg:min-h-0">
         <div
           className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden cursor-pointer group"
           onClick={flip}
@@ -138,8 +138,21 @@ export const FlipCoin = () => {
               </AnimatePresence>
             </div>
 
+            {/* Explicit Flip CTA */}
+            <button
+              type="button"
+              disabled={isFlipping}
+              onClick={(e) => {
+                e.stopPropagation();
+                flip();
+              }}
+              className="mt-4 min-h-[48px] px-10 py-3 rounded-2xl bg-amber-500 text-white font-black text-base uppercase tracking-widest active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
+            >
+              {isFlipping ? 'Flipping...' : 'Flip Coin'}
+            </button>
+
             {/* Stats Summary */}
-            <div className="flex gap-12 mt-8 bg-surface/40 backdrop-blur-md px-8 py-4 rounded-3xl border border-white/50">
+            <div className="flex gap-6 sm:gap-12 mt-5 bg-surface/40 backdrop-blur-md px-5 sm:px-8 py-3 sm:py-4 rounded-3xl border border-white/50">
               <div className="flex flex-col items-center">
                 <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">
                   <FormattedMessage id="flipcoin.stats.total" />
@@ -224,31 +237,7 @@ const CoinFace: React.FC<CoinFaceProps> = ({ label, isBack = false, sparkleClass
 
 // Static content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="flipcoin.help.title"
-    steps={[
-      {
-        id: 'flipcoin.help.step1',
-        defaultMessage: 'Click on the screen to flip the coin.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'flipcoin.help.step2',
-        defaultMessage: 'Wait for the coin to land on heads or tails.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'flipcoin.help.step3',
-        defaultMessage: 'Check the statistics to see how many times each side landed.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'flipcoin.help.step4',
-        defaultMessage: 'Use the history list to see your past flips.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="flipcoin" stepCount={4} />
 );
 
 // Types

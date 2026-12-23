@@ -51,13 +51,13 @@ export const StudentCard: React.FC<StudentCardProps> = ({
           e.stopPropagation();
           onAdjustStars(-1);
         }}
-        className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 lg:w-6 lg:h-6 rounded-[var(--radius-inner)] border-2 border-neutral-900 bg-caution hover:opacity-90 active:scale-90 transition-all text-white font-black text-base lg:text-xs flex items-center justify-center z-20"
+        className="absolute left-1.5 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-7 lg:h-7 rounded-[var(--radius-inner)] border-2 border-neutral-900 bg-caution hover:opacity-90 active:scale-90 transition-all text-white font-black text-lg lg:text-xs flex items-center justify-center z-20 touch-manipulation"
         title="Subtract 1 star"
       >
         -
       </button>
 
-      <div className="flex flex-col items-center justify-between py-2 lg:py-1.5 px-10 lg:px-7 w-full h-full text-center">
+      <div className="flex flex-col items-center justify-between py-2 lg:py-1.5 px-12 lg:px-8 w-full h-full text-center">
         <span className="text-lg lg:text-base font-black flex items-center justify-center gap-1.5 text-text mb-0.5">
           ⭐ {totalStars}
           {customization.stars > 0 && (
@@ -98,17 +98,22 @@ export const StudentCard: React.FC<StudentCardProps> = ({
 
         <div className="flex flex-wrap items-center justify-center gap-0.5 min-h-[16px] max-w-full z-20">
           {displayBadges.map((emoji, idx) => (
-            <span
+            <button
               key={`${student}-badge-${idx}`}
-              className="text-xs transition-all cursor-pointer hover:scale-125 select-none"
+              type="button"
+              className="text-sm lg:text-xs p-0.5 transition-all hover:scale-125 select-none rounded"
               title="Click to remove badge"
               onClick={(e) => {
                 e.stopPropagation();
-                onRemoveBadge(emoji);
+                if (!isMobile || isSelected) {
+                  onRemoveBadge(emoji);
+                } else {
+                  onSelect();
+                }
               }}
             >
               {emoji}
-            </span>
+            </button>
           ))}
         </div>
       </div>
@@ -118,7 +123,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
           e.stopPropagation();
           onAdjustStars(1);
         }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 lg:w-6 lg:h-6 rounded-[var(--radius-inner)] border-2 border-neutral-900 bg-success hover:opacity-90 active:scale-90 transition-all text-white font-black text-base lg:text-xs flex items-center justify-center z-20"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 lg:w-7 lg:h-7 rounded-[var(--radius-inner)] border-2 border-neutral-900 bg-success hover:opacity-90 active:scale-90 transition-all text-white font-black text-lg lg:text-xs flex items-center justify-center z-20 touch-manipulation"
         title="Add 1 star"
       >
         +

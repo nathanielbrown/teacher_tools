@@ -1,4 +1,29 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /config
+
+User-agent: Bingbot
+Allow: /
+Disallow: /config
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /config
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /config
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /config
+
+User-agent: Applebot
+Allow: /
+Disallow: /config
+
 User-agent: *
 Allow: /
+Disallow: /config
 
-Sitemap: https://beta.classrex.com/sitemap.xml
+Sitemap: https://classrex.com/sitemap.xml

@@ -10,6 +10,7 @@ import {
   RangeSlider,
   SettingsPanel,
   SettingsToggle,
+  ToolPanel,
 } from '@shared';
 import {
   getCanvasPoint,
@@ -491,7 +492,7 @@ export const RoomConvection: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Lab Stage */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-5 gap-3 overflow-y-auto lg:overflow-hidden">
         {/* Top HUD & Quick Toggles */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -567,7 +568,7 @@ export const RoomConvection: React.FC = () => {
             defaultMessage="Drag the AC and Stove high or low to test how air moves"
           />
         </p>
-      </div>
+      </ToolPanel>
     </div>
   );
 };
@@ -606,22 +607,5 @@ const PRESET_OPTIONS: readonly PresetOption[] = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="roomconvection.help.title"
-    titleDefault="How Air Moves"
-    steps={[
-      {
-        id: 'roomconvection.help.step1',
-        defaultMessage: 'Drag the AC and Stove anywhere inside the room.',
-      },
-      {
-        id: 'roomconvection.help.step2',
-        defaultMessage: 'Tap AC or Stove to turn them on or off.',
-      },
-      {
-        id: 'roomconvection.help.step3',
-        defaultMessage: 'Watch warm air rise and cool air sink on the thermometers.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="roomconvection" stepCount={3} />
 );

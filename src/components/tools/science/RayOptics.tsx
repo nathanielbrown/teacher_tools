@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import {
   HelpSteps,
   RangeSlider,
+  SegmentedControl,
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
@@ -95,32 +96,7 @@ const DEFAULT_SNELL: SnellState = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="rayoptics.help.title"
-    titleDefault="How to Use Ray Optics Bench"
-    steps={[
-      {
-        id: 'rayoptics.help.step1',
-        defaultMessage:
-          'Choose a converging/diverging lens or concave/convex/plane mirror along the top bar.',
-      },
-      {
-        id: 'rayoptics.help.step2',
-        defaultMessage:
-          'Drag the blue object arrow left or right (or use sliders) to watch the 3 principal rays and image update live.',
-      },
-      {
-        id: 'rayoptics.help.step3',
-        defaultMessage:
-          'Read the thin-lens equation values (f, dₒ, dᵢ, M) and badges showing Real vs Virtual, Upright vs Inverted, and size.',
-      },
-      {
-        id: 'rayoptics.help.step4',
-        defaultMessage:
-          'Switch to Snell’s Law to test refraction between Air, Water, Glass, and Diamond and discover Total Internal Reflection.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="rayoptics" stepCount={4} />
 );
 
 export const RayOptics: React.FC = () => {
@@ -152,25 +128,19 @@ export const RayOptics: React.FC = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-border">
-        {(['bench', 'snell'] as OpticsMode[]).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => handleSelectMode(mode)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-              settings.mode === mode
-                ? 'bg-primary text-white'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
+      <SegmentedControl<OpticsMode>
+        value={settings.mode}
+        onChange={handleSelectMode}
+        options={(['bench', 'snell'] as OpticsMode[]).map((mode) => ({
+          value: mode,
+          label: (
             <FormattedMessage
               id={`rayoptics.mode.${mode}`}
               defaultMessage={mode === 'bench' ? 'Lens & Mirror' : 'Snell’s Law'}
             />
-          </button>
-        ))}
-      </div>
+          ),
+        }))}
+      />
     ),
     [handleSelectMode, settings.mode]
   );
@@ -195,7 +165,6 @@ export const RayOptics: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-3 sm:p-5">
         <div className="w-full max-w-6xl mx-auto flex flex-col gap-4">

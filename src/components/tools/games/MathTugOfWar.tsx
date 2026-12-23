@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Check, RefreshCcw, Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
+import { ToolPanel, SettingsPanel, HelpSteps, SettingsSection } from '@shared';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -286,10 +286,9 @@ export const MathTugOfWar: React.FC = () => {
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
         {/* Difficulty */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage id="mathtugofwar.settings.level" defaultMessage="Level" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="mathtugofwar.settings.level" defaultMessage="Level" />} className="space-y-3"
+        >
           <div className="grid grid-cols-2 gap-2">
             {DIFFICULTY_OPTIONS.map((opt) => {
               const isActive = difficulty === opt.id;
@@ -319,16 +318,15 @@ export const MathTugOfWar: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Question Types */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage
+        <SettingsSection
+          label={<FormattedMessage
               id="mathtugofwar.settings.operations"
               defaultMessage="Question Types"
-            />
-          </label>
+            />} className="space-y-3"
+        >
           <div className="grid grid-cols-1 gap-2">
             {OPERATION_OPTIONS.map((opt) => {
               const isActive = safeOperations.includes(opt.id);
@@ -368,16 +366,15 @@ export const MathTugOfWar: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Pulls to Win */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage
+        <SettingsSection
+          label={<FormattedMessage
               id="mathtugofwar.settings.win_steps"
               defaultMessage="Pulls to Win"
-            />
-          </label>
+            />} className="space-y-3"
+        >
           <div className="grid grid-cols-3 gap-2">
             {WIN_STEP_OPTIONS.map((stepsOption) => {
               const isActive = safeWinSteps === stepsOption;
@@ -398,49 +395,55 @@ export const MathTugOfWar: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
       </SettingsPanel>
 
       <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 1000 : 800}
+        baseWidth={isMobile ? 420 : 1200}
+        baseHeight={isMobile ? 900 : 800}
         fluid={true}
       >
         <div className="w-full h-full flex flex-col justify-between p-3 sm:p-4 md:p-6 gap-3 md:gap-5 overflow-y-auto custom-scrollbar touch-none select-none relative">
           {/* Tug of War Progress Bar */}
-          <TugBar
-            ropePosition={matchState.ropePosition}
-            winSteps={safeWinSteps}
-            blueScore={matchState.blue.score}
-            redScore={matchState.red.score}
-            winner={matchState.winner}
-          />
+          <div className={isMobile ? 'order-2' : ''}>
+            <TugBar
+              ropePosition={matchState.ropePosition}
+              winSteps={safeWinSteps}
+              blueScore={matchState.blue.score}
+              redScore={matchState.red.score}
+              winner={matchState.winner}
+            />
+          </div>
 
           {/* Dual Multi-Touch Team Stations */}
-          <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 md:gap-8 items-stretch relative">
-            <TeamStation
-              side="blue"
-              teamName={blueTeamName}
-              question={matchState.blue.question}
-              input={matchState.blue.input}
-              feedback={matchState.blue.feedback}
-              disabled={matchState.winner !== null}
-              onDigit={(d) => handleDigit('blue', d)}
-              onClear={() => handleClear('blue')}
-              onSubmit={() => handleSubmit('blue')}
-            />
+          <div className={`flex-1 min-h-0 grid ${isMobile ? 'grid-cols-1 order-1' : 'grid-cols-2'} gap-3 md:gap-8 items-stretch relative`}>
+            <div className={isMobile ? 'rotate-180 flex flex-col' : 'flex flex-col'}>
+              <TeamStation
+                side="blue"
+                teamName={blueTeamName}
+                question={matchState.blue.question}
+                input={matchState.blue.input}
+                feedback={matchState.blue.feedback}
+                disabled={matchState.winner !== null}
+                onDigit={(d) => handleDigit('blue', d)}
+                onClear={() => handleClear('blue')}
+                onSubmit={() => handleSubmit('blue')}
+              />
+            </div>
 
-            <TeamStation
-              side="red"
-              teamName={redTeamName}
-              question={matchState.red.question}
-              input={matchState.red.input}
-              feedback={matchState.red.feedback}
-              disabled={matchState.winner !== null}
-              onDigit={(d) => handleDigit('red', d)}
-              onClear={() => handleClear('red')}
-              onSubmit={() => handleSubmit('red')}
-            />
+            <div className={isMobile ? 'flex flex-col' : 'flex flex-col'}>
+              <TeamStation
+                side="red"
+                teamName={redTeamName}
+                question={matchState.red.question}
+                input={matchState.red.input}
+                feedback={matchState.red.feedback}
+                disabled={matchState.winner !== null}
+                onDigit={(d) => handleDigit('red', d)}
+                onClear={() => handleClear('red')}
+                onSubmit={() => handleSubmit('red')}
+              />
+            </div>
 
             {/* Winner Celebration Overlay */}
             {matchState.winner !== null && (
@@ -453,7 +456,7 @@ export const MathTugOfWar: React.FC = () => {
                 className="absolute inset-0 z-20 bg-background/85 backdrop-blur-sm rounded-[2rem] flex items-center justify-center p-4"
               >
                 <div
-                  className={`w-full max-w-lg bg-surface p-8 md:p-10 rounded-[2.5rem] border-8 flex flex-col items-center gap-6 text-center ${
+                  className={`w-full max-w-lg bg-surface p-8 md:p-10 rounded-card border-8 flex flex-col items-center gap-6 text-center ${
                     matchState.winner === 'blue' ? 'border-blue-600' : 'border-rose-600'
                   }`}
                 >
@@ -606,28 +609,7 @@ const OPERATION_OPTIONS: ReadonlyArray<{
 const WIN_STEP_OPTIONS = [5, 7, 10] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="mathtugofwar.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'mathtugofwar.help.step1',
-        defaultMessage: 'Split into <b>Blue Team</b> and <b>Red Team</b> on each side of the screen.',
-      },
-      {
-        id: 'mathtugofwar.help.step2',
-        defaultMessage: 'Find the missing number <b>?</b> and tap your numbers to answer.',
-      },
-      {
-        id: 'mathtugofwar.help.step3',
-        defaultMessage: 'Tap the <b>check</b> button to pull the bar to your side.',
-      },
-      {
-        id: 'mathtugofwar.help.step4',
-        defaultMessage: 'Open <b>Settings</b> to pick Easy or Hard and choose math types.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="mathtugofwar" stepCount={4} />
 );
 
 // Types

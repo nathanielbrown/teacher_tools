@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Trash2, Clock, CalendarRange } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ModalDialog } from '@shared';
+import { ModalDialog, SegmentedControl } from '@shared';
 import {
   EVENT_COLORS,
   HISTORICAL_EMOJIS,
@@ -196,7 +196,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                 min={0}
                 value={yearAbs}
                 onChange={(e) => setYearAbs(e.target.value)}
-                className="w-full bg-surface-muted border-2 border-border rounded-xl px-3 py-2 font-bold text-text focus:border-primary focus:outline-none"
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-3 py-2 text-base sm:text-xs font-bold text-text focus:border-primary focus:outline-none"
                 required
               />
             </div>
@@ -205,32 +205,19 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               <span className="text-[10px] font-black uppercase tracking-widest text-text/60 block">
                 <FormattedMessage id="timeline.form.era" defaultMessage="Era" />
               </span>
-              <div className="grid grid-cols-2 gap-1 bg-surface-muted p-1 rounded-xl border border-border">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onPlayTick();
-                    setIsBCE(false);
-                  }}
-                  className={`py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${
-                    !isBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
-                  }`}
-                >
-                  CE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onPlayTick();
-                    setIsBCE(true);
-                  }}
-                  className={`py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${
-                    isBCE ? 'bg-primary text-white' : 'text-text/60 hover:text-text'
-                  }`}
-                >
-                  BCE
-                </button>
-              </div>
+              <SegmentedControl<'CE' | 'BCE'>
+                value={isBCE ? 'BCE' : 'CE'}
+                onChange={(era) => {
+                  onPlayTick();
+                  setIsBCE(era === 'BCE');
+                }}
+                className="w-full"
+                buttonClassName="flex-1 py-1.5 text-[10px] font-black uppercase"
+                options={[
+                  { value: 'CE', label: 'CE' },
+                  { value: 'BCE', label: 'BCE' },
+                ]}
+              />
             </div>
 
             <div className="sm:col-span-3 space-y-1">
@@ -240,7 +227,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               <select
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
-                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-xs"
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-base sm:text-xs"
               >
                 <option value={0}>--</option>
                 {MONTH_NAMES.map((name, i) => (
@@ -258,7 +245,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               <select
                 value={day}
                 onChange={(e) => setDay(Number(e.target.value))}
-                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-xs"
+                className="w-full bg-surface-muted border-2 border-border rounded-xl px-2 py-2 font-bold text-text focus:border-primary focus:outline-none text-base sm:text-xs"
               >
                 <option value={0}>--</option>
                 {Array.from({ length: 31 }, (_, i) => (
@@ -414,7 +401,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               defaultMessage: 'Explain what happened...',
             })}
             rows={3}
-            className="w-full bg-surface-muted border-2 border-border rounded-xl px-3.5 py-2.5 font-bold text-text focus:border-primary focus:outline-none resize-none"
+            className="w-full bg-surface-muted border-2 border-border rounded-xl px-3.5 py-2.5 text-base sm:text-xs font-bold text-text focus:border-primary focus:outline-none resize-none"
           />
         </div>
 

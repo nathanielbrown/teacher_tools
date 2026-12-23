@@ -30,15 +30,7 @@ type CharSetKey = keyof typeof CHAR_SETS;
 
 // 2. Text (Help and Info)
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="lettertracing.help.title"
-    steps={[
-      { id: 'lettertracing.help.step1', defaultMessage: 'Choose uppercase, lowercase, or numbers in settings.' },
-      { id: 'lettertracing.help.step2', defaultMessage: 'Use your finger or mouse to <b>trace</b> the letter.' },
-      { id: 'lettertracing.help.step3', defaultMessage: 'Click <b>Verify</b> to see how well you did!' },
-      { id: 'lettertracing.help.step4', defaultMessage: 'Try to get 100% on every letter!' }
-    ]}
-  />
+  <HelpSteps prefix="lettertracing" stepCount={4} />
 );
 
 export const LetterTracing = () => {
@@ -127,9 +119,19 @@ export const LetterTracing = () => {
 
   const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const pos = getCoordinates(e);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     isDrawing.current = true;
     lastPos.current = pos;
     userPath.current.push([{ x: pos.x, y: pos.y }]);
+
+    const canvas = drawCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (ctx) {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, BRUSH_SIZE / 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fill();
+    }
   };
 
   const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -153,7 +155,10 @@ export const LetterTracing = () => {
     userPath.current[userPath.current.length - 1].push({ x: pos.x, y: pos.y });
   };
 
-  const stopDrawing = () => {
+  const stopDrawing = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
     isDrawing.current = false;
   };
 
@@ -275,26 +280,26 @@ export const LetterTracing = () => {
   return (
     <div className="flex flex-col lg:flex-row gap-4 h-full w-full overflow-hidden transition-all duration-500 ease-in-out">
       <div className="flex-[5] lg:flex-1 min-h-0 h-full">
-        <ToolPanel baseWidth={isMobile ? 800 : 1000} baseHeight={isMobile ? 1200 : 700}>
-        <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
+        <ToolPanel alignTop fluid baseWidth={isMobile ? 440 : 1000} baseHeight={isMobile ? 800 : 700}>
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between gap-3 p-3 sm:p-5 relative overflow-y-auto">
           <div className="tool-grid-bg opacity-20 pointer-events-none" />
           
-          <div className="absolute top-10 left-12 flex items-center gap-4">
-             <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white  -rotate-3 border-2 border-white">
-                <PenTool size={24} strokeWidth={3} />
+          <div className="w-full flex items-center gap-3 shrink-0 z-10">
+             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary flex items-center justify-center text-white -rotate-3 border-2 border-white shrink-0">
+                <PenTool size={20} strokeWidth={3} />
              </div>
              <div>
-                <h3 className="text-2xl font-black text-text tracking-tighter uppercase leading-none">
+                <h3 className="text-lg sm:text-2xl font-black text-text tracking-tighter uppercase leading-none">
                   <FormattedMessage id="lettertracing.label.trace" />
                 </h3>
-                <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.4em] leading-none mt-2">
+                <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.4em] leading-none mt-1.5">
                   <FormattedMessage id="lettertracing.label.letter" />: {currentLetter}
                 </p>
              </div>
           </div>
 
-          <div className="relative w-[360px] h-[360px] lg:w-[600px] lg:h-[600px] rounded-[3rem] lg:rounded-[4rem] border-[12px] lg:border-[16px] border-white bg-surface group">
-            <canvas ref={baseCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute top-0 left-0 w-full h-full rounded-[4rem] pointer-events-none" />
+          <div className="relative w-[min(320px,84vw)] h-[min(320px,84vw)] lg:w-[min(520px,56vh)] lg:h-[min(520px,56vh)] shrink-0 rounded-card border-[10px] lg:border-[16px] border-white bg-surface group">
+            <canvas ref={baseCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="absolute top-0 left-0 w-full h-full rounded-card pointer-events-none" />
             <canvas
               ref={drawCanvasRef}
               width={CANVAS_SIZE}
@@ -303,19 +308,9 @@ export const LetterTracing = () => {
               onPointerDown={startDrawing}
               onPointerMove={draw}
               onPointerUp={stopDrawing}
-              onPointerOut={stopDrawing}
               onPointerCancel={stopDrawing}
             />
             <canvas ref={hiddenCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} className="hidden" />
-            
-            <button onClick={prevLetter} className="absolute -left-14 lg:-left-20 top-1/2 -translate-y-1/2 p-3 lg:p-4 bg-surface border-4 border-border rounded-2xl text-slate-300 hover:text-primary hover:border-indigo-50 transition-all active:scale-90">
-              <ChevronLeft size={24} className="lg:hidden" strokeWidth={3} />
-              <ChevronLeft size={32} className="hidden lg:block" strokeWidth={3} />
-            </button>
-            <button onClick={nextLetter} className="absolute -right-14 lg:-right-20 top-1/2 -translate-y-1/2 p-3 lg:p-4 bg-surface border-4 border-border rounded-2xl text-slate-300 hover:text-primary hover:border-indigo-50 transition-all active:scale-90">
-              <ChevronRight size={24} className="lg:hidden" strokeWidth={3} />
-              <ChevronRight size={32} className="hidden lg:block" strokeWidth={3} />
-            </button>
 
             <AnimatePresence>
               {score && (
@@ -323,16 +318,16 @@ export const LetterTracing = () => {
                   initial={{ opacity: 0, scale: 0.8 }} 
                   animate={{ opacity: 1, scale: 1 }} 
                   exit={{ opacity: 0, scale: 0.8 }}
-                  className="absolute inset-0 bg-surface/90 backdrop-blur-sm rounded-[4rem] flex flex-col items-center justify-center z-20"
+                  className="absolute inset-0 bg-surface/90 backdrop-blur-sm rounded-card flex flex-col items-center justify-center z-20 p-4 text-center"
                 >
-                  <div className="w-32 h-32 rounded-full bg-primary border-8 border-white flex flex-col items-center justify-center mb-4">
-                     <span className="text-4xl font-black text-white">{score.accuracy}%</span>
+                  <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-primary border-8 border-white flex flex-col items-center justify-center mb-3">
+                     <span className="text-3xl sm:text-4xl font-black text-white">{score.accuracy}%</span>
                   </div>
-                  <h3 className="text-3xl font-black text-text uppercase tracking-tighter leading-none mb-1">{score.msg}</h3>
-                  <p className="text-xs font-black text-primary/70 uppercase tracking-widest mb-6">
+                  <h3 className="text-2xl sm:text-3xl font-black text-text uppercase tracking-tighter leading-none mb-1">{score.msg}</h3>
+                  <p className="text-xs font-black text-primary/70 uppercase tracking-widest mb-4">
                     <FormattedMessage id="lettertracing.label.precision" />
                   </p>
-                  <button onClick={nextLetter} className="py-4 px-8 bg-primary text-white rounded-[2rem] font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-3">
+                  <button onClick={nextLetter} className="py-3 px-6 bg-primary text-white rounded-[2rem] font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all flex items-center justify-center gap-3">
                     <FormattedMessage id="lettertracing.label.next" /> <ArrowRight size={16} />
                   </button>
                 </motion.div>
@@ -340,18 +335,32 @@ export const LetterTracing = () => {
             </AnimatePresence>
           </div>
 
-          <div className="absolute bottom-6 lg:bottom-10 right-8 lg:right-12 flex flex-col gap-3 lg:gap-4">
+          <div className="w-full flex flex-wrap items-center justify-center gap-2 sm:gap-3 shrink-0 z-10">
+            <button
+              onClick={prevLetter}
+              aria-label="Previous letter"
+              className="min-w-[44px] min-h-[44px] p-2.5 bg-surface border-2 border-border rounded-2xl text-text/70 hover:text-primary hover:border-primary/40 transition-all active:scale-90 flex items-center justify-center"
+            >
+              <ChevronLeft size={22} strokeWidth={3} />
+            </button>
             <button
               onClick={checkScore}
-              className="flex items-center gap-2 px-10 py-3 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all "
+              className="min-h-[44px] flex items-center gap-2 px-6 py-2.5 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-all"
             >
               <CheckCircle size={16} /> <FormattedMessage id="lettertracing.label.verify" />
             </button>
             <button
               onClick={clearDrawing}
-              className="flex items-center gap-2 px-8 py-3 bg-surface border-4 border-border text-neutral-400 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all "
+              className="min-h-[44px] flex items-center gap-2 px-5 py-2.5 bg-surface border-2 border-border text-text/70 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all"
             >
               <Eraser size={16} /> <FormattedMessage id="lettertracing.label.clear" />
+            </button>
+            <button
+              onClick={nextLetter}
+              aria-label="Next letter"
+              className="min-w-[44px] min-h-[44px] p-2.5 bg-surface border-2 border-border rounded-2xl text-text/70 hover:text-primary hover:border-primary/40 transition-all active:scale-90 flex items-center justify-center"
+            >
+              <ChevronRight size={22} strokeWidth={3} />
             </button>
           </div>
         </div>
@@ -359,7 +368,7 @@ export const LetterTracing = () => {
       </div>
 
       <div className="flex-[5] lg:flex-none lg:w-72 min-h-0 flex flex-col gap-4 lg:gap-8">
-        <div className="flex-1 bg-surface p-4 lg:p-6 rounded-[2.5rem] lg:rounded-[3rem] border-4 border-border flex flex-col gap-4 relative overflow-hidden">
+        <div className="flex-1 bg-surface p-4 lg:p-6 rounded-card border-4 border-border flex flex-col gap-4 relative overflow-hidden">
           <div className="flex items-center justify-between border-b-4 border-border pb-4">
              <div className="flex items-center gap-3">
                <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
@@ -390,7 +399,7 @@ export const LetterTracing = () => {
                     <span className="text-[10px] font-black text-slate-300 tracking-widest">{group.label}</span>
                     <div className="flex-1 h-px bg-surface-muted" />
                   </div>
-                  <div className="grid grid-cols-13 lg:grid-cols-5 gap-1 lg:gap-2 flex-1 w-full p-1 lg:p-2">
+                  <div className="grid grid-cols-6 sm:grid-cols-9 lg:grid-cols-5 gap-1.5 lg:gap-2 flex-1 w-full p-1 lg:p-2">
                     {group.set.split('').map(char => {
                       const charScore = mastery[char] || 0;
                       return (
@@ -401,7 +410,7 @@ export const LetterTracing = () => {
                             setCurrentLetter(char);
                             audioEngine.playTick(settings.soundTheme);
                           }}
-                          className={`w-full aspect-square rounded-lg lg:rounded-xl font-black text-[8px] lg:text-sm transition-all border-2 flex items-center justify-center relative overflow-hidden ${
+                          className={`w-full min-h-[36px] aspect-square rounded-lg lg:rounded-xl font-black text-xs lg:text-sm transition-all border-2 flex items-center justify-center relative overflow-hidden ${
                             currentLetter === char ? 'border-indigo-600 bg-surface text-primary scale-110 z-10' : 'border-border bg-background text-slate-300 hover:border-primary/20'
                           }`}
                         >

@@ -5,6 +5,7 @@ import { FormattedMessage } from 'react-intl';
 import confetti from 'canvas-confetti';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
+import { useIsMobile } from '@hooks';
 import { audioEngine, formatCurrency } from '@utils';
 import { CURRENCIES } from './MoneyTool/moneyData';
 import { ToolPanel, HelpSteps } from '@shared';
@@ -78,6 +79,7 @@ export const MoneyTool = () => {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const moneyIdCounter = useRef(0);
 
@@ -143,42 +145,44 @@ export const MoneyTool = () => {
   useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
 
   return (
-    <ToolPanel className="p-4 font-['Outfit'] select-none">
-      <div className="flex flex-col lg:flex-row gap-8 w-full h-full">
+    <ToolPanel alignTop fluid baseWidth={isMobile ? 500 : 1200} contentClassName="select-none">
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-5 flex flex-col lg:flex-row gap-4 lg:gap-8">
         
         {/* Left Side: Goal & Feedback */}
-        <div className="w-full lg:w-1/3 flex flex-col gap-6">
-          <div className="bg-surface p-8 text-center space-y-4 rounded-[3rem] border-none">
+        <div className="w-full lg:w-1/3 grid grid-cols-2 lg:flex lg:flex-col gap-3 lg:gap-6 shrink-0">
+          <div className="bg-surface p-4 lg:p-8 text-center space-y-2 lg:space-y-4 rounded-card border-none flex flex-col justify-center">
             <h3 className="text-neutral-400 font-black uppercase tracking-widest text-[10px]">
               <FormattedMessage id="moneytool.label.target" defaultMessage="Goal" />
             </h3>
-            <div className="text-6xl font-black text-text tabular-nums tracking-tight">
+            <div className="text-3xl sm:text-5xl lg:text-6xl font-black text-text tabular-nums tracking-tight">
               {formatCurrency(targetAmount, currentCurrencyData.symbol)}
             </div>
           </div>
 
-          <div className="bg-surface p-8 text-center space-y-4 flex-1 flex flex-col justify-center min-h-[200px] rounded-[3rem] border-none">
+          <div className="bg-surface p-4 lg:p-8 text-center space-y-2 lg:space-y-4 flex-1 flex flex-col justify-center min-h-[120px] lg:min-h-[200px] rounded-card border-none">
             <h3 className="text-neutral-400 font-black uppercase tracking-widest text-[10px]">
               <FormattedMessage id="moneytool.label.table" defaultMessage="Total" />
             </h3>
-            <div className="text-5xl font-black text-primary tabular-nums tracking-tight">
+            <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-primary tabular-nums tracking-tight">
               {formatCurrency(currentTotal, currentCurrencyData.symbol)}
             </div>
             
-            <div className="h-16 flex items-center justify-center mt-4">
+            <div className="min-h-[2.5rem] lg:h-16 flex items-center justify-center mt-1 lg:mt-4">
               {isSuccess ? (
-                <div className="flex items-center gap-2 text-success font-black text-xl animate-in zoom-in uppercase">
-                  <CheckCircle2 size={28} /> <FormattedMessage id="moneytool.feedback.match" defaultMessage="WELL DONE!" />
+                <div className="flex items-center gap-1.5 text-success font-black text-sm lg:text-xl animate-in zoom-in uppercase">
+                  <CheckCircle2 size={22} /> <FormattedMessage id="moneytool.feedback.match" defaultMessage="WELL DONE!" />
                 </div>
               ) : difference === 0 ? null : (
-                <div className={`flex items-center gap-2 font-black text-[10px] uppercase tracking-widest px-4 py-3 rounded-2xl animate-in fade-in  ${
+                <div className={`flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider px-3 py-2 rounded-2xl animate-in fade-in ${
                   difference > 0 ? 'bg-caution-bg text-caution border border-caution-border' : 'bg-primary/5 text-primary border border-primary/20'
                 }`}>
-                  <AlertCircle size={16} />
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>
                   {difference > 0 
                     ? <FormattedMessage id="moneytool.feedback.overflow" defaultMessage="Too much: {amount}" values={{ amount: formatCurrency(difference, currentCurrencyData.symbol) }} />
                     : <FormattedMessage id="moneytool.feedback.shortfall" defaultMessage="Need more: {amount}" values={{ amount: formatCurrency(Math.abs(difference), currentCurrencyData.symbol) }} />
                   }
+                  </span>
                 </div>
               )}
             </div>
@@ -186,7 +190,7 @@ export const MoneyTool = () => {
             {isSuccess && (
               <button
                 onClick={generateTarget}
-                className="mt-4 w-full py-4 bg-dark-bg text-white font-black rounded-2xl hover:bg-primary transition-all animate-in slide-in-from-bottom-2 uppercase tracking-widest text-xs"
+                className="mt-2 lg:mt-4 w-full py-3 lg:py-4 bg-dark-bg text-white font-black rounded-2xl hover:bg-primary transition-all animate-in slide-in-from-bottom-2 uppercase tracking-widest text-xs"
               >
                 <FormattedMessage id="moneytool.action.again" defaultMessage="Play Again" />
               </button>
@@ -195,10 +199,10 @@ export const MoneyTool = () => {
         </div>
 
         {/* Right Side: Table and Bank */}
-        <div className="w-full lg:w-2/3 flex flex-col gap-6">
+        <div className="w-full lg:w-2/3 flex flex-col gap-4 lg:gap-6">
           
           {/* The Table */}
-          <div className="bg-surface p-12 rounded-[4rem] border-none min-h-[300px] relative overflow-hidden flex flex-col group">
+          <div className="bg-surface p-6 lg:p-12 rounded-card border-none min-h-[200px] lg:min-h-[300px] relative overflow-hidden flex flex-col group">
             <div className="tool-grid-bg opacity-30" />
             <div className="absolute top-8 left-8 flex items-center gap-2 opacity-20 group-hover:opacity-40 transition-opacity z-10">
                <div className="w-2 h-2 rounded-full bg-slate-400 animate-pulse" />
@@ -256,7 +260,7 @@ export const MoneyTool = () => {
           </div>
 
           {/* The Bank */}
-          <div className="bg-surface/80 backdrop-blur-xl p-10 space-y-10 rounded-[3rem] border-none">
+          <div className="bg-surface/80 backdrop-blur-xl p-5 lg:p-10 space-y-6 lg:space-y-10 rounded-card border-none">
             <div className="flex items-center gap-4 justify-center">
                <div className="h-px flex-1 bg-surface-muted" />
                <h3 className="text-slate-300 font-black uppercase tracking-[0.4em] text-[10px]">
@@ -318,7 +322,7 @@ export const MoneyTool = () => {
                     setSelectedCurrency(next);
                     generateTarget();
                   }}
-                  className="px-6 py-3 border-2 border-border rounded-xl font-black text-slate-500 bg-surface hover:border-primary/20 focus:outline-none transition-all cursor-pointer text-xs uppercase tracking-widest outline-none"
+                  className="px-6 py-3 border-2 border-border rounded-xl font-black text-slate-500 bg-surface hover:border-primary/20 focus:outline-none transition-all cursor-pointer text-base sm:text-xs uppercase tracking-widest outline-none min-h-[44px]"
                 >
                   <option value="AUD">🇦🇺 Australian ($)</option>
                   <option value="CAD">🇨🇦 Canadian ($)</option>

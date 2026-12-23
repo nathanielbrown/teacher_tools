@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, Eye, ListOrdered, Plus, RefreshCcw, Trophy, X } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { useElementSize } from '@hooks';
 import {
   computeGuessColumns,
   findClosestGuessIds,
@@ -59,31 +60,9 @@ export const GuessEntryList: React.FC<GuessEntryListProps> = ({
 }) => {
   const intl = useIntl();
   const [inputValue, setInputValue] = useState('');
-  const [listSize, setListSize] = useState<{ width: number; height: number }>({
-    width: 0,
-    height: 0,
-  });
   const inputRef = useRef<HTMLInputElement>(null);
   const listContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = listContainerRef.current;
-    if (!el) return;
-
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      setListSize((prev) =>
-        prev.width === rect.width && prev.height === rect.height
-          ? prev
-          : { width: rect.width, height: rect.height }
-      );
-    };
-
-    updateSize();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const listSize = useElementSize(listContainerRef);
 
   const sortedGuesses = useMemo(
     () => sortGuesses(guesses, sortMode),
@@ -135,12 +114,12 @@ export const GuessEntryList: React.FC<GuessEntryListProps> = ({
               step={step}
               min={minValue}
               max={maxValue}
-              inputMode="decimal"
+              inputMode={decimals > 0 ? 'decimal' : 'numeric'}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder={placeholder}
               aria-label={placeholder}
-              className="w-full h-12 md:h-14 pl-4 pr-10 rounded-2xl bg-surface border-2 border-border focus:border-primary outline-none text-lg md:text-2xl font-black text-text tabular-nums"
+              className="w-full h-12 md:h-14 pl-4 pr-10 rounded-2xl bg-surface border-2 border-border focus:border-primary outline-none text-base sm:text-lg md:text-2xl font-black text-text tabular-nums"
             />
             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base md:text-lg font-black text-text/40 pointer-events-none">
               {unit}
@@ -291,9 +270,9 @@ export const GuessEntryList: React.FC<GuessEntryListProps> = ({
                         type="button"
                         onClick={() => onRemoveGuess(entry.id)}
                         aria-label={removeLabel}
-                        className="p-1 rounded-lg text-text/40 hover:text-caution hover:bg-caution-bg transition-colors"
+                        className="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center rounded-lg text-text/45 hover:text-caution hover:bg-caution-bg transition-colors touch-manipulation"
                       >
-                        <X size={15} aria-hidden="true" />
+                        <X size={16} aria-hidden="true" />
                       </button>
                     )}
                   </div>

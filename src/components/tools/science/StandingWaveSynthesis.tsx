@@ -10,6 +10,7 @@ import {
   SettingsToggle,
   RangeSlider,
   PlayPauseHeaderButton,
+  ToolPanel,
 } from '@shared';
 import { useAnimationFrame, useCanvasResize, getCanvasPoint, useIsMobile } from '@hooks';
 import {
@@ -353,7 +354,7 @@ export const StandingWaveSynthesis: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Wave Stage */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-5 gap-3 overflow-y-auto lg:overflow-hidden">
         {/* Harmonic Presets & Resonance Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -402,12 +403,31 @@ export const StandingWaveSynthesis: React.FC = () => {
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
           />
-          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none text-[11px] font-bold text-slate-400 whitespace-nowrap">
+          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none text-[11px] font-bold text-slate-400 text-center px-2 max-w-full">
             <FormattedMessage
               id="standingwave.hud.drag_hint"
               defaultMessage="Drag the blue clamp to change string length"
             />
           </p>
+        </div>
+
+        {/* Mobile Inline Quick Frequency Slider */}
+        <div className="lg:hidden shrink-0 px-3.5 py-2.5 rounded-2xl bg-surface-muted border-2 border-border">
+          <RangeSlider
+            label={
+              <FormattedMessage
+                id="standingwave.config.frequency"
+                defaultMessage="Frequency"
+              />
+            }
+            value={frequency}
+            min={0.5}
+            max={6.0}
+            step={0.1}
+            displayValue={`${frequency.toFixed(1)} Hz`}
+            accentColorClass="bg-indigo-500"
+            onChange={(val) => setFrequency(Number(val.toFixed(1)))}
+          />
         </div>
 
         {/* Physics Readouts */}
@@ -474,28 +494,11 @@ export const StandingWaveSynthesis: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+      </ToolPanel>
     </div>
   );
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="standingwave.help.title"
-    titleDefault="How to Make Standing Waves"
-    steps={[
-      {
-        id: 'standingwave.help.step1',
-        defaultMessage: 'Tap n=1, n=2, or n=3 to jump straight to clean wave loops.',
-      },
-      {
-        id: 'standingwave.help.step2',
-        defaultMessage: 'Drag the blue clamp on the right to change the string length.',
-      },
-      {
-        id: 'standingwave.help.step3',
-        defaultMessage: 'Open Settings to adjust frequency, height, speed, and component waves.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="standingwave" stepCount={3} />
 );

@@ -7,7 +7,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { useLocalStorage, useIsMobile } from '@hooks';
 import { audioEngine } from '@utils';
-import { HelpSteps, SettingsPanel, SettingsToggle } from '@shared';
+import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
 import {
   SudokuMode,
   getSudokuConfig,
@@ -326,7 +326,7 @@ export const Sudoku: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Board Stage */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 lg:p-6 flex flex-col items-center justify-between gap-3 overflow-y-auto">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-5 lg:p-6 items-center justify-between gap-3 overflow-y-auto">
         <div className="flex items-center justify-between w-full max-w-lg shrink-0">
           <div className="px-3 py-1.5 rounded-xl bg-info-bg border border-info-border text-info text-xs font-black uppercase tracking-wider">
             <FormattedMessage
@@ -426,7 +426,7 @@ export const Sudoku: React.FC = () => {
                     aria-label={`Row ${r + 1} Column ${c + 1}${cell ? ` value ${cell}` : ' empty'}`}
                     onClick={() => handleCellClick(r, c)}
                     onContextMenu={(e) => handleCellContextMenu(e, r, c)}
-                    className={`flex items-center justify-center tabular-nums transition-colors select-none ${fontSizeClass} ${rightBorder} ${bottomBorder} ${cellStyle}`}
+                    className={`flex items-center justify-center tabular-nums transition-colors select-none touch-manipulation ${fontSizeClass} ${rightBorder} ${bottomBorder} ${cellStyle}`}
                   >
                     {cell !== 0 ? cell : ''}
                   </button>
@@ -463,7 +463,34 @@ export const Sudoku: React.FC = () => {
             )}
           </AnimatePresence>
         </div>
-      </div>
+
+        {/* On-Screen Number Pad (touch-friendly direct entry) */}
+        {status === 'playing' && (
+          <div className="w-full max-w-lg shrink-0 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            {Array.from({ length: size }, (_, i) => i + 1).map((num) => (
+              <button
+                key={num}
+                type="button"
+                disabled={!selected || activeInitial[selected.row]?.[selected.col] !== 0}
+                onClick={() => handleNumberInput(num)}
+                aria-label={`Set ${num}`}
+                className="min-w-[44px] min-h-[44px] flex-1 max-w-[56px] rounded-xl border-2 border-border bg-surface-muted text-text font-black text-lg tabular-nums hover:border-primary hover:text-primary active:scale-95 disabled:opacity-40 transition-all touch-manipulation"
+              >
+                {num}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={!selected || activeInitial[selected.row]?.[selected.col] !== 0}
+              onClick={() => handleNumberInput(0)}
+              aria-label={intl.formatMessage({ id: 'shared.action.clear', defaultMessage: 'Clear' })}
+              className="min-w-[56px] min-h-[44px] px-3 rounded-xl border-2 border-border bg-surface-muted text-text/75 font-black text-xs uppercase tracking-wider hover:border-caution hover:text-caution active:scale-95 disabled:opacity-40 transition-all touch-manipulation"
+            >
+              <FormattedMessage id="shared.action.clear" defaultMessage="Clear" />
+            </button>
+          </div>
+        )}
+      </ToolPanel>
     </div>
   );
 };
@@ -483,27 +510,5 @@ const MODE_OPTIONS: readonly ModeOption[] = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="sudoku.help.title"
-    titleDefault="How to Play Sudoku"
-    steps={[
-      {
-        id: 'sudoku.help.step1',
-        defaultMessage:
-          'Fill every row, column, and box with each number once (1–4, 1–6, or 1–9).',
-      },
-      {
-        id: 'sudoku.help.step2',
-        defaultMessage: 'Tap an empty box to cycle through numbers, or type on your keyboard.',
-      },
-      {
-        id: 'sudoku.help.step3',
-        defaultMessage: 'Red numbers show a mistake. Use Hint if you get stuck!',
-      },
-      {
-        id: 'sudoku.help.step4',
-        defaultMessage: 'Fill the whole grid without mistakes to win!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="sudoku" stepCount={4} />
 );

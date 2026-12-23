@@ -34,6 +34,15 @@ export default {
 
         'dark-bg': 'var(--color-dark-bg)',
         'dark-border': 'var(--color-dark-border)',
+      },
+      borderRadius: {
+        main: 'var(--radius-main)',
+        card: 'var(--radius-card)',
+        inner: 'var(--radius-inner)',
+      },
+      borderWidth: {
+        card: 'var(--border-width-card)',
+        display: 'var(--border-width-display)',
       }
     },
   },

@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
-import { useIsMobile, useLocalStorage } from '@hooks';
+import { useIsMobile, useLocalStorage, useResizeObserver } from '@hooks';
 import { audioEngine } from '@utils';
 import { ToolPanel, HelpSteps, ClassHeaderSelect, PaginationBar } from '@shared';
 import {
@@ -87,20 +87,12 @@ export const StarChart: React.FC = () => {
     setItemsPerPage(maxRows * columns);
   }, [isMobile]);
 
-  useEffect(() => {
-    updateItemsPerPage();
-
-    const resizeObserver = new ResizeObserver(updateItemsPerPage);
-    if (gridContainerRef.current) {
-      resizeObserver.observe(gridContainerRef.current);
-    }
-
-    window.addEventListener('resize', updateItemsPerPage);
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener('resize', updateItemsPerPage);
-    };
-  }, [updateItemsPerPage, selectedClassId, studentsList.length]);
+  useResizeObserver(
+    gridContainerRef,
+    updateItemsPerPage,
+    [selectedClassId, studentsList.length],
+    { includeWindowResize: true }
+  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -418,7 +410,7 @@ export const StarChart: React.FC = () => {
       <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden gap-4">
         <ToolPanel
           alignTop={true}
-          className="flex-1 p-4 relative overflow-hidden h-full order-1 lg:order-2"
+          wrapperClassName="order-1 lg:order-2"
           fluid={true}
           baseWidth={isMobile ? 450 : 900}
           baseHeight={800}
@@ -510,6 +502,10 @@ export const StarChart: React.FC = () => {
                   audioEngine.playTick(settings.soundTheme);
                 }}
                 onItemClick={handleItemClick}
+                onClose={() => {
+                  setSelectedStudent(null);
+                  setPreviewItem(null);
+                }}
               />
             )}
         </AnimatePresence>

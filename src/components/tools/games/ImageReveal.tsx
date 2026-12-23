@@ -15,7 +15,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { audioEngine } from '@utils';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
+import { ToolPanel, SettingsPanel, HelpSteps, SettingsSection } from '@shared';
 
 // 1. Constants
 const REVEAL_EFFECTS = [
@@ -28,32 +28,7 @@ const REVEAL_EFFECTS = [
 
 // 3. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    titleId="imagereveal.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'imagereveal.help.step1',
-        defaultMessage: 'Upload one or more images using the add button.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'imagereveal.help.step2',
-        defaultMessage: 'Choose between Reveal mode or Flashlight mode at the top.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'imagereveal.help.step3',
-        defaultMessage: 'In Reveal mode, click play to start revealing the image slowly.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'imagereveal.help.step4',
-        defaultMessage: "Try to guess the image before it's fully revealed!",
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="imagereveal" stepCount={4} />
 );
 
 // 4. Local Storage (None)
@@ -251,22 +226,45 @@ export const ImageReveal = () => {
     }
   };
 
-  const handleMouseMove = (e: React.MouseEvent | React.TouchEvent) => {
-    if (mode !== 'lightsOut' || !containerRef.current) return;
+  const updateSpotlightFromClient = (clientX: number, clientY: number, isTouch: boolean) => {
+    if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-
-    let clientX, clientY;
-    if ('touches' in e) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = (e as React.MouseEvent).clientX;
-      clientY = (e as React.MouseEvent).clientY;
-    }
-
-    const x = ((clientX - rect.left) / rect.width) * 100;
-    const y = ((clientY - rect.top) / rect.height) * 100;
+    const offsetY = isTouch ? -48 : 0;
+    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((clientY + offsetY - rect.top) / rect.height) * 100));
     setMousePos({ x, y });
+  };
+
+  const handleSpotlightPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (mode !== 'lightsOut') return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    updateSpotlightFromClient(e.clientX, e.clientY, e.pointerType === 'touch');
+  };
+
+  const handleSpotlightPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (mode !== 'lightsOut') return;
+    if (e.pointerType === 'touch' && e.buttons === 0 && !e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      return;
+    }
+    updateSpotlightFromClient(e.clientX, e.clientY, e.pointerType === 'touch');
+  };
+
+  const handleSpotlightPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const revealGridTile = (index: number) => {
+    setGridState((prev) => {
+      if (!prev[index]) return prev;
+      const next = [...prev];
+      next[index] = false;
+      const remaining = next.filter(Boolean).length;
+      setProgress(Math.round(((100 - remaining) / 100) * 100));
+      return next;
+    });
+    audioEngine.playTick(settings.soundTheme);
   };
 
   const removeImage = (idx: number) => {
@@ -301,10 +299,9 @@ export const ImageReveal = () => {
       >
         <div className="space-y-6">
           {/* Mode Selection */}
-          <div className="space-y-3">
-            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest block text-center opacity-60">
-              <FormattedMessage id="imagereveal.config.mode" defaultMessage="Game Mode" />
-            </label>
+          <SettingsSection
+            label={<FormattedMessage id="imagereveal.config.mode" defaultMessage="Game Mode" />} className="space-y-3"
+          >
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 onClick={() => { setMode('reveal'); resetReveal(); }}
@@ -319,13 +316,12 @@ export const ImageReveal = () => {
                 <FormattedMessage id="imagereveal.mode.flashlight" defaultMessage="Flashlight" />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Reveal Effect Selection */}
-          <div className="space-y-3">
-            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest block text-center opacity-60">
-              <FormattedMessage id="imagereveal.config.effect" defaultMessage="Reveal Effect" />
-            </label>
+          <SettingsSection
+            label={<FormattedMessage id="imagereveal.config.effect" defaultMessage="Reveal Effect" />} className="space-y-3"
+          >
             <div className="grid grid-cols-3 gap-1.5">
               {REVEAL_EFFECTS.map(effect => (
                 <button
@@ -337,7 +333,7 @@ export const ImageReveal = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Reveal Speed Selection */}
           <div className="space-y-3">
@@ -423,20 +419,23 @@ export const ImageReveal = () => {
       </SettingsPanel>
 
       <ToolPanel
-        className="flex-1 font-['Outfit'] select-none"
-        baseWidth={isMobile ? 800 : 1000}
-        baseHeight={isMobile ? 1000 : 800}
-        fluid={false}
+        alignTop
+        fluid={true}
+        contentClassName="select-none"
+        baseWidth={isMobile ? 460 : 1000}
+        baseHeight={isMobile ? 900 : 800}
       >
-        <div className="w-full h-full flex flex-col gap-4 lg:gap-6 relative z-10 overflow-hidden">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-4 lg:gap-6 relative z-10 overflow-y-auto p-2 sm:p-4">
           {/* Main Display Area */}
-          <div className="flex-1 relative bg-surface rounded-[2.5rem] lg:rounded-[3rem] border-4 border-border overflow-hidden flex flex-col">
+          <div className="flex-1 min-h-[280px] relative bg-surface rounded-card border-4 border-border overflow-hidden flex flex-col">
             <div 
               ref={containerRef}
-              onMouseMove={handleMouseMove}
-              onTouchMove={handleMouseMove}
+              onPointerDown={handleSpotlightPointerDown}
+              onPointerMove={handleSpotlightPointerMove}
+              onPointerUp={handleSpotlightPointerUp}
+              onPointerCancel={handleSpotlightPointerUp}
               onClick={handleEmptyClick}
-              className="flex-1 relative cursor-crosshair group overflow-hidden"
+              className={`flex-1 relative cursor-crosshair group overflow-hidden ${mode === 'lightsOut' ? 'touch-none' : ''}`}
             >
               {images.length > 0 ? (
                 <>
@@ -479,12 +478,19 @@ export const ImageReveal = () => {
                         )}
 
                         {revealEffect === 'grid' && (
-                          <div className="absolute inset-0 grid grid-cols-10 grid-rows-10">
+                          <div className="absolute inset-0 grid grid-cols-10 grid-rows-10 pointer-events-auto">
                             {gridState.map((active, i) => (
-                              <motion.div
+                              <button
                                 key={i}
-                                animate={{ opacity: active ? 1 : 0 }}
-                                className="bg-slate-200 border-[1px] border-white"
+                                type="button"
+                                disabled={!active}
+                                aria-label={`Reveal tile ${i + 1}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  revealGridTile(i);
+                                }}
+                                style={{ opacity: active ? 1 : 0 }}
+                                className="bg-slate-200 border border-white transition-opacity touch-manipulation"
                               />
                             ))}
                           </div>
@@ -513,7 +519,7 @@ export const ImageReveal = () => {
                 </>
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-200 gap-8">
-                  <div className="w-40 h-40 bg-surface rounded-[2.5rem] border-4 border-border flex items-center justify-center rotate-6">
+                  <div className="w-40 h-40 bg-surface rounded-card border-4 border-border flex items-center justify-center rotate-6">
                     <ImageIcon size={80} strokeWidth={1} className="text-slate-100" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-300">Add images to start</span>

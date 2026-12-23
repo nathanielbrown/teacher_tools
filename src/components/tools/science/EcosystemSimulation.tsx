@@ -4,7 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { SettingsPanel, HelpSteps, RangeSlider, PlayPauseHeaderButton } from '@shared';
+import { SettingsPanel, HelpSteps, RangeSlider, PlayPauseHeaderButton, SettingsSection, ToolPanel } from '@shared';
 import { useIsMobile, useAnimationFrame, useCanvasResize, getCanvasPoint } from '@hooks';
 import {
   INITIAL_GRASS,
@@ -25,24 +25,7 @@ import {
 import { PopulationChart } from './EcosystemSimulation/PopulationChart';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="ecosystem.help.title"
-    titleDefault="How to Use Ecosystem"
-    steps={[
-      {
-        id: 'ecosystem.help.step1',
-        defaultMessage: '<b>Rabbits</b> eat grass. <b>Wolves</b> hunt rabbits.',
-      },
-      {
-        id: 'ecosystem.help.step2',
-        defaultMessage: 'Tap the meadow to add more plants, rabbits, or wolves.',
-      },
-      {
-        id: 'ecosystem.help.step3',
-        defaultMessage: 'Watch the population chart and change settings to keep nature in balance!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="ecosystem" stepCount={3} />
 );
 
 export const EcosystemSimulation: React.FC = () => {
@@ -331,10 +314,9 @@ export const EcosystemSimulation: React.FC = () => {
         compact
       >
         <div className="space-y-4">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black text-text/60 uppercase tracking-widest block">
-              <FormattedMessage id="ecosystem.settings.presets" defaultMessage="Scenarios" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="ecosystem.settings.presets" defaultMessage="Scenarios" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {presets.map((p) => (
                 <button
@@ -351,7 +333,7 @@ export const EcosystemSimulation: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-3 pt-2 border-t border-border">
             <RangeSlider
@@ -419,7 +401,7 @@ export const EcosystemSimulation: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Stage */}
-      <main className="flex-1 flex flex-col gap-3 min-w-0 min-h-0 overflow-hidden bg-surface rounded-[var(--radius-card)] border-2 border-border p-3 lg:p-4">
+      <ToolPanel scalable={false} contentClassName="gap-3 overflow-y-auto p-3 lg:p-4">
         {/* Species Brush Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -433,7 +415,7 @@ export const EcosystemSimulation: React.FC = () => {
                     setSelectedType(item.id);
                     audioEngine.playTick(soundThemeRef.current);
                   }}
-                  className={`flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border-2 text-xs font-black transition-all active:scale-95 ${
+                  className={`min-h-[40px] flex items-center gap-2 px-3 py-2 sm:px-4 rounded-xl border-2 text-xs font-black transition-all active:scale-95 touch-manipulation ${
                     isSelected
                       ? item.activeClass
                       : 'bg-background text-text border-border hover:border-primary/40'
@@ -499,7 +481,7 @@ export const EcosystemSimulation: React.FC = () => {
             time: intl.formatMessage({ id: 'ecosystem.chart.time', defaultMessage: 'Time' }),
           }}
         />
-      </main>
+      </ToolPanel>
     </div>
   );
 };

@@ -80,14 +80,14 @@ export const HistoryPanel = <T = DefaultHistoryItem,>({
 
   return (
     <div
-      className={`glass-card rounded-[3rem] border-4 border-white flex-1 flex flex-col overflow-hidden italic ${className}`}
+      className={`glass-card rounded-main border-card border-white flex-1 flex flex-col overflow-hidden italic ${className}`}
     >
-      <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-4 border-white">
+      <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-card border-white">
         <div className="flex items-center gap-2">
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 rounded-lg hover:bg-slate-50 text-slate-400 lg:hidden mr-1"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 rounded-xl hover:bg-slate-50 text-slate-400 lg:hidden mr-1"
               aria-label="Close"
             >
               <X size={16} />
@@ -130,7 +130,7 @@ export const HistoryPanel = <T = DefaultHistoryItem,>({
         <div className="flex-1">
           <AnimatePresence initial={false} mode="popLayout">
             {items.length === 0 ? (
-              <div className="h-full min-h-[80px] lg:min-h-full flex flex-col items-center justify-center py-4 lg:py-8 bg-slate-50/50 border-2 border-border border-dashed rounded-[2rem] lg:rounded-[3rem]">
+              <div className="h-full min-h-[80px] lg:min-h-full flex flex-col items-center justify-center py-4 lg:py-8 bg-slate-50/50 border-2 border-border border-dashed rounded-card">
                 <TimerReset size={24} strokeWidth={1} className="mb-2 lg:mb-3 text-slate-200 lg:w-8 lg:h-8" />
                 <div className="text-[10px] font-black uppercase tracking-widest text-slate-300 text-center px-4 leading-relaxed">
                   {emptyMessage}

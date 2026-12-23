@@ -2,11 +2,10 @@ import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import { useIntl, FormattedMessage } from 'react-intl';
-import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useIsMobile, useLocalStorage } from '@hooks';
+import { useLocalStorage } from '@hooks';
 import { audioEngine } from '@utils';
-import { ToolPanel, HelpSteps } from '@shared';
+import { ToolShell, HelpSteps } from '@shared';
 
 // 1. Constants
 type EmotionCategory = 'Positive' | 'Neutral' | 'Intense' | 'Physical';
@@ -57,26 +56,7 @@ const EMOTION_GROUPS: Array<{
 
 // 2. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    italic
-    titleId="emotion.help.title"
-    titleDefault="How to Use the Emotion Picker"
-    steps={[
-      {
-        id: 'emotion.help.step1',
-        defaultMessage: 'Look at the different emojis and choose the one that best matches how you feel right now.',
-      },
-      {
-        id: 'emotion.help.step2',
-        defaultMessage: 'Click on an <b>Emoji</b> to see it full screen and read the emotion name.',
-      },
-      {
-        id: 'emotion.help.step3',
-        defaultMessage: 'If you want to pick a different one, click the <b>Change</b> button.',
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-    ]}
-  />
+  <HelpSteps prefix="emotion" stepCount={3} italic />
 );
 
 // 3. Component
@@ -84,7 +64,6 @@ export const EmotionPicker = () => {
   const [selectedEmotion, setSelectedEmotion] = useState<EmotionItem | null>(null);
   const [lastSelectedId, setLastSelectedId] = useLocalStorage<string | null>('emotion_picker_last_selected', null);
   const { settings } = useSettings();
-  const isMobile = useIsMobile();
   const intl = useIntl();
 
   const resetTool = useCallback(() => {
@@ -93,19 +72,20 @@ export const EmotionPicker = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [settings.soundTheme, setLastSelectedId]);
 
-  useToolHeader({ help: HELP_INFO, onReset: resetTool, actions: null });
-
   const selectedGroup = selectedEmotion
     ? EMOTION_GROUPS.find((g) => g.category === selectedEmotion.category)
     : null;
 
   return (
-    <ToolPanel
-      baseWidth={isMobile ? 400 : 1280}
-      baseHeight={isMobile ? 900 : 860}
-      fluid={true}
-      alignTop
-      padding={isMobile ? 8 : 12}
+    <ToolShell
+      help={HELP_INFO}
+      onReset={resetTool}
+      actions={null}
+      mobileBaseWidth={400}
+      desktopBaseWidth={1280}
+      mobileBaseHeight={900}
+      desktopBaseHeight={860}
+      padding={12}
     >
       <div className="w-full h-full flex-1 flex flex-col items-center gap-3 md:gap-4 relative z-10 px-3 md:px-6 py-2 min-h-0">
         <div className="text-center shrink-0">
@@ -115,7 +95,7 @@ export const EmotionPicker = () => {
         </div>
 
         {/* Emotion Display Container */}
-        <div className="w-full flex-1 min-h-0 bg-surface-muted/70 backdrop-blur-xl rounded-[2rem] md:rounded-[3rem] border-2 md:border-4 border-border p-3 md:p-5 flex flex-col relative overflow-y-auto lg:overflow-hidden">
+        <div className="w-full flex-1 min-h-0 bg-surface-muted/70 backdrop-blur-xl rounded-card border-2 md:border-4 border-border p-3 md:p-5 flex flex-col relative overflow-y-auto lg:overflow-hidden">
           <div className="tool-grid-bg opacity-10 pointer-events-none" />
 
           <AnimatePresence mode="wait">
@@ -218,17 +198,17 @@ export const EmotionPicker = () => {
                   </span>
                 )}
 
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 md:gap-6 min-h-0">
+                <div className="flex-1 flex flex-col items-center justify-center gap-4 md:gap-6 min-h-0 overflow-y-auto px-2">
                   <motion.div
                     initial={{ rotate: -10, scale: 0.5 }}
                     animate={{ rotate: 0, scale: 1 }}
-                    className="text-[10rem] sm:text-[13rem] lg:text-[18rem] leading-none"
+                    className="text-[7rem] sm:text-[12rem] lg:text-[18rem] leading-none"
                   >
                     {selectedEmotion.emoji}
                   </motion.div>
 
-                  <div className="text-center space-y-2">
-                    <h3 className="text-5xl sm:text-6xl lg:text-8xl font-black text-text uppercase tracking-tighter leading-none">
+                  <div className="text-center space-y-2 max-w-full">
+                    <h3 className="text-4xl sm:text-6xl lg:text-8xl font-black text-text uppercase tracking-tighter leading-none break-words">
                       {intl.formatMessage({ id: selectedEmotion.id, defaultMessage: selectedEmotion.label })}
                     </h3>
                   </div>
@@ -250,8 +230,8 @@ export const EmotionPicker = () => {
         </div>
       </div>
 
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-    </ToolPanel>
+      <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+    </ToolShell>
   );
 };

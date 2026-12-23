@@ -28,24 +28,7 @@ const MAX_ACTIVE_BEADS = 160;
 const SOUND_THROTTLE_MS = 95;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="galtonboard.help.title"
-    titleDefault="How to Use the Galton Board"
-    steps={[
-      {
-        id: 'galtonboard.help.step1',
-        defaultMessage: 'Press Play or tap +1, +10, or +100 to drop beads through the pegs.',
-      },
-      {
-        id: 'galtonboard.help.step2',
-        defaultMessage: 'Watch the bars grow and compare them with the Binomial Curve.',
-      },
-      {
-        id: 'galtonboard.help.step3',
-        defaultMessage: 'Open Settings to change rows, right chance, or Pascal numbers.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="galtonboard" stepCount={3} />
 );
 
 export const GaltonBoard: React.FC = () => {
@@ -372,8 +355,8 @@ export const GaltonBoard: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="p-4 lg:p-6 bg-surface text-text border-border" alignTop>
-        <div className="flex flex-col w-full h-full gap-3">
+      <ToolPanel alignTop fluid baseWidth={isMobile ? 500 : 1200}>
+        <div className="flex flex-col w-full h-full min-h-0 p-3 sm:p-4 lg:p-6 gap-3">
           {/* Stats & Legend */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">

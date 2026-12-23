@@ -38,9 +38,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           transition={{ layout: { duration: 0.5, type: "spring", bounce: 0.2 } }}
           className={`fixed inset-0 z-[100] p-4 lg:p-0 bg-slate-100/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none lg:relative lg:inset-auto lg:z-20 w-full lg:w-80 h-full lg:h-full flex flex-col overflow-hidden custom-scrollbar italic ${side === 'left' ? 'lg:order-first' : 'lg:order-last'} lg:shrink-0 ${className}`}
         >
-          <div className="glass-card rounded-[2.5rem] lg:rounded-[3rem] border-4 border-white flex flex-col h-full overflow-hidden">
+          <div className="glass-card rounded-main border-card border-white flex flex-col h-full overflow-hidden">
           {/* Header */}
-          <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-4 border-white">
+          <div className="bg-slate-100/70 px-8 py-6 flex justify-between items-center shrink-0 border-b-card border-white">
             <div className="flex items-center gap-2">
               <Settings2 size={16} className="text-indigo-400" aria-hidden="true" />
               <h3 className="text-sm sm:text-xs font-black uppercase tracking-[0.2em] text-text leading-none">{title}</h3>

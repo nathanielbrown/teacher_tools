@@ -32,31 +32,7 @@ const HUNT_COLORS = [
 
 // 3. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    italic
-    steps={[
-      {
-        id: 'colourHunt.help.step1',
-        defaultMessage: 'Pick a Time Limit (30s, 1m, or 2m) for the hunt.',
-        badgeClassName: 'bg-indigo-50 text-indigo-600',
-      },
-      {
-        id: 'colourHunt.help.step2',
-        defaultMessage: 'Click Start Hunt to reveal a random target color.',
-        badgeClassName: 'bg-rose-50 text-rose-600',
-      },
-      {
-        id: 'colourHunt.help.step3',
-        defaultMessage: 'Students must find an object of that color in the classroom before the timer runs out!',
-        badgeClassName: 'bg-emerald-50 text-emerald-600',
-      },
-      {
-        id: 'colourHunt.help.step4',
-        defaultMessage: 'You can stop the timer early or click Play Again to find a new color.',
-        badgeClassName: 'bg-slate-900 text-white',
-      },
-    ]}
-  />
+  <HelpSteps prefix="colourHunt" stepCount={4} title="" italic />
 );
 
 // 4. Local Storage (None)
@@ -123,8 +99,8 @@ export const ColourHunt = () => {
   }, [gameState]);
 
   return (
-    <ToolPanel className="italic" baseWidth={isMobile ? 600 : 1000} baseHeight={750} fluid={!isMobile}>
-      <div className={`w-full flex flex-col items-center gap-6 relative z-10 ${isMobile ? 'px-0' : 'max-w-4xl'}`}>
+    <ToolPanel alignTop fluid={true} contentClassName="italic" baseWidth={isMobile ? 440 : 1000} baseHeight={750}>
+      <div className={`flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-6 relative z-10 p-3 sm:p-6 ${isMobile ? '' : 'max-w-4xl mx-auto'}`}>
 
         <div className="w-full relative flex flex-col gap-6">
           <AnimatePresence mode="wait">
@@ -134,11 +110,11 @@ export const ColourHunt = () => {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.05 }}
-                className={`bg-white border-4 border-slate-50 flex flex-col items-center text-center gap-6 ${isMobile ? 'rounded-none p-12 w-full' : 'rounded-[3.5rem] p-12 lg:p-16'}`}
+                className={`bg-surface border-card border-border flex flex-col items-center text-center gap-6 rounded-card ${isMobile ? 'p-8 w-full' : 'p-12 lg:p-16'}`}
               >
                 <button
                   onClick={startHunt}
-                  className="mt-4 flex items-center gap-6 px-12 py-8 bg-indigo-600 text-white rounded-[2.5rem] font-black uppercase tracking-widest text-2xl hover:bg-indigo-700 transition-all active:scale-95"
+                  className="mt-4 flex items-center gap-6 px-10 py-6 sm:px-12 sm:py-8 bg-primary text-white rounded-card font-black uppercase tracking-widest text-xl sm:text-2xl hover:bg-primary/90 transition-all active:scale-95 touch-manipulation"
                 >
                   <FormattedMessage id="colourHunt.start" defaultMessage="Start Hunt" />
                 </button>
@@ -149,14 +125,14 @@ export const ColourHunt = () => {
                   key="active"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className={`w-full flex flex-col items-center justify-center min-h-[350px] relative overflow-hidden transition-colors duration-700 border-8 border-white/20 ${isMobile ? 'rounded-none p-8' : 'rounded-[4rem] p-12 lg:p-16'}`}
+                  className={`w-full flex flex-col items-center justify-center min-h-[260px] sm:min-h-[350px] relative overflow-hidden transition-colors duration-700 border-8 border-white/20 rounded-card ${isMobile ? 'p-6' : 'p-12 lg:p-16'}`}
                   style={{ backgroundColor: targetColor.hex }}
                 >
-                  <div className="relative z-10 flex flex-col items-center gap-10">
+                  <div className="relative z-10 flex flex-col items-center gap-6 sm:gap-10">
                     <motion.h2
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
-                      className="text-8xl lg:text-[12rem] font-black text-white uppercase tracking-tighter text-center leading-none italic"
+                      className="text-5xl sm:text-8xl lg:text-[10rem] font-black text-white uppercase tracking-tighter text-center leading-none italic break-words max-w-full"
                     >
                       <FormattedMessage id={`colourHunt.color.${targetColor.name.toLowerCase()}`} defaultMessage={targetColor.name} />
                     </motion.h2>
@@ -166,9 +142,9 @@ export const ColourHunt = () => {
                         <motion.div
                           initial={{ scale: 0, rotate: -10 }}
                           animate={{ scale: 1, rotate: 0 }}
-                          className="bg-indigo-600 px-10 py-4 rounded-[2rem] border-4 border-white/20"
+                          className="bg-primary px-8 py-4 rounded-[2rem] border-4 border-white/20"
                         >
-                          <span className="text-3xl font-black text-white uppercase tracking-widest italic">
+                          <span className="text-2xl sm:text-3xl font-black text-white uppercase tracking-widest italic">
                             <FormattedMessage id="colourHunt.timesUp" defaultMessage="Time's Up!" />
                           </span>
                         </motion.div>
@@ -178,27 +154,27 @@ export const ColourHunt = () => {
                 </motion.div>
 
                 {/* Controls under the color */}
-                <div className="flex flex-wrap items-center justify-center gap-6 w-full">
-                  <div className="bg-white px-10 py-6 rounded-[2.5rem] border-4 border-slate-50 flex flex-col items-center justify-center min-w-[200px]">
-                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Time Left</div>
-                    <div className="text-6xl font-black text-indigo-600 tabular-nums tracking-tighter leading-none italic">{timer}s</div>
+                <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 w-full">
+                  <div className="bg-surface px-8 py-5 rounded-card border-card border-border flex flex-col items-center justify-center min-w-[160px]">
+                    <div className="text-[10px] font-black text-text/50 uppercase tracking-widest mb-1">Time Left</div>
+                    <div className="text-5xl sm:text-6xl font-black text-primary tabular-nums tracking-tighter leading-none italic">{timer}s</div>
                   </div>
 
                   {gameState === 'hunting' && (
-                    <div className="flex gap-4">
+                    <div className="flex gap-3 sm:gap-4">
                       <button
                         onClick={stopHunt}
-                        className="w-20 h-20 bg-white border-4 border-slate-50 rounded-3xl flex items-center justify-center text-slate-400 hover:text-rose-500 hover:border-rose-100 transition-all active:scale-95"
+                        className="w-16 h-16 sm:w-20 sm:h-20 bg-surface border-4 border-border rounded-3xl flex items-center justify-center text-text/60 hover:text-caution hover:border-caution-border transition-all active:scale-95 touch-manipulation"
                         title="Stop Hunt"
                       >
-                        <Square size={32} fill="currentColor" />
+                        <Square size={28} fill="currentColor" />
                       </button>
                       <button
                         onClick={skipColor}
-                        className="w-20 h-20 bg-white border-4 border-slate-50 rounded-3xl flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:border-indigo-100 transition-all active:scale-95"
+                        className="w-16 h-16 sm:w-20 sm:h-20 bg-surface border-4 border-border rounded-3xl flex items-center justify-center text-text/60 hover:text-primary hover:border-primary/30 transition-all active:scale-95 touch-manipulation"
                         title="Skip Color"
                       >
-                        <SkipForward size={32} fill="currentColor" />
+                        <SkipForward size={28} fill="currentColor" />
                       </button>
                     </div>
                   )}
@@ -206,9 +182,9 @@ export const ColourHunt = () => {
                   {gameState === 'finished' && (
                     <button
                       onClick={playAgain}
-                      className="flex items-center gap-4 px-12 py-8 bg-indigo-600 text-white rounded-[2.5rem] font-black uppercase tracking-widest text-xl hover:bg-indigo-700 transition-all active:scale-95 italic"
+                      className="flex items-center gap-4 px-10 py-6 sm:px-12 sm:py-8 bg-primary text-white rounded-card font-black uppercase tracking-widest text-lg sm:text-xl hover:bg-primary/90 transition-all active:scale-95 italic touch-manipulation"
                     >
-                      <Play size={28} fill="currentColor" /> <FormattedMessage id="colourHunt.playAgain" defaultMessage="Play Again" />
+                      <Play size={24} fill="currentColor" /> <FormattedMessage id="colourHunt.playAgain" defaultMessage="Play Again" />
                     </button>
                   )}
                 </div>
@@ -218,14 +194,14 @@ export const ColourHunt = () => {
         </div>
 
         {gameState === 'ready' && (
-          <div className={`w-full bg-white border-4 border-slate-50 p-8 flex flex-wrap items-center justify-center gap-8 ${isMobile ? 'rounded-none' : 'rounded-[3rem] max-w-3xl'}`}>
-            <div className="flex items-center gap-3">
+          <div className={`w-full bg-surface border-4 border-border p-5 sm:p-8 flex flex-wrap items-center justify-center gap-4 sm:gap-8 ${isMobile ? 'rounded-3xl' : 'rounded-card max-w-3xl'}`}>
+            <div className="flex items-center gap-2 sm:gap-3">
               {[30, 60, 120].map(s => (
                 <button
                   key={s}
                   onClick={() => { setDuration(s); setTimer(s); audioEngine.playTick(settings.soundTheme); }}
-                  className={`px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all ${
-                    duration === s ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-400 hover:bg-white hover:border-indigo-100 border-4 border-transparent'
+                  className={`min-h-[44px] px-6 sm:px-8 py-3 sm:py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all touch-manipulation ${
+                    duration === s ? 'bg-primary text-white' : 'bg-surface-muted text-text/60 hover:bg-surface hover:border-primary/30 border-4 border-transparent'
                   }`}
                 >
                   {s >= 60 ? `${s / 60}m` : `${s}s`}
@@ -235,9 +211,6 @@ export const ColourHunt = () => {
           </div>
         )}
       </div>
-
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-indigo-50 rounded-full blur-[150px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[800px] h-[800px] bg-rose-50 rounded-full blur-[150px] opacity-40 -z-10 pointer-events-none" />
     </ToolPanel>
   );
 };

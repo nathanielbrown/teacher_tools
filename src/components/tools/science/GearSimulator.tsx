@@ -10,7 +10,6 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   HelpSteps,
@@ -19,8 +18,14 @@ import {
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
+  SettingsSection,
 } from '@shared';
-import { useAnimationFrame, useIsMobile, useLocalStorage } from '@hooks';
+import {
+  useAnimationFrame,
+  useChallengeProgress,
+  useIsMobile,
+  useLocalStorage,
+} from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, getSvgPoint } from '@utils';
@@ -49,11 +54,6 @@ export const GearSimulator: React.FC = () => {
 
   const [mode, setMode] = useState<GearMode>('sandbox');
   const [activePresetId, setActivePresetId] = useState<string>(SANDBOX_PRESETS[0].id);
-  const [activeChallengeIndex, setActiveChallengeIndex] = useState<number>(0);
-  const [completedChallenges, setCompletedChallenges] = useLocalStorage<string[]>(
-    'gear_simulator_completed',
-    []
-  );
   const [motorRpm, setMotorRpm] = useLocalStorage<number>('gear_simulator_rpm', 12);
   const [motorDirection, setMotorDirection] = useLocalStorage<1 | -1>('gear_simulator_dir', 1);
   const [showLabels, setShowLabels] = useLocalStorage<boolean>('gear_simulator_labels', true);
@@ -70,13 +70,10 @@ export const GearSimulator: React.FC = () => {
   const gearGroupRefs = useRef<Record<string, SVGGElement | null>>({});
   const nextGearIdRef = useRef<number>(1);
   const soundThemeRef = useRef(settings.soundTheme);
-  const celebratedChallengeRef = useRef<string | null>(null);
 
   useEffect(() => {
     soundThemeRef.current = settings.soundTheme;
   }, [settings.soundTheme]);
-
-  const activeChallenge = GEAR_CHALLENGES[activeChallengeIndex] ?? GEAR_CHALLENGES[0];
 
   const displayGears = useMemo(() => {
     if (!dragState) return gears;
@@ -92,14 +89,25 @@ export const GearSimulator: React.FC = () => {
     [displayGears, motorRpm, motorDirection]
   );
 
+  const {
+    activeIndex: activeChallengeIndex,
+    setActiveIndex: setActiveChallengeIndex,
+    activeChallenge,
+    completedIds: completedChallenges,
+    allCompleted: allChallengesDone,
+    resetCelebration,
+  } = useChallengeProgress({
+    challenges: GEAR_CHALLENGES,
+    storageKey: 'gear_simulator_completed',
+    isActive: mode === 'challenges',
+    isSolved: (challenge) => !dragState && challenge.checkSolved(gears, solution),
+    soundTheme: settings.soundTheme,
+  });
+
   const isChallengeSolved = useMemo(() => {
     if (mode !== 'challenges' || dragState) return false;
     return activeChallenge.checkSolved(gears, solution);
   }, [mode, dragState, activeChallenge, gears, solution]);
-
-  const allChallengesDone =
-    mode === 'challenges' &&
-    GEAR_CHALLENGES.every((c) => completedChallenges.includes(c.id));
 
   // Sync DOM rotation transforms whenever gears list changes.
   useEffect(() => {
@@ -150,20 +158,6 @@ export const GearSimulator: React.FC = () => {
     isRunning && !crankState
   );
 
-  // Trigger confetti & completion tracking when a challenge is solved.
-  useEffect(() => {
-    if (mode !== 'challenges' || !isChallengeSolved) return;
-    if (celebratedChallengeRef.current === activeChallenge.id) return;
-
-    celebratedChallengeRef.current = activeChallenge.id;
-    audioEngine.playSuccess(soundThemeRef.current);
-    confetti({ particleCount: 55, spread: 60, origin: { y: 0.6 } });
-
-    setCompletedChallenges((prev) =>
-      prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
-    );
-  }, [mode, isChallengeSolved, activeChallenge.id, setCompletedChallenges]);
-
   const loadBoardGears = useCallback((nextGears: Gear[]) => {
     const cloned = cloneGears(nextGears);
     anglesRef.current = buildAngleMap(cloned);
@@ -188,13 +182,13 @@ export const GearSimulator: React.FC = () => {
     (index: number) => {
       const clampedIdx = Math.max(0, Math.min(GEAR_CHALLENGES.length - 1, index));
       const challenge = GEAR_CHALLENGES[clampedIdx];
-      celebratedChallengeRef.current = null;
+      resetCelebration();
       setMode('challenges');
       setActiveChallengeIndex(clampedIdx);
       loadBoardGears(challenge.gears);
       audioEngine.playTick(soundThemeRef.current);
     },
-    [loadBoardGears]
+    [loadBoardGears, resetCelebration, setActiveChallengeIndex]
   );
 
   const handleModeChange = useCallback(
@@ -214,12 +208,12 @@ export const GearSimulator: React.FC = () => {
       const preset = SANDBOX_PRESETS.find((p) => p.id === activePresetId) ?? SANDBOX_PRESETS[0];
       loadBoardGears(preset.gears);
     } else {
-      celebratedChallengeRef.current = null;
+      resetCelebration();
       loadBoardGears(activeChallenge.gears);
     }
     setIsRunning(true);
     audioEngine.playTick(soundThemeRef.current);
-  }, [mode, activePresetId, activeChallenge, loadBoardGears]);
+  }, [mode, activePresetId, activeChallenge, loadBoardGears, resetCelebration]);
 
   const handleToggleRunning = useCallback(() => {
     setIsRunning((prev) => !prev);
@@ -520,10 +514,9 @@ export const GearSimulator: React.FC = () => {
             onChange={(val) => setMotorRpm(val)}
           />
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-              <FormattedMessage id="gears.settings.direction" defaultMessage="Direction" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="gears.settings.direction" defaultMessage="Direction" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => setMotorDirection(1)}
@@ -548,7 +541,7 @@ export const GearSimulator: React.FC = () => {
                 <FormattedMessage id="gears.action.ccw" defaultMessage="CCW" />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           <SettingsToggle
             label={<FormattedMessage id="gears.settings.show_labels" defaultMessage="Show Labels" />}
@@ -595,9 +588,8 @@ export const GearSimulator: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
-        <div className="flex-1 flex flex-col w-full h-full min-h-0 gap-2.5 p-2 sm:p-3">
+        <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-2.5 p-2 sm:p-3">
           {/* Top Mode & Status Bar */}
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex p-1 rounded-xl bg-surface-muted border border-border">
@@ -871,6 +863,12 @@ export const GearSimulator: React.FC = () => {
                         onPointerDown={(e) => handleCrankPointerDown(e, gear)}
                         className="cursor-pointer"
                       >
+                        <circle
+                          cx={pitchR * 0.56}
+                          cy={0}
+                          r={26}
+                          fill="transparent"
+                        />
                         <line
                           x1={0}
                           y1={0}
@@ -1139,28 +1137,7 @@ const GEAR_PATHS: Record<ToothCount, string> = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="gearsimulator.help.title"
-    titleDefault="How to Use Gear Simulator"
-    steps={[
-      {
-        id: 'gearsimulator.help.step1',
-        defaultMessage: 'Tap a gear at the bottom to add it to the board.',
-      },
-      {
-        id: 'gearsimulator.help.step2',
-        defaultMessage: 'Drag a gear next to another gear until it snaps into place.',
-      },
-      {
-        id: 'gearsimulator.help.step3',
-        defaultMessage: 'Press Play to run the motor, or drag the motor handle to spin by hand.',
-      },
-      {
-        id: 'gearsimulator.help.step4',
-        defaultMessage: 'Try Challenges mode to solve speed and direction puzzles!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="gearsimulator" stepCount={4} />
 );
 
 interface DragState {

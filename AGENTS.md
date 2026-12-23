@@ -47,7 +47,7 @@ Configured in `tsconfig.json` and `vite.config.ts`:
 - `src/data/tools/` — Tool registry split by main tab: `types.ts`, `sections.ts`, `teacherTools.tsx`, `classroomGames.tsx`, `studentTools.tsx`, `index.ts`. Educational info lives in `src/i18n/*.json` under `tool.<id>.info` (single source of truth; do not duplicate `infoContent` JSX in the registry).
 - `src/data/palettes.ts`, `src/data/storageKeys.ts`, `src/data/wordLists.ts` (+ `wordLists.json`), `src/data/wouldYouRather.ts` — Shared palettes, storage key constants, and static datasets.
 - `src/contexts/HeaderContext.tsx` — Header actions, config drawer state, reset handler, help/info overlay, fullscreen toggle (`useHeader`, `useToolHeader`).
-- `src/contexts/SettingsContext.tsx` — Theme (`early-years`, `primary`, `secondary`, `dark`), `soundTheme`, `selectedYear`, `classes`, `language` (`useSettings`).
+- `src/contexts/SettingsContext.tsx` — Theme (`primary`, `secondary`, `dark`), `soundTheme`, `selectedYear`, `classes`, `language` (`useSettings`).
 - `src/i18n/` — Locale JSONs (`en`, `fr`, `ja`, `th`, `vi`, `zh`) with 100% key parity; dynamic key patterns tracked in `find_unused_keys.cjs`.
 - `src/index.css` & `src/styles/tools.css` — Theme CSS variables (`--color-*`, `--radius-*`) and minimal utility classes.
 - `src/tests/` — Vitest + Testing Library unit & smoke tests (`setup.ts` mocks `ResizeObserver`, `AudioContext`, `Matter`, `canvas-confetti`, `matchMedia`; `ToolsSmokeTest.test.tsx` renders/resets every non-hidden tool and checks `tool.<id>.info` + help).
@@ -64,7 +64,8 @@ Configured in `tsconfig.json` and `vite.config.ts`:
 - `useToolHeader({ help, info, onReset, hasConfig, onConfigToggle, actions })` (from `@contexts/HeaderContext`) — Declarative header registration with automatic cleanup.
 
 ### Shared UI (`@shared`)
-- `ToolPanel` — Scaled main stage container (fluid by default; inner `div.z-10` is always `flex-col`). Pass `alignTop` + `baseWidth={isMobile ? 540 : 1200}` and place `gap-*`, `p-*`, `overflow-y-auto` on a single inner `flex-1 flex flex-col w-full h-full min-h-0` wrapper (or `contentClassName`), NEVER on `<ToolPanel className>` (enforced by ESLint + `ToolsSmokeTest`).
+- `ToolPanel` — Locked canonical main stage container (`glass-card rounded-main border-card border-white text-text`; fluid by default; inner `div.z-10` is always `flex-col`). Accepts no visual `className` override — use `wrapperClassName` strictly for outer flex positioning (e.g. `order-1 lg:order-2`, `min-h-[360px] lg:min-h-0`), `scalable={false}` for full-bleed canvas/sim tools, and `alignTop` + `baseWidth={isMobile ? 540 : 1200}` with `gap-*`, `p-*`, `overflow-y-auto` on a single inner `flex-1 flex flex-col w-full h-full min-h-0` wrapper (or `contentClassName`). Enforced by TypeScript, ESLint, and `ToolsSmokeTest`.
+- `ToolCard` — Theme-aligned inner card primitive (`rounded-card border-card border-border text-text`, variants `surface | muted | background`). Prefer `rounded-main`, `rounded-card`, `rounded-inner`, and `border-card` over hardcoded `rounded-[2.5rem]`–`rounded-[6rem]` (banned by ESLint).
 - `SettingsPanel` — Slide-in config sidebar (already includes `AnimatePresence` + mobile fullscreen overlay — render directly as a flex sibling to `ToolPanel`, NEVER double-wrap it).
 - `ToolErrorBoundary` — React error boundary isolating tool crashes (sole intentional `class` component in `src/`).
 - `HelpSteps` — Standardized numbered help instructions (`titleId`/`titleDefault`, `steps`).

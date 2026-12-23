@@ -11,6 +11,7 @@ import {
 import {
   HelpSteps,
   RangeSlider,
+  SegmentedControl,
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
@@ -60,32 +61,7 @@ const DEFAULT_SUVAT: SuvatParams = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="kinematics.help.title"
-    titleDefault="How to Use Kinematics Lab"
-    steps={[
-      {
-        id: 'kinematics.help.step1',
-        defaultMessage:
-          'In Projectile mode, adjust launch speed, angle, height, and planet gravity, then press Launch.',
-      },
-      {
-        id: 'kinematics.help.step2',
-        defaultMessage:
-          'Compare ghost trails across angles (for example 30°, 45°, and 60°) to see how range and height change.',
-      },
-      {
-        id: 'kinematics.help.step3',
-        defaultMessage:
-          'Enable Target Challenge in Settings or the toolbar to practice hitting a target bucket.',
-      },
-      {
-        id: 'kinematics.help.step4',
-        defaultMessage:
-          'Switch to 1D SUVAT to explore synchronized s-t, v-t (shaded displacement), and a-t graphs.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="kinematics" stepCount={4} />
 );
 
 export const KinematicsLab: React.FC = () => {
@@ -208,25 +184,19 @@ export const KinematicsLab: React.FC = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-border">
-        {(['projectile', 'suvat'] as KinematicsMode[]).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => handleSelectMode(mode)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-              settings.mode === mode
-                ? 'bg-primary text-white'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
+      <SegmentedControl<KinematicsMode>
+        value={settings.mode}
+        onChange={handleSelectMode}
+        options={(['projectile', 'suvat'] as KinematicsMode[]).map((mode) => ({
+          value: mode,
+          label: (
             <FormattedMessage
               id={`kinematics.mode.${mode}`}
               defaultMessage={mode === 'projectile' ? 'Projectile' : '1D SUVAT'}
             />
-          </button>
-        ))}
-      </div>
+          ),
+        }))}
+      />
     ),
     [handleSelectMode, settings.mode]
   );
@@ -251,7 +221,6 @@ export const KinematicsLab: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-3 sm:p-5">
         <div className="w-full max-w-6xl mx-auto flex flex-col gap-4">
@@ -367,7 +336,7 @@ export const KinematicsLab: React.FC = () => {
                       setIsPlaying(false);
                       setSimTime(0);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors touch-manipulation ${
                       proj.gravityId === gp.id
                         ? 'bg-primary text-white border-primary'
                         : 'bg-surface-muted border-border text-text'

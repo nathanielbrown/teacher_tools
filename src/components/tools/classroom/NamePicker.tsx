@@ -18,15 +18,7 @@ import { useLocalStorage, useIsMobile } from '@hooks';
 const LIST_SIZE = 9;
 const MIDDLE_INDEX = 4;
 
-const HELP_CONTENT = (
-  <HelpSteps
-    steps={[
-      { content: <>Pick a <b>Class</b> or type student names in the side panel.</> },
-      { content: <>Switch between the <b>Spin Wheel</b> and <b>Scrolling List</b> modes.</> },
-      { content: <>Press <b>Pick</b> to choose a random student, then optionally remove them so everyone gets a turn.</> },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="namepicker" stepCount={4} />;
 
 // 2. Types
 type Mode = 'wheel' | 'list';
@@ -87,7 +79,7 @@ const WheelView = ({ names, spinning, winner, onFinish, isMobile }: { names: str
       colors={WHEEL_PALETTE}
       rotation={rotation}
       animateControls={controls}
-      sizeClassName={`${isMobile ? 'w-full aspect-square' : 'w-[900px] h-[900px]'} max-w-[90vw] max-h-[88vh]`}
+      sizeClassName={`${isMobile ? 'w-[min(340px,88%)]' : 'w-[min(700px,78%)]'} aspect-square`}
       pointerSize={isMobile ? 'sm' : 'md'}
       maxLabelChars={12}
       centerHub={
@@ -197,7 +189,10 @@ export const NamePicker = () => {
   const [selectedClassId, setSelectedClassId] = useLocalStorage<string>('name_picker_class_id', 'blank');
   const [students, setStudents] = useState<string[]>([]);
   const [mode, setMode] = useLocalStorage<Mode>('name_picker_mode', 'wheel');
-  const [isClassPanelOpen, setIsClassPanelOpen] = useLocalStorage<boolean>('name_picker_panel_open', true);
+  const [isClassPanelOpen, setIsClassPanelOpen] = useLocalStorage<boolean>(
+    'name_picker_panel_open',
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
   const [showWinner, setShowWinner] = useState(false);
@@ -258,7 +253,7 @@ export const NamePicker = () => {
   };
 
   return (
-    <div className="flex h-full w-full italic overflow-hidden transition-all duration-500 ease-in-out" style={{ gap: isClassPanelOpen ? '2rem' : '0' }}>
+    <div className="flex h-full w-full italic overflow-hidden transition-all duration-500 ease-in-out" style={{ gap: isClassPanelOpen && !isMobile ? '2rem' : '0' }}>
       <ClassPanel
         isOpen={isClassPanelOpen}
         onClose={() => setIsClassPanelOpen(false)}
@@ -280,7 +275,7 @@ export const NamePicker = () => {
       </ClassPanel>
 
       <ToolPanel 
-        className={`italic ${isMobile ? 'bg-transparent border-transparent' : ''}`} 
+        contentClassName="italic" 
         baseWidth={isMobile ? 400 : 1200} 
         baseHeight={900}
         fluid={isMobile}
@@ -289,7 +284,7 @@ export const NamePicker = () => {
           
           {/* Mode Selector */}
           <div className={`${isMobile ? 'relative mb-4 flex justify-center w-full' : 'absolute right-4 top-1/2 -translate-y-1/2'} z-40`}>
-            <div className={`bg-surface/80 backdrop-blur-xl p-2 rounded-[2.5rem] flex ${isMobile ? 'flex-row' : 'flex-col'} items-center gap-2 border-4 border-white`}>
+            <div className={`bg-surface/80 backdrop-blur-xl p-2 rounded-card flex ${isMobile ? 'flex-row' : 'flex-col'} items-center gap-2 border-4 border-white`}>
               <button
                 onClick={() => { setMode('wheel'); reset(); }}
                 className={`flex items-center gap-3 ${isMobile ? 'px-6 py-3' : 'px-8 py-4'} rounded-[2rem] transition-all active:scale-95 ${mode === 'wheel' ? 'bg-primary text-white' : 'text-neutral-400 hover:text-primary'}`}
@@ -335,6 +330,19 @@ export const NamePicker = () => {
               )}
             </AnimatePresence>
 
+            {/* Explicit Spin CTA on stage */}
+            {availableStudents.length > 0 && !showWinner && (
+              <button
+                type="button"
+                onClick={handlePick}
+                disabled={isSpinning}
+                className="mt-4 min-h-[48px] px-10 py-3 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-2 hover:bg-primary/90 active:scale-95 transition-all disabled:opacity-50"
+              >
+                <Play size={18} fill="currentColor" />
+                <FormattedMessage id="namepicker.spin" defaultMessage="Spin" />
+              </button>
+            )}
+
             {/* Winner Overlay */}
             <AnimatePresence>
               {showWinner && winner && (
@@ -342,21 +350,21 @@ export const NamePicker = () => {
                   initial={{ opacity: 0, scale: 0.5, y: 20 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.5, y: 20 }}
-                  className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none"
+                  className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none p-4"
                 >
-                  <div className="bg-surface/90 backdrop-blur-xl px-16 py-10 rounded-[3rem] border-8 border-indigo-600 flex flex-col items-center gap-4">
-                    <span className="text-primary font-black uppercase tracking-[0.3em] text-xl">Winner!</span>
-                    <span className="text-7xl font-black text-text tracking-tight">{winner}</span>
-                    <div className="flex gap-4 mt-4 pointer-events-auto">
+                  <div className="bg-surface/95 backdrop-blur-xl px-6 py-6 sm:px-14 sm:py-10 rounded-card border-8 border-indigo-600 flex flex-col items-center gap-4 max-w-full">
+                    <span className="text-primary font-black uppercase tracking-[0.3em] text-base sm:text-xl">Winner!</span>
+                    <span className="text-4xl sm:text-7xl font-black text-text tracking-tight text-center break-words max-w-full">{winner}</span>
+                    <div className="flex flex-wrap justify-center gap-3 mt-2 pointer-events-auto">
                       <button 
                         onClick={(e) => { e.stopPropagation(); reset(); }}
-                        className="bg-dark-bg text-white px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-slate-800 transition-all active:scale-95"
+                        className="min-h-[44px] bg-dark-bg text-white px-6 sm:px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-slate-800 transition-all active:scale-95"
                       >
                         <FormattedMessage id="namepicker.reset" defaultMessage="Try Again" />
                       </button>
                       <button 
                         onClick={(e) => { e.stopPropagation(); removeWinner(); }}
-                        className="bg-rose-500 text-white px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-rose-600 transition-all active:scale-95 flex items-center gap-2"
+                        className="min-h-[44px] bg-rose-500 text-white px-6 sm:px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-rose-600 transition-all active:scale-95 flex items-center gap-2"
                       >
                         <RotateCcw size={14} className="rotate-45" />
                         <FormattedMessage id="namepicker.remove_winner" defaultMessage="Remove Name" />

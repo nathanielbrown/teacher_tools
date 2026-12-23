@@ -44,24 +44,7 @@ const PASSENGER_META: Record<PassengerId, PassengerMeta> = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="bridgecrossing.help.title"
-    titleDefault="How to Play Bridge Crossing"
-    steps={[
-      {
-        id: 'bridgecrossing.help.step1',
-        defaultMessage: 'Tap the Fox, Chicken, or Food on the farmer’s side to carry it.',
-      },
-      {
-        id: 'bridgecrossing.help.step2',
-        defaultMessage: 'Tap Cross Bridge to walk to the other side (alone or with one item).',
-      },
-      {
-        id: 'bridgecrossing.help.step3',
-        defaultMessage: 'Never leave the Fox with the Chicken, or the Chicken with the Food!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="bridgecrossing" stepCount={3} />
 );
 
 export const BridgeCrossing: React.FC = () => {
@@ -329,8 +312,8 @@ export const BridgeCrossing: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="p-4 lg:p-6 bg-surface text-text border-border" alignTop>
-        <div className="flex flex-col w-full h-full justify-between gap-4">
+      <ToolPanel baseWidth={isMobile ? 440 : 1200} alignTop>
+        <div className="flex flex-col w-full h-full min-h-0 overflow-y-auto justify-between gap-4 p-3 sm:p-4 lg:p-6">
           {/* HUD & Visual Rules */}
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
@@ -450,7 +433,7 @@ export const BridgeCrossing: React.FC = () => {
                   type="button"
                   onClick={handleCrossBridge}
                   disabled={isCrossingAnim || conflict !== null || isVictory}
-                  className="relative z-10 flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-wider disabled:opacity-40 active:scale-95 transition-transform min-h-[48px] w-full max-w-[210px]"
+                  className="relative z-10 flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-wider disabled:opacity-40 active:scale-95 transition-transform min-h-[48px] w-full max-w-[210px] touch-manipulation"
                 >
                   {state.farmer === 'right' && <ArrowLeft size={18} aria-hidden="true" />}
                   <span>

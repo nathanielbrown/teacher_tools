@@ -110,7 +110,7 @@ export const ImportPlayModal: React.FC<ImportPlayModalProps> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.fountain,.html,.htm,.md,.json"
+            accept=".txt,.fountain,.html,.htm,.md,.json,text/plain"
             onChange={handleFileChange}
             className="hidden"
           />
@@ -166,7 +166,7 @@ export const ImportPlayModal: React.FC<ImportPlayModalProps> = ({
             onChange={(e) => setRawText(e.target.value)}
             rows={6}
             placeholder={SAMPLE_PLACEHOLDER}
-            className="w-full rounded-2xl bg-surface-muted border-2 border-border p-3 text-xs font-mono text-text outline-none focus:border-primary resize-y"
+            className="w-full rounded-2xl bg-surface-muted border-2 border-border p-3 text-base sm:text-xs font-mono text-text outline-none focus:border-primary resize-y"
           />
         </div>
 
@@ -184,7 +184,7 @@ export const ImportPlayModal: React.FC<ImportPlayModalProps> = ({
             value={customTitle}
             onChange={(e) => setCustomTitle(e.target.value)}
             placeholder={parsed.title || intl.formatMessage({ id: 'learnlines.import.name.placeholder', defaultMessage: 'Enter play title' })}
-            className="w-full rounded-xl bg-surface-muted border-2 border-border px-3 py-2 text-sm font-bold text-text outline-none focus:border-primary"
+            className="w-full rounded-xl bg-surface-muted border-2 border-border px-3 py-2 text-base sm:text-sm font-bold text-text outline-none focus:border-primary"
           />
         </div>
 

@@ -261,6 +261,11 @@ export const SoundLevel: React.FC = () => {
                 transform={`rotate(${threshold * 3.6}, 50, 50)`}
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore in environments without pointer capture
+                  }
                   setIsDragging(true);
                 }}
               >
@@ -274,15 +279,15 @@ export const SoundLevel: React.FC = () => {
                   strokeLinecap="round"
                 />
                 <circle cx="50" cy="3" r="4" fill="#6366f1" />
-                <circle cx="50" cy="3" r="10" fill="#6366f1" fillOpacity="0.1" />
+                <circle cx="50" cy="3" r="15" fill="#6366f1" fillOpacity="0.1" />
               </g>
             </svg>
 
-            <div className="relative z-10 flex flex-col items-center gap-8 bg-surface rounded-full w-[62%] h-[62%] border-8 border-white justify-center">
+            <div className="relative z-10 flex flex-col items-center gap-2 sm:gap-8 bg-surface rounded-full w-[62%] h-[62%] border-8 border-white justify-center p-2 sm:p-6">
               <motion.div
                 animate={{ scale: status === 'danger' ? [1, 1.1, 1] : 1 }}
                 transition={{ repeat: Infinity, duration: 0.5 }}
-                className={`p-8 rounded-[3.5rem] ${
+                className={`p-3 sm:p-8 rounded-card ${
                   status === 'danger'
                     ? 'bg-caution-bg text-caution'
                     : status === 'warning'
@@ -291,17 +296,17 @@ export const SoundLevel: React.FC = () => {
                 }`}
               >
                 {status === 'danger' ? (
-                  <ShieldAlert size={60} strokeWidth={1.5} />
+                  <ShieldAlert size={isMobile ? 32 : 60} strokeWidth={1.5} />
                 ) : status === 'warning' ? (
-                  <AlertTriangle size={60} strokeWidth={1.5} />
+                  <AlertTriangle size={isMobile ? 32 : 60} strokeWidth={1.5} />
                 ) : (
-                  <ShieldCheck size={60} strokeWidth={1.5} />
+                  <ShieldCheck size={isMobile ? 32 : 60} strokeWidth={1.5} />
                 )}
               </motion.div>
 
               <div className="text-center">
                 <h3
-                  className={`text-8xl font-black tabular-nums leading-none tracking-tighter italic ${
+                  className={`text-5xl sm:text-8xl font-black tabular-nums leading-none tracking-tighter italic ${
                     status === 'danger'
                       ? 'text-caution'
                       : status === 'warning'
@@ -311,7 +316,7 @@ export const SoundLevel: React.FC = () => {
                 >
                   {volume}
                 </h3>
-                <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.4em] mt-2">
+                <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.2em] sm:tracking-[0.4em] mt-1 sm:mt-2">
                   <FormattedMessage id={`soundlevel.status.${status}`} />
                 </p>
               </div>
@@ -324,20 +329,20 @@ export const SoundLevel: React.FC = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 bg-surface/60 backdrop-blur-2xl flex items-center justify-center z-[100]"
+                className="absolute inset-0 bg-surface/60 backdrop-blur-2xl flex items-center justify-center z-[100] p-4"
               >
-                <div className="text-center space-y-8 p-12 bg-surface rounded-[4rem] border-8 border-border">
-                  <div className="w-24 h-24 bg-background rounded-[2.5rem] flex items-center justify-center mx-auto text-slate-300">
-                    <VolumeIcon size={40} strokeWidth={1} />
+                <div className="text-center space-y-6 sm:space-y-8 p-6 sm:p-12 bg-surface rounded-card border-8 border-border max-w-sm w-full">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-background rounded-card flex items-center justify-center mx-auto text-slate-300">
+                    <VolumeIcon size={36} strokeWidth={1} />
                   </div>
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-black text-text uppercase tracking-tighter italic leading-none">
+                    <h2 className="text-xl sm:text-2xl font-black text-text uppercase tracking-tighter italic leading-none">
                       <FormattedMessage id="soundlevel.status.inactive" />
                     </h2>
                   </div>
                   <button
                     onClick={startMonitoring}
-                    className="flex items-center justify-center gap-4 w-full h-20 bg-primary text-white rounded-[2.5rem] font-black uppercase tracking-[0.2em] text-xs hover:bg-dark-bg transition-all active:scale-95"
+                    className="flex items-center justify-center gap-3 w-full h-16 sm:h-20 bg-primary text-white rounded-card font-black uppercase tracking-[0.2em] text-xs hover:bg-dark-bg transition-all active:scale-95"
                   >
                     <Mic size={20} strokeWidth={3} />{' '}
                     <FormattedMessage id="soundlevel.status.initialize" />
@@ -350,14 +355,14 @@ export const SoundLevel: React.FC = () => {
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="absolute inset-0 bg-surface/80 backdrop-blur-2xl flex items-center justify-center z-[110] p-12"
+                className="absolute inset-0 bg-surface/80 backdrop-blur-2xl flex items-center justify-center z-[110] p-4 sm:p-12"
               >
-                <div className="text-center space-y-8 p-12 bg-surface rounded-[4rem] border-[16px] border-rose-50 max-w-lg">
-                  <div className="w-24 h-24 bg-caution-bg text-caution rounded-[2.5rem] flex items-center justify-center mx-auto">
-                    <AlertTriangle size={48} strokeWidth={2} />
+                <div className="text-center space-y-6 sm:space-y-8 p-6 sm:p-12 bg-surface rounded-card border-[8px] sm:border-[16px] border-rose-50 max-w-lg w-full">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-caution-bg text-caution rounded-card flex items-center justify-center mx-auto">
+                    <AlertTriangle size={40} strokeWidth={2} />
                   </div>
-                  <div className="space-y-4">
-                    <h3 className="text-3xl font-black text-text uppercase tracking-tighter italic">
+                  <div className="space-y-3">
+                    <h3 className="text-2xl sm:text-3xl font-black text-text uppercase tracking-tighter italic">
                       Error
                     </h3>
                     <p className="text-neutral-400 uppercase tracking-widest text-xs font-black leading-relaxed">
@@ -366,7 +371,7 @@ export const SoundLevel: React.FC = () => {
                   </div>
                   <button
                     onClick={startMonitoring}
-                    className="flex items-center justify-center gap-4 w-full h-20 bg-dark-bg text-white rounded-[2.5rem] font-black uppercase tracking-[0.2em] text-xs hover:bg-rose-600 transition-all active:scale-95"
+                    className="flex items-center justify-center gap-3 w-full h-16 sm:h-20 bg-dark-bg text-white rounded-card font-black uppercase tracking-[0.2em] text-xs hover:bg-rose-600 transition-all active:scale-95"
                   >
                     <RefreshCcw size={20} strokeWidth={3} />{' '}
                     <FormattedMessage id="soundlevel.status.initialize" />
@@ -376,8 +381,8 @@ export const SoundLevel: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Quick Alarm Mode Selector */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2 p-1.5 bg-background border-2 border-white rounded-[2rem]">
+          {/* Quick Alarm Mode Selector (in normal flex flow so it never overlaps on short screens) */}
+          <div className="mt-4 z-20 flex flex-wrap justify-center gap-1.5 sm:gap-2 p-1.5 bg-background border-2 border-white rounded-[2rem]">
             {ALARM_MODES.map((mode) => (
               <button
                 key={mode.id}
@@ -390,7 +395,7 @@ export const SoundLevel: React.FC = () => {
                     audioEngine.playAlarm(settings.soundTheme);
                   }
                 }}
-                className={`py-2 px-4 rounded-[1.5rem] transition-all font-black text-[9px] uppercase tracking-widest text-center truncate ${
+                className={`min-h-[40px] py-2 px-4 rounded-[1.5rem] transition-all font-black text-xs sm:text-[10px] uppercase tracking-wider text-center truncate ${
                   alarmMode === mode.id
                     ? 'bg-primary text-white'
                     : 'text-neutral-400 hover:text-slate-600'

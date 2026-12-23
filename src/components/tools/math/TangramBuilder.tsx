@@ -16,7 +16,7 @@ import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { audioEngine, downloadDataUrl } from '@utils';
+import { audioEngine, downloadCanvasPng } from '@utils';
 import { TangramCanvas } from './TangramBuilder/TangramCanvas';
 import {
   BOARD_ORIGIN_X,
@@ -45,30 +45,7 @@ import type {
 } from './TangramBuilder/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="tangram.help.title"
-    titleDefault="How to Use Tangram Builder"
-    steps={[
-      {
-        id: 'tangram.help.step1',
-        defaultMessage: 'Drag any of the <b>7 shapes</b> onto the board to start building.',
-      },
-      {
-        id: 'tangram.help.step2',
-        defaultMessage:
-          'Drag the <b>round handle</b>, double-tap, or use the buttons to rotate and flip.',
-      },
-      {
-        id: 'tangram.help.step3',
-        defaultMessage: 'Tap <b>Hint</b> in Puzzle mode to highlight one piece outline.',
-      },
-      {
-        id: 'tangram.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> for grids, symmetry lines, guided lines, and colours.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="tangram" stepCount={4} />
 );
 
 const DIFFICULTY_BADGE_CLASSES: Record<PuzzleDifficulty, string> = {
@@ -339,7 +316,7 @@ export const TangramBuilder: React.FC = () => {
       ctx.stroke();
     }
 
-    downloadDataUrl(canvas.toDataURL('image/png'), 'tangram-design.png');
+    downloadCanvasPng(canvas, 'tangram-design.png');
     audioEngine.playTick(settings.soundTheme);
   }, [pieces, prefs.palette, prefs.symmetry, settings.soundTheme]);
 
@@ -569,7 +546,6 @@ export const TangramBuilder: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
         {/* Puzzle selector strip */}

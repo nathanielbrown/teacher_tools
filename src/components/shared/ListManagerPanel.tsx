@@ -104,25 +104,24 @@ export const ListManagerPanel: React.FC<ListManagerPanelProps> = ({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -50 }}
           transition={{ layout: { duration: 0.5, type: 'spring', bounce: 0.2 } }}
-          className={`w-full lg:w-[400px] bg-slate-50/80 backdrop-blur-xl rounded-[var(--radius-card)] border-4 border-white flex flex-col relative z-20 h-full overflow-hidden custom-scrollbar italic shrink-0 ${className}`}
+          className={`fixed inset-0 z-[100] p-4 lg:p-0 bg-slate-100/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none lg:relative lg:inset-auto lg:z-20 w-full lg:w-[400px] h-full flex flex-col overflow-hidden custom-scrollbar italic shrink-0 ${className}`}
         >
+          <div className="glass-card rounded-main border-card border-white flex flex-col h-full overflow-hidden">
           {/* Header */}
-          <div className="bg-white/80 backdrop-blur-sm px-6 py-4 flex justify-between items-center shrink-0 border-b-4 border-white">
+          <div className="bg-white/80 backdrop-blur-sm px-6 py-4 flex justify-between items-center shrink-0 border-b-card border-white">
             <div className="flex items-center gap-2">
               <Icon size={16} className="text-indigo-400" />
               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-text leading-none">
                 {title}
               </h3>
             </div>
-            {!hideClose && (
-              <button
-                onClick={onClose}
-                className="p-2 bg-surface border-2 border-border text-slate-300 hover:text-rose-600 hover:border-rose-100 rounded-[var(--radius-inner)] transition-all active:scale-90"
-                aria-label="Close"
-              >
-                <X size={14} strokeWidth={3} />
-              </button>
-            )}
+            <button
+              onClick={onClose}
+              className={`min-w-[40px] min-h-[40px] flex items-center justify-center p-2 bg-surface border-2 border-border text-slate-400 hover:text-rose-600 hover:border-rose-100 rounded-inner transition-all active:scale-90 ${hideClose ? 'lg:hidden' : ''}`}
+              aria-label="Close"
+            >
+              <X size={16} strokeWidth={3} />
+            </button>
           </div>
 
           {/* Content */}
@@ -149,7 +148,7 @@ export const ListManagerPanel: React.FC<ListManagerPanelProps> = ({
                     onSelectChange(e.target.value);
                     audioEngine.playTick(settings.soundTheme);
                   }}
-                  className="w-full appearance-none px-6 h-14 bg-surface border-4 border-transparent focus:border-indigo-100 text-text rounded-[var(--radius-inner)] text-xs font-black uppercase tracking-widest outline-none transition-all cursor-pointer"
+                  className="w-full appearance-none px-6 h-14 bg-surface border-4 border-transparent focus:border-indigo-100 text-text rounded-inner text-base sm:text-xs font-black uppercase tracking-widest outline-none transition-all cursor-pointer"
                 >
                   {options.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -164,14 +163,14 @@ export const ListManagerPanel: React.FC<ListManagerPanelProps> = ({
             <div className="grid grid-cols-2 gap-4 shrink-0">
               <button
                 onClick={handleSort}
-                className="flex items-center justify-center gap-2 py-4 bg-surface border-2 border-border text-slate-400 rounded-[var(--radius-inner)] font-black text-[10px] uppercase tracking-widest hover:border-indigo-100 hover:text-indigo-600 transition-all active:scale-95"
+                className="flex items-center justify-center gap-2 py-4 bg-surface border-2 border-border text-slate-400 rounded-inner font-black text-[10px] uppercase tracking-widest hover:border-indigo-100 hover:text-indigo-600 transition-all active:scale-95"
               >
                 <SortAsc size={14} />
                 {sortLabel}
               </button>
               <button
                 onClick={handleShuffle}
-                className="flex items-center justify-center gap-2 py-4 bg-surface border-2 border-border text-slate-400 rounded-[var(--radius-inner)] font-black text-[10px] uppercase tracking-widest hover:border-indigo-100 hover:text-indigo-600 transition-all active:scale-95"
+                className="flex items-center justify-center gap-2 py-4 bg-surface border-2 border-border text-slate-400 rounded-inner font-black text-[10px] uppercase tracking-widest hover:border-indigo-100 hover:text-indigo-600 transition-all active:scale-95"
               >
                 <Shuffle size={14} />
                 {shuffleLabel}
@@ -192,7 +191,7 @@ export const ListManagerPanel: React.FC<ListManagerPanelProps> = ({
                 value={localText}
                 onChange={handleTextareaChange}
                 placeholder={placeholder}
-                className={`flex-1 w-full p-6 bg-surface border-4 border-transparent focus:border-indigo-100 text-text rounded-[var(--radius-inner)] text-sm font-black outline-none transition-all resize-none custom-scrollbar leading-relaxed min-h-0 ${
+                className={`flex-1 w-full p-6 bg-surface border-4 border-transparent focus:border-indigo-100 text-text rounded-inner text-base sm:text-sm font-black outline-none transition-all resize-none custom-scrollbar leading-relaxed min-h-0 ${
                   uppercaseTextarea ? 'uppercase tracking-widest' : ''
                 }`}
               />
@@ -201,6 +200,7 @@ export const ListManagerPanel: React.FC<ListManagerPanelProps> = ({
             {children && (
               <div className="pt-6 border-t-4 border-white shrink-0">{children}</div>
             )}
+          </div>
           </div>
         </motion.div>
       )}

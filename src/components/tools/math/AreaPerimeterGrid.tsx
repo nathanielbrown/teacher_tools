@@ -45,32 +45,7 @@ import type {
 } from './AreaPerimeterGrid/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="areaperimeter.help.title"
-    titleDefault="How to Use Area & Perimeter Grid"
-    steps={[
-      {
-        id: 'areaperimeter.help.step1',
-        defaultMessage:
-          'Tap or drag squares on the grid to paint shapes with <b>Shape A</b> or <b>Shape B</b>.',
-      },
-      {
-        id: 'areaperimeter.help.step2',
-        defaultMessage:
-          'Watch the bold border and live <b>Area</b> and <b>Perimeter</b> readouts update.',
-      },
-      {
-        id: 'areaperimeter.help.step3',
-        defaultMessage:
-          'Switch to <b>Challenges</b> for guided goals, or <b>Arrays</b> to split multiplication facts.',
-      },
-      {
-        id: 'areaperimeter.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> to change grid size, units, side lengths, or square numbers.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="areaperimeter" stepCount={4} />
 );
 
 export const AreaPerimeterGrid: React.FC = () => {
@@ -399,7 +374,6 @@ export const AreaPerimeterGrid: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
         {/* Challenge Selector Strip */}

@@ -7,11 +7,13 @@ interface NetViewportProps {
   foldProgress: number;
   yawDeg: number;
   pitchDeg: number;
+  zoom?: number;
   translucent: boolean;
   showFaceNumbers: boolean;
   showVertices: boolean;
   collidingFaceIds?: string[];
   onOrbit: (nextYawDeg: number, nextPitchDeg: number) => void;
+  onZoomChange?: (nextZoom: number) => void;
 }
 
 const VIEW_W = 640;
@@ -25,11 +27,13 @@ export const NetViewport: React.FC<NetViewportProps> = ({
   foldProgress,
   yawDeg,
   pitchDeg,
+  zoom = 1,
   translucent,
   showFaceNumbers,
   showVertices,
   collidingFaceIds = [],
   onOrbit,
+  onZoomChange,
 }) => {
   const dragRef = useRef<{
     pointerId: number;
@@ -38,13 +42,15 @@ export const NetViewport: React.FC<NetViewportProps> = ({
     startYaw: number;
     startPitch: number;
   } | null>(null);
+  const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   const yawRad = yawDeg * DEG_TO_RAD;
   const pitchRad = pitchDeg * DEG_TO_RAD;
   const scale = useMemo(() => {
     // Slightly zoom out for flat nets so every flap fits cleanly inside the viewport
-    return 68 + foldProgress * 22;
-  }, [foldProgress]);
+    return (68 + foldProgress * 22) * zoom;
+  }, [foldProgress, zoom]);
 
   const folded = useMemo(() => foldNetFaces(net, foldProgress), [net, foldProgress]);
   const collideSet = useMemo(() => new Set(collidingFaceIds), [collidingFaceIds]);
@@ -90,6 +96,24 @@ export const NetViewport: React.FC<NetViewportProps> = ({
   }, [projectedFaces, showVertices]);
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch') {
+      activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouchesRef.current.size === 2) {
+        dragRef.current = null;
+        const pts = Array.from(activeTouchesRef.current.values());
+        pinchRef.current = {
+          dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+          zoom,
+        };
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore synthetic events in tests without pointer capture
+        }
+        return;
+      }
+    }
+
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -105,6 +129,17 @@ export const NetViewport: React.FC<NetViewportProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch' && activeTouchesRef.current.has(e.pointerId)) {
+      activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinchRef.current && activeTouchesRef.current.size >= 2 && onZoomChange) {
+        const pts = Array.from(activeTouchesRef.current.values());
+        const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const nextZoom = Math.max(0.6, Math.min(2.2, pinchRef.current.zoom * (dist / pinchRef.current.dist)));
+        onZoomChange(nextZoom);
+        return;
+      }
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
@@ -115,6 +150,10 @@ export const NetViewport: React.FC<NetViewportProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    activeTouchesRef.current.delete(e.pointerId);
+    if (activeTouchesRef.current.size < 2) {
+      pinchRef.current = null;
+    }
     if (dragRef.current?.pointerId === e.pointerId) {
       dragRef.current = null;
     }
@@ -132,6 +171,7 @@ export const NetViewport: React.FC<NetViewportProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onLostPointerCapture={handlePointerUp}
     >
       {/* Faces sorted back-to-front */}
       {projectedFaces.map(({ face, pts, center, shade }) => {

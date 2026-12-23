@@ -35,31 +35,7 @@ const LANGUAGES = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    italic
-    steps={[
-      {
-        id: 'hundredschart.help.step1',
-        defaultMessage: 'Pick a color and click any number to <b>highlight</b> it.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'hundredschart.help.step2',
-        defaultMessage: 'Use the <b>Black color</b> to hide numbers for a guessing game!',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'hundredschart.help.step3',
-        defaultMessage: 'Click the <b>Quick Highlight</b> buttons to see patterns of multiples (like 2, 5, or 10).',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'hundredschart.help.step4',
-        defaultMessage: 'Adjust the <b>Animation Speed</b> to see patterns appear at different speeds.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="hundredschart" stepCount={4} title="" italic />
 );
 
 const applyColorToNumbers = (
@@ -503,14 +479,46 @@ export const HundredsChart = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="flex-1 italic" baseWidth={1100} baseHeight={800}>
-        <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden gap-12">
-          <div className="flex items-center gap-12 w-full justify-center">
-            {/* Play Button */}
+      <ToolPanel alignTop fluid contentClassName="italic" baseWidth={isMobile ? 500 : 1100} baseHeight={800}>
+        <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center justify-center relative gap-4 lg:gap-8 p-3 sm:p-6">
+          {/* Quick Inline Color Strip on Mobile/Tablet */}
+          {isMobile && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
+              {colors.map((c) => {
+                const IconComp = c.icon;
+                const isActive = activeColor === c.value;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveColor(c.value);
+                      if (soundMode !== 'mute') audioEngine.playTick(settings.soundTheme);
+                    }}
+                    aria-label={c.label}
+                    className={`w-10 h-10 rounded-xl border-2 flex items-center justify-center transition-all active:scale-90 ${
+                      isActive ? 'border-primary ring-2 ring-primary/30 scale-105' : 'border-border'
+                    }`}
+                    style={{ backgroundColor: c.value }}
+                  >
+                    {IconComp && (
+                      <IconComp
+                        size={16}
+                        className={c.id === 'black' ? 'text-white' : 'text-text/70'}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-col lg:flex-row items-center gap-4 lg:gap-12 w-full justify-center">
+            {/* Play Button (desktop left) */}
             <button
               onClick={handlePlay}
               disabled={animState.isRunning}
-              className={`w-24 h-24 rounded-full flex items-center justify-center transition-all border-4 active:scale-90 ${
+              className={`hidden lg:flex w-24 h-24 rounded-full items-center justify-center transition-all border-4 active:scale-90 ${
                 animState.isRunning
                   ? 'bg-background border-white text-slate-200'
                   : 'bg-surface border-white text-primary hover:bg-primary/5 hover:text-primary'
@@ -521,7 +529,7 @@ export const HundredsChart = () => {
             </button>
 
             {/* Chart */}
-            <div className="w-full max-w-xl aspect-square relative z-10 p-4 bg-surface rounded-3xl border-4 border-border overflow-hidden">
+            <div className="w-full max-w-xl aspect-square relative z-10 p-2 sm:p-4 bg-surface rounded-3xl border-4 border-border overflow-hidden">
               <div className="grid grid-cols-10 h-full bg-surface rounded-none overflow-hidden border-none">
                 {rows.flat().map((num) => (
                   <div key={num} className="aspect-square">
@@ -536,11 +544,11 @@ export const HundredsChart = () => {
               </div>
             </div>
 
-            {/* Stop Button */}
+            {/* Stop Button (desktop right) */}
             <button
               onClick={handleStop}
               disabled={!animState.isRunning}
-              className={`w-24 h-24 rounded-full flex items-center justify-center transition-all border-4 active:scale-90 ${
+              className={`hidden lg:flex w-24 h-24 rounded-full items-center justify-center transition-all border-4 active:scale-90 ${
                 !animState.isRunning
                   ? 'bg-background border-white text-slate-200'
                   : 'bg-surface border-white text-caution hover:bg-caution-bg hover:text-rose-700'
@@ -551,13 +559,35 @@ export const HundredsChart = () => {
             </button>
           </div>
 
-          <button
-            onClick={clearAll}
-            className="flex items-center gap-2 px-12 py-4 bg-surface border-2 border-border rounded-3xl text-sm font-black text-neutral-400 hover:border-primary/20 hover:text-primary transition-all active:scale-95 uppercase tracking-[0.2em]"
-          >
-            <Eraser size={20} />
-            <FormattedMessage id="hundredschart.clearall" defaultMessage="Clear All" />
-          </button>
+          <div className="flex items-center gap-3 flex-wrap justify-center">
+            {isMobile && (
+              <>
+                <button
+                  onClick={handlePlay}
+                  disabled={animState.isRunning}
+                  className="min-w-[52px] min-h-[52px] rounded-2xl flex items-center justify-center transition-all border-2 bg-surface border-border text-primary disabled:opacity-40 active:scale-90"
+                  title="Play Pattern"
+                >
+                  <Play size={22} fill="currentColor" />
+                </button>
+                <button
+                  onClick={handleStop}
+                  disabled={!animState.isRunning}
+                  className="min-w-[52px] min-h-[52px] rounded-2xl flex items-center justify-center transition-all border-2 bg-surface border-border text-caution disabled:opacity-40 active:scale-90"
+                  title="Stop Pattern"
+                >
+                  <Square size={22} fill="currentColor" />
+                </button>
+              </>
+            )}
+            <button
+              onClick={clearAll}
+              className="min-h-[52px] flex items-center gap-2 px-8 lg:px-12 py-3 lg:py-4 bg-surface border-2 border-border rounded-2xl lg:rounded-3xl text-xs lg:text-sm font-black text-neutral-400 hover:border-primary/20 hover:text-primary transition-all active:scale-95 uppercase tracking-[0.2em]"
+            >
+              <Eraser size={20} />
+              <FormattedMessage id="hundredschart.clearall" defaultMessage="Clear All" />
+            </button>
+          </div>
         </div>
       </ToolPanel>
 

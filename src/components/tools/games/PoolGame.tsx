@@ -5,7 +5,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import { ToolPanel, HelpSteps } from '@shared';
-import { useAnimationFrame } from '@hooks';
+import { useAnimationFrame, useIsMobile } from '@hooks';
 import {
   DEBUG_PHYSICS,
   TABLE_WIDTH,
@@ -25,6 +25,7 @@ import {
 
 export const PoolGame: React.FC = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Matter.Engine | null>(null);
@@ -36,6 +37,8 @@ export const PoolGame: React.FC = () => {
   const [aimPoint, setAimPoint] = useState<Point2D>({ x: 0, y: 0 });
   const [power, setPower] = useState(0);
   const [prediction, setPrediction] = useState<ShotPrediction | null>(null);
+  const aimOriginRef = useRef<Point2D | null>(null);
+  const isAimCancelledRef = useRef(false);
 
   const initPhysics = useCallback(() => {
     if (renderRef.current) {
@@ -105,7 +108,7 @@ export const PoolGame: React.FC = () => {
   useAnimationFrame(stepPhysics, true);
 
   const helpContent = useMemo(
-    () => <HelpSteps title="How to Play Pool Physics" steps={HELP_STEPS} />,
+    () => <HelpSteps prefix="poolgame" stepCount={4} />,
     []
   );
 
@@ -118,10 +121,14 @@ export const PoolGame: React.FC = () => {
     (clientX: number, clientY: number) => {
       if (!containerRef.current || !cueBall || !engineRef.current) return;
       const point = getTablePoint(clientX, clientY, containerRef.current);
-      const dist = Math.hypot(point.x - cueBall.x, point.y - cueBall.y);
-      setAimPoint(point);
+      const origin = aimOriginRef.current ?? cueBall;
+      const dx = point.x - origin.x;
+      const dy = point.y - origin.y;
+      const relativeAim = { x: cueBall.x + dx, y: cueBall.y + dy };
+      const dist = Math.hypot(dx, dy);
+      setAimPoint(relativeAim);
       setPower(Math.min(dist / 2, 50));
-      setPrediction(computeShotPrediction(engineRef.current, cueBall, point));
+      setPrediction(dist >= 10 ? computeShotPrediction(engineRef.current, cueBall, relativeAim) : null);
     },
     [cueBall]
   );
@@ -135,16 +142,22 @@ export const PoolGame: React.FC = () => {
     if (isMoving) return;
 
     e.currentTarget.setPointerCapture(e.pointerId);
+    const startPt = getTablePoint(e.clientX, e.clientY, containerRef.current);
+    aimOriginRef.current = startPt;
+    isAimCancelledRef.current = false;
     setIsAiming(true);
-    updateAim(e.clientX, e.clientY);
+    setAimPoint({ x: cueBall.x, y: cueBall.y });
+    setPower(0);
+    setPrediction(null);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isAiming) updateAim(e.clientX, e.clientY);
+    if (isAiming && !isAimCancelledRef.current) updateAim(e.clientX, e.clientY);
   };
 
   const handlePointerUp = () => {
-    if (isAiming && cueBall && engineRef.current) {
+    const dist = cueBall ? Math.hypot(cueBall.x - aimPoint.x, cueBall.y - aimPoint.y) : 0;
+    if (isAiming && !isAimCancelledRef.current && cueBall && engineRef.current && dist >= 10) {
       const dx = cueBall.x - aimPoint.x;
       const dy = cueBall.y - aimPoint.y;
       const angle = Math.atan2(dy, dx);
@@ -159,18 +172,28 @@ export const PoolGame: React.FC = () => {
         audioEngine.playTick(settings.soundTheme);
       }
     }
+    aimOriginRef.current = null;
+    isAimCancelledRef.current = false;
     setIsAiming(false);
+    setPower(0);
+    setPrediction(null);
+  };
+
+  const handleCancelShot = () => {
+    isAimCancelledRef.current = true;
+    aimOriginRef.current = null;
+    setIsAiming(false);
+    setPower(0);
     setPrediction(null);
   };
 
   const handlePointerCancel = () => {
-    setIsAiming(false);
-    setPrediction(null);
+    handleCancelShot();
   };
 
   return (
-    <ToolPanel baseWidth={1200} baseHeight={800}>
-      <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden group bg-[#1a1a1a] rounded-[3.5rem] border-[12px] border-[#3e2723]">
+    <ToolPanel baseWidth={isMobile ? 500 : 1200} baseHeight={800}>
+      <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden group bg-[#1a1a1a] rounded-card border-[12px] border-[#3e2723]">
         <div className="tool-grid-bg opacity-30 pointer-events-none" />
 
         <div
@@ -436,17 +459,31 @@ export const PoolGame: React.FC = () => {
           </svg>
         </div>
 
-        <div className="absolute bottom-12 right-12 flex items-center gap-6 z-20 bg-white/5 border-2 border-white/10 p-8 rounded-[3rem] backdrop-blur-md pointer-events-none">
-          <div className="text-right">
-            <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none">
-              Aim &amp; Shoot
-            </p>
-            <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-2 leading-none">
-              Drag Cue Ball
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white border border-white/20">
-            <MousePointer2 size={24} strokeWidth={3} />
+        <div className="absolute bottom-6 right-6 lg:bottom-12 lg:right-12 flex items-center gap-4 z-20">
+          {isAiming && (
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                handleCancelShot();
+              }}
+              className="min-h-[44px] px-4 py-2 rounded-2xl bg-rose-600 text-white text-xs font-black uppercase tracking-widest"
+            >
+              Cancel Shot
+            </button>
+          )}
+          <div className="flex items-center gap-4 bg-white/5 border-2 border-white/10 p-4 lg:p-6 rounded-[2rem] backdrop-blur-md pointer-events-none">
+            <div className="text-right">
+              <p className="text-[10px] font-black text-white uppercase tracking-widest leading-none">
+                Aim &amp; Shoot
+              </p>
+              <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mt-1.5 leading-none">
+                {isMobile ? 'Drag Anywhere' : 'Drag Cue Ball'}
+              </p>
+            </div>
+            <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white border border-white/20">
+              <MousePointer2 size={20} strokeWidth={3} />
+            </div>
           </div>
         </div>
       </div>
@@ -499,30 +536,4 @@ const renderCompassAngle = (cx: number, cy: number, targetDx: number, targetDy: 
   );
 };
 
-const HELP_STEPS = [
-  {
-    content: (
-      <>
-        Click and drag from the <b>Cue Ball</b> (white) to aim. The farther you pull, the more
-        power.
-      </>
-    ),
-    badgeClassName: 'bg-emerald-50 text-emerald-600',
-  },
-  {
-    content: (
-      <>
-        Watch the <b>Prediction Lines</b> and <b>Degrees</b> to see your angles.
-      </>
-    ),
-    badgeClassName: 'bg-indigo-50 text-indigo-600',
-  },
-  {
-    content: 'Potted balls leave the table. If you pot the white ball, it comes back.',
-    badgeClassName: 'bg-blue-50 text-blue-600',
-  },
-  {
-    content: 'Watch how balls bounce and share energy when they hit each other!',
-    badgeClassName: 'bg-rose-50 text-rose-600',
-  },
-];
+

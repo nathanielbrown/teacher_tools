@@ -12,11 +12,10 @@ import {
 import {
   ClassHeaderSelect,
   HelpSteps,
-  SettingsPanel,
-  ToolPanel,
+  SettingsSection,
+  ToolShell,
 } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { useLocalStorage, useSelectedClass } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadCSV, navigateTo } from '@utils';
 import {
@@ -32,56 +31,21 @@ import {
 import type { ClassJobsPlan, ClassJobsStore } from './ClassJobs/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="classjobs.help.title"
-    titleDefault="How to Use Class Jobs"
-    steps={[
-      {
-        id: 'classjobs.help.step1',
-        defaultMessage: 'Select a <b>Class</b> from the top bar.',
-      },
-      {
-        id: 'classjobs.help.step2',
-        defaultMessage: 'Click <b>Rotate Jobs</b> to move every helper fairly to the next students.',
-      },
-      {
-        id: 'classjobs.help.step3',
-        defaultMessage: 'Use the menu on any card to swap a student if someone is away.',
-      },
-      {
-        id: 'classjobs.help.step4',
-        defaultMessage: 'Open <b>Settings</b> to add or remove classroom jobs.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="classjobs" stepCount={4} />
 );
 
 export const ClassJobs: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
-
-  const defaultClassId = settings.classes[0]?.id ?? 'class-demo';
-  const [selectedClassId, setSelectedClassId] = useLocalStorage<string>(
-    'class_jobs_class_id',
-    defaultClassId
-  );
+  const { activeClass, activeClassId, setSelectedClassId, students } = useSelectedClass({
+    storageKey: 'class_jobs_class_id',
+  });
   const [plansByClass, setPlansByClass] = useLocalStorage<ClassJobsStore>(
     'class_jobs_store',
     {}
   );
   const [newJobTitle, setNewJobTitle] = useState('');
   const [newJobEmoji, setNewJobEmoji] = useState<string>(JOB_EMOJIS[0]);
-
-  const activeClass = useMemo(
-    () =>
-      settings.classes.find((c) => c.id === selectedClassId) ??
-      settings.classes[0],
-    [settings.classes, selectedClassId]
-  );
-
-  const activeClassId = activeClass?.id ?? defaultClassId;
-  const students = useMemo(() => activeClass?.students ?? [], [activeClass]);
 
   const activePlan = useMemo<ClassJobsPlan>(() => {
     const existing = plansByClass[activeClassId];
@@ -120,13 +84,6 @@ export const ClassJobs: React.FC = () => {
     ),
     [activeClassId, setSelectedClassId]
   );
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: headerActions,
-  });
 
   const handleRotate = () => {
     updateActivePlan((plan) => rotateJobsPlan(plan, students));
@@ -204,12 +161,15 @@ export const ClassJobs: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'classjobs.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={headerActions}
+      settingsTitle={intl.formatMessage({ id: 'classjobs.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={420}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
           <form onSubmit={handleAddJob} className="space-y-2.5">
             <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
@@ -221,7 +181,7 @@ export const ClassJobs: React.FC = () => {
                   key={emoji}
                   type="button"
                   onClick={() => setNewJobEmoji(emoji)}
-                  className={`w-8 h-8 rounded-xl border-2 text-base flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-xl border-2 text-lg flex items-center justify-center ${
                     newJobEmoji === emoji
                       ? 'border-primary bg-primary/10'
                       : 'border-border bg-surface'
@@ -254,10 +214,9 @@ export const ClassJobs: React.FC = () => {
             </div>
           </form>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="classjobs.settings.job_list" defaultMessage="Jobs" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="classjobs.settings.job_list" defaultMessage="Jobs" />}
+          >
             <div className="space-y-1.5">
               {activePlan.jobs.map((job) => (
                 <div
@@ -271,14 +230,14 @@ export const ClassJobs: React.FC = () => {
                     type="button"
                     onClick={() => handleDeleteJob(job.id)}
                     aria-label={`Remove ${job.title}`}
-                    className="p-1 text-text/50 hover:text-rose-500 shrink-0"
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 text-text/50 hover:text-rose-500 shrink-0 rounded-lg"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-2">
             <button
@@ -299,15 +258,8 @@ export const ClassJobs: React.FC = () => {
             </button>
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-4 min-h-0">
           {/* Action Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -377,7 +329,7 @@ export const ClassJobs: React.FC = () => {
                       value={job.student ?? ''}
                       onChange={(e) => handleAssignStudent(job.id, e.target.value)}
                       aria-label={`Assign ${job.title}`}
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-surface border border-border text-xs font-bold text-text/80 outline-none cursor-pointer"
+                      className="w-full min-h-[42px] px-3 py-2.5 rounded-xl bg-surface border border-border text-base sm:text-xs font-bold text-text/80 outline-none cursor-pointer"
                     >
                       <option value="">
                         {intl.formatMessage({ id: 'classjobs.card.unassigned', defaultMessage: 'Open' })}
@@ -411,7 +363,6 @@ export const ClassJobs: React.FC = () => {
             </div>
           )}
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

@@ -1,0 +1,149 @@
+# ClassRex
+
+> Free, privacy-first, offline-capable interactive classroom tools, math manipulatives, science simulations, and educational games for K–12 teachers and students.
+
+## Key Facts
+- **Total interactive tools:** 106
+- **Cost:** 100% free and ad-free
+- **Accounts / Login:** None required for teachers or students
+- **Privacy:** Zero cookies, zero cloud databases, zero tracking; all data stays in browser local storage (COPPA, GDPR, FERPA, and Australian Privacy Principles aligned by architecture)
+- **Offline:** Installable Progressive Web App (PWA) that works offline once loaded
+- **Languages (6):** en, fr, ja, th, vi, zh
+- **Website:** https://classrex.com/
+- **About:** https://classrex.com/about
+- **Privacy Policy:** https://classrex.com/privacy
+- **Full Reference:** https://classrex.com/llms-full.txt
+
+## Main Sections
+- [Teacher Tools](https://classrex.com/TeacherTools): Classroom timers, randomizers, management, and teaching aids.
+- [Classroom Games](https://classrex.com/ClassroomGames): Whole-class interactive educational games and brain breaks.
+- [Student Tools](https://classrex.com/StudentTools): Interactive literacy, math, science, memory, and arts/music tools.
+
+## Teacher Tools — Time & Scheduling
+- [Analogue Digital Clock](https://classrex.com/TeacherTools/clock): Dual-Display Time Teaching Tool (Grades K–6)
+- [Stopwatch](https://classrex.com/TeacherTools/stopwatch): Precision Timing Suite (Grades K–12)
+- [Countdown](https://classrex.com/TeacherTools/countdown): Visual Time Management for Lessons (Grades K–12)
+- [Exam Clock](https://classrex.com/TeacherTools/examclock): Structured Timing for Formal Assessments (Grades 7–12)
+- [Daily Schedule](https://classrex.com/TeacherTools/dailyschedule): Visual Routine & Time Management (Grades K–6)
+- [Event Calendar](https://classrex.com/TeacherTools/eventcalendar): Track Milestones & Plan Activities (Grades K–12)
+
+## Teacher Tools — Classroom Management
+- [Random Group Maker](https://classrex.com/TeacherTools/groupmaker): Randomized student grouping engine (Grades K–12)
+- [Group Score Board](https://classrex.com/TeacherTools/groupscoreboard): Friendly Classroom Competition & Points Tracking (Grades K–12)
+- [Marble Jar Reward](https://classrex.com/TeacherTools/marblejar): Behavioral Reward Simulation (Grades K–6)
+- [Emotion Picker](https://classrex.com/TeacherTools/emotionpicker): Check-in and Emotional Intelligence (Grades K–6)
+- [Sound Level](https://classrex.com/TeacherTools/soundlevel): Monitor Classroom Noise Levels Visually (Grades K–12)
+- [Tournaments](https://classrex.com/TeacherTools/tournaments): Multi-format Bracket & Ranking Engine (Grades 3–12)
+- [Behaviour Diamond](https://classrex.com/TeacherTools/behaviourdiamond): Visual choices and behavior tracking chart (Grades K–8)
+- [Star Chart](https://classrex.com/TeacherTools/starchart): Star reward store and student card customization board (Grades K–8)
+- [Seating Plan](https://classrex.com/TeacherTools/seatingplan): Arrange classroom desks, shuffle seats, and set pairing rules (Grades K–12)
+- [Class Jobs](https://classrex.com/TeacherTools/classjobs): Assign and fairly rotate daily classroom helper jobs (Grades K–8)
+- [Live Class Poll](https://classrex.com/TeacherTools/classpoll): Run live class votes with bar charts, tallies, and pictographs (Grades K–12)
+
+## Teacher Tools — Teaching Aids
+- [Fraction Tool](https://classrex.com/TeacherTools/fractiontool): Interactive Part-Whole Relationship Model (Grades 2–8)
+- [Hundreds Chart](https://classrex.com/TeacherTools/hundredschart): Interactive base-10 exploration and pattern finding (Grades K–6)
+- [MAB Blocks](https://classrex.com/TeacherTools/mabblocks): Interactive Base-10 Place Value Simulation (Grades K–6)
+- [Story Starters](https://classrex.com/TeacherTools/storystarters): Creative Prompts for Narrative Writing (Grades K–12)
+- [Number Line](https://classrex.com/TeacherTools/numberline): Visualize sequences, addition, and subtraction jumps (Grades K–12)
+- [Abacus](https://classrex.com/TeacherTools/abacus): Interactive base-10 calculation tool (Grades K–6)
+- [Fraction Wall](https://classrex.com/TeacherTools/fractionwall): Visual equivalence and comparison engine (Grades 2–10)
+- [Graph](https://classrex.com/TeacherTools/graph): Explore coordinates and equations (Grades 3–12)
+- [Word Builder](https://classrex.com/TeacherTools/wordbuilder): Phonemic Awareness & Syllabic Assembly (Grades K–4)
+- [Graphic Organizer](https://classrex.com/TeacherTools/graphicorganizer): Sort ideas with Venn, T-Chart, KWL, and Mind Map (Grades K–12)
+- [Geoboard](https://classrex.com/TeacherTools/geoboard): Stretch bands on pegs to make shapes and measure area (Grades 1–8)
+- [Flashcard Presenter](https://classrex.com/TeacherTools/flashcards): Big-screen tap-to-flip cards using your word lists (Grades K–12)
+- [Interactive Whiteboard](https://classrex.com/TeacherTools/whiteboard): Draw and annotate on blank, grid, lined, dot, or music boards (Grades K–12)
+- [Ten Frame & Rekenrek](https://classrex.com/TeacherTools/tenframe): Explore counting, subitizing, and number bonds to 10 and 20 (Grades K–3)
+- [Word Cloud](https://classrex.com/TeacherTools/wordcloud): Turn pasted text or a web page into a shaped word cloud (Grades K–12)
+
+## Teacher Tools — Randomizers
+- [Dice Roller](https://classrex.com/TeacherTools/diceroller): Multi-sided 3D Dice Laboratory (Grades K–12)
+- [Flip Coin](https://classrex.com/TeacherTools/flipcoin): Probability & Chance Simulator (Grades K–12)
+- [Number Spinner](https://classrex.com/TeacherTools/numberspinner): Interactive Probability and Random Selection Wheel (Grades K–12)
+- [Group Name Generator](https://classrex.com/TeacherTools/groupnamegenerator): Creative and Inspiring Identity for Student Teams (Grades K–12)
+- [Name Picker](https://classrex.com/TeacherTools/namepicker): Random Student Selector with Wheel & List animations (Grades K–12)
+- [Custom Text Spinner](https://classrex.com/TeacherTools/customspinner): Spin a custom wheel of topics, rewards, or activities (Grades K–12)
+
+## Teacher Tools — Utilities
+- [Colour Picker](https://classrex.com/TeacherTools/colourpicker): Digital Palette & Color Theory Explorer (Grades K–12)
+- [Metronome](https://classrex.com/TeacherTools/metronome): Precision Rhythmic & Timing Standard (Grades K–12)
+- [QR Code Generator](https://classrex.com/TeacherTools/qrcodegenerator): Instant Digital Gateway & URL Encoder (Grades 5–12)
+- [Lesson Instructions Board](https://classrex.com/TeacherTools/lessonboard): Project lesson goals, checklists, Now & Next, or big messages (Grades K–12)
+
+## Classroom Games — Interactive Games
+- [Higher Or Lower](https://classrex.com/ClassroomGames/higherorlower): Numerical Prediction & Probability Challenge (Grades K–8)
+- [Reveal Word](https://classrex.com/ClassroomGames/revealword): Incremental Deciphering & Vocabulary Discovery (Grades K–8)
+- [Image Reveal](https://classrex.com/ClassroomGames/imagereveal): Visual Deduction & Progressive Revelation (Grades K–8)
+- [Colour Hunt](https://classrex.com/ClassroomGames/colourhunt): Chromatics & Environmental Search Challenge (Grades K–4)
+- [Would You Rather](https://classrex.com/ClassroomGames/wouldyourather): A high-engagement debate and ice-breaker tool (Grades K–12)
+- [Simon Says (Classroom)](https://classrex.com/ClassroomGames/simonsays): A high-energy movement and attention game (Grades K–6)
+- [Guessing Game](https://classrex.com/ClassroomGames/guessinggame): Multiple choice emoji and pattern quiz (Grades K–8)
+- [Hot Seat](https://classrex.com/ClassroomGames/hotseat): Describe the word on screen without saying it (Grades 1–12)
+- [What's Missing?](https://classrex.com/ClassroomGames/whatsmissing): Look closely, hide the tray, and spot what vanished (Grades K–8)
+- [Target Number](https://classrex.com/ClassroomGames/targetnumber): Reach the target using the number tiles (Grades 2–12)
+- [Math Tug of War](https://classrex.com/ClassroomGames/mathtugofwar): Two teams race to solve missing-number sums and pull the bar (Grades K–8)
+- [Guess Time](https://classrex.com/ClassroomGames/guesstime): Count the hidden seconds and see whose guess is closest (Grades K–12)
+- [Guess Angle](https://classrex.com/ClassroomGames/guessangle): Estimate the angle size in degrees and find the closest guess (Grades 2–12)
+
+## Student Tools — Literacy
+- [Spelling](https://classrex.com/StudentTools/spelling): Interactive Spelling Practice & Testing (Grades 1–8)
+- [Letter Tracing](https://classrex.com/StudentTools/lettertracing): Fine Motor & Grapheme Formation Guide (Grades K–2)
+- [Find The Word](https://classrex.com/StudentTools/findtheword): Dynamic Word Search & Pattern Recognition (Grades 1–6)
+- [Crossword](https://classrex.com/StudentTools/crossword): Contextual Vocabulary & Semantic Solving (Grades 2–12)
+- [Typing Game](https://classrex.com/StudentTools/typinggame): Catch swimming word fish by typing fast and accurately (Grades 2–12)
+- [Learn Lines](https://classrex.com/StudentTools/learnlines): Practice and learn play lines with voice cues (Grades 3–12)
+- [Sentence Builder](https://classrex.com/StudentTools/sentencebuilder): Build colour-coded sentences, unscramble puzzles, and identify parts of speech (Grades 1–8)
+
+## Student Tools — Science
+- [Reaction Time](https://classrex.com/StudentTools/reactiontime): Measure and Analyze Response Speed (Grades 3–12)
+- [Chemical Fireworks](https://classrex.com/StudentTools/chemicalfireworks): Atomic Emission & Spectrometry Lab (Grades 3–12)
+- [Molecular Models](https://classrex.com/StudentTools/molecularmodels): Build covalent & ionic molecules in 2D and 3D with unstable, acid, base, and salt glows (Grades 4–12)
+- [Thermal Conduction](https://classrex.com/StudentTools/thermalconduction): Heat Transfer & Thermodynamics Simulation (Grades 5–12)
+- [Room Convection](https://classrex.com/StudentTools/roomconvection): Explore how air conditioners and stoves move warm and cool air (Grades 3–12)
+- [Ecosystem](https://classrex.com/StudentTools/ecosystem): Biological Interdependence & Population Dynamics (Grades 5–12)
+- [Spring Scales](https://classrex.com/StudentTools/springscales): Hooke's Law & Force Measurement Lab (Grades 3–10)
+- [Ink Diffusion](https://classrex.com/StudentTools/inkdiffusion): Molecular Motion & Concentration Gradients (Grades 3–10)
+- [Standing Wave](https://classrex.com/StudentTools/standingwave): Wave Mechanics & Frequency Simulation (Grades 7–12)
+- [Pool Game](https://classrex.com/StudentTools/poolgame): Physics-Based Collision & Momentum Lab (Grades 3–12)
+- [Gear Simulator](https://classrex.com/StudentTools/gearsimulator): Build gear trains and explore speed and direction (Grades 1–10)
+- [Pulley Simulator](https://classrex.com/StudentTools/pulleysimulator): Lift loads with pulleys and compare force and distance (Grades 2–10)
+- [Logic Gates](https://classrex.com/StudentTools/logicgates): Build logic gate circuits, test inputs, and explore truth tables (Grades 4–12)
+- [Sink or Float](https://classrex.com/StudentTools/sinkorfloat): Predict, drop everyday objects into different liquids, and explore buoyancy and density (Grades K–6)
+- [Circuits Builder](https://classrex.com/StudentTools/circuits): Build simple or Ohm’s Law circuits with bulbs, switches, resistors, and meters (Grades 3–12)
+- [Interactive Periodic Table](https://classrex.com/StudentTools/periodictable): Explore all 118 elements, periodic trends, states of matter, and element quizzes (Grades 5–12)
+- [Bohr Atom Builder](https://classrex.com/StudentTools/bohratom): Build atoms, isotopes, and ions with interactive electron shells and challenges (Grades 5–12)
+- [Kinematics Lab](https://classrex.com/StudentTools/kinematics): Explore projectile trajectories, velocity vectors, and 1D SUVAT motion graphs (Grades 8–12)
+- [Ray Optics Bench](https://classrex.com/StudentTools/rayoptics): Trace principal rays through lenses and mirrors, and explore Snell’s Law refraction (Grades 7–12)
+
+## Student Tools — Math
+- [Times Table](https://classrex.com/StudentTools/timestable): Multi-modal Rote & Recall Mastery (Grades 2–6)
+- [Money Tool](https://classrex.com/StudentTools/moneytool): Financial Literacy & Change-making Simulation (Grades 1–6)
+- [Missing Addition](https://classrex.com/StudentTools/missingaddition): Algebraic Thinking & Number Bond Recall (Grades K–4)
+- [Missing Subtraction](https://classrex.com/StudentTools/missingsubtraction): Algebraic Thinking & Number Bond Recall (Grades K–4)
+- [Missing Multiplication](https://classrex.com/StudentTools/missingmultiplication): Algebraic Thinking & Multiplication Fact Mastery (Grades 2–6)
+- [Missing Division](https://classrex.com/StudentTools/missingdivision): Algebraic Thinking & Division Fact Mastery (Grades 2–6)
+- [Marble Counting](https://classrex.com/StudentTools/marblecounting): Subitizing & Early Counting Foundations (Grades K–2)
+- [Binary Numbers](https://classrex.com/StudentTools/binarynumbers): Learn how binary numbers work (Grades 5–12)
+- [Balance Equations](https://classrex.com/StudentTools/balanceequations): Algebraic Reasoning & Mathematical Equality (Grades 4–10)
+- [Galton Board](https://classrex.com/StudentTools/galtonboard): Drop beads through pegs to explore the binomial distribution (Grades 4–12)
+- [Tangram Builder](https://classrex.com/StudentTools/tangram): Arrange the 7 classic shapes to solve puzzles or build your own designs (Grades K–8)
+- [Telling Time Practice](https://classrex.com/StudentTools/tellingtime): Read clocks, drag hands to set times, and solve elapsed-time challenges (Grades K–5)
+- [Area & Perimeter Grid](https://classrex.com/StudentTools/areaperimeter): Paint shapes on a grid to explore area, perimeter, and multiplication arrays (Grades 2–8)
+- [3D Shapes & Folding Nets](https://classrex.com/StudentTools/foldingnets): Fold 2D nets into 3D shapes, explore Euler’s formula, and test cube nets (Grades 3–10)
+- [Statistics Explorer](https://classrex.com/StudentTools/statsexplorer): Explore mean, median, quartiles, outliers, and spread across synchronized plots (Grades 6–12)
+
+## Student Tools — Memory & Games
+- [Simon Game](https://classrex.com/StudentTools/simongame): Pattern Recall & Sequencial Memory Trainer (Grades K–12)
+- [Emoji Match](https://classrex.com/StudentTools/emojimatch): Visual Memory & Pattern Recognition Lab (Grades K–8)
+- [Math Match](https://classrex.com/StudentTools/mathmatch): Match each math calculation with its answer (Grades K–8)
+- [Towers of Hanoi](https://classrex.com/StudentTools/towersofhanoi): Move the stack of rings to the last pole (Grades 2–12)
+- [Bridge Crossing](https://classrex.com/StudentTools/bridgecrossing): Carry the fox, chicken, and food safely across the bridge (Grades 1–10)
+- [Sudoku](https://classrex.com/StudentTools/sudoku): Logical Deductions & Numerical Strategy (Grades 2–12)
+- [ClassRex](https://classrex.com/StudentTools/classrex): Endless Runner & Reaction Mastery (Grades K–12)
+- [Timeline Builder](https://classrex.com/StudentTools/timeline): Build and explore custom timelines of historical events (Grades K–12)
+
+## Student Tools — Arts & Music
+- [Song Maker](https://classrex.com/StudentTools/songmaker): Interactive Step Sequencer & Composition Suite (Grades K–12)
+- [Make a Snowflake](https://classrex.com/StudentTools/snowflake): Fold and cut paper to create a symmetrical snowflake (Grades K–12)
+

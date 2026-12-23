@@ -4,7 +4,7 @@ import { navigateTo } from '@utils';
 import { STORAGE_KEYS } from '@data/storageKeys';
 import type { WordList } from '@shared';
 
-export const DEFAULT_WORD_LISTS: WordList[] = [
+const DEFAULT_WORD_LISTS: WordList[] = [
   { id: '1', name: 'Animals', words: ['LION', 'TIGER', 'ZEBRA', 'GIRAFFE', 'ELEPHANT'] },
 ];
 

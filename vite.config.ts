@@ -21,25 +21,94 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png'],
+      includeAssets: ['favicon.png', 'icons/*.png'],
       manifest: {
-        name: 'Teacher Tools',
-        short_name: 'ClassRex Tools',
-        description: 'Interactive classroom tools for teachers and students.',
+        id: '/',
+        name: 'ClassRex Teacher Tools',
+        short_name: 'ClassRex',
+        description:
+          'Free, privacy-first, offline-capable interactive classroom tools, math manipulatives, science simulations, and educational games.',
+        start_url: '/',
+        scope: '/',
         theme_color: '#f8fafc',
         background_color: '#f8fafc',
         display: 'standalone',
+        categories: ['education', 'utilities'],
         icons: [
           {
-            src: 'favicon.png',
-            sizes: '256x256',
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-192-maskable.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/icons/icon-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        shortcuts: [
+          {
+            name: 'Countdown Timer',
+            short_name: 'Timer',
+            url: '/TeacherTools/countdown',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Name Picker',
+            short_name: 'Picker',
+            url: '/TeacherTools/namepicker',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Interactive Whiteboard',
+            short_name: 'Whiteboard',
+            url: '/TeacherTools/whiteboard',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Classroom Games',
+            short_name: 'Games',
+            url: '/ClassroomGames',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
+        screenshots: [
+          {
+            src: '/og/teacher-tools.png',
+            sizes: '1200x630',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'ClassRex Teacher Tools',
+          },
+          {
+            src: '/og/student-tools.png',
+            sizes: '1200x630',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'ClassRex Student Tools',
           },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,ttf,woff,woff2}'],
+        globPatterns: ['index.html', '**/*.{js,css,ico,png,svg,ttf,woff,woff2,ogg}'],
+        globIgnores: ['og/**'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/(sitemap\.xml|robots\.txt|llms(-full)?\.txt|version\.json|og\/)/],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: /\/plays\/shakespeare\/.*\.json$/,
@@ -75,7 +144,10 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/matter-js')) return 'vendor-physics';
           if (id.includes('node_modules/framer-motion')) return 'vendor-animations';
-          if (id.includes('node_modules/chartist')) return 'vendor-charts';
+          if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
+          if (id.includes('node_modules/react-intl') || id.includes('node_modules/@formatjs')) {
+            return 'vendor-i18n';
+          }
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
             return 'vendor-react';
           }

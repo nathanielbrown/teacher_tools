@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { getSvgPoint } from '@utils';
 
 export interface ClockHandTime {
@@ -103,6 +103,12 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<{ hand: 'hour' | 'minute'; pointerId: number } | null>(null);
+  const [touchCallout, setTouchCallout] = useState<{ x: number; y: number } | null>(null);
+
+  const clampCallout = (x: number, y: number) => ({
+    x: Math.max(42, Math.min(278, x)),
+    y: Math.max(26, Math.min(294, y - 44)),
+  });
 
   const { hourDeg, minuteDeg } = computeAngles(hours, minutes);
   const ghostAngles = ghostTarget
@@ -116,13 +122,48 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
   const hourKnob = polarToCartesian(CX, CY, 52, hourDeg);
   const minuteKnob = polarToCartesian(CX, CY, 88, minuteDeg);
 
+  const readClockPoint = (
+    svg: SVGSVGElement,
+    clientX: number,
+    clientY: number
+  ): { x: number; y: number } | null => {
+    let pt: { x: number; y: number } | null = null;
+    if (typeof svg.getScreenCTM === 'function' && typeof svg.createSVGPoint === 'function') {
+      pt = getSvgPoint(svg, clientX, clientY);
+    }
+    if (!pt) {
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      pt = {
+        x: ((clientX - rect.left) / rect.width) * 320,
+        y: ((clientY - rect.top) / rect.height) * 320,
+      };
+    }
+    return pt;
+  };
+
   const startDrag = (
     e: React.PointerEvent<SVGElement>,
     hand: 'hour' | 'minute'
   ) => {
     if (!interactive) return;
     e.stopPropagation();
-    dragRef.current = { hand, pointerId: e.pointerId };
+    let chosenHand = hand;
+    const svg = svgRef.current;
+    const angleDiff = Math.abs((((hourDeg - minuteDeg) % 360) + 540) % 360 - 180);
+    if (svg && angleDiff < 18) {
+      const pt = readClockPoint(svg, e.clientX, e.clientY);
+      if (pt) {
+        const dist = Math.hypot(pt.x - CX, pt.y - CY);
+        chosenHand = dist < 68 ? 'hour' : 'minute';
+      }
+    }
+    dragRef.current = { hand: chosenHand, pointerId: e.pointerId };
+    if (e.pointerType === 'touch') {
+      const pt = svg ? readClockPoint(svg, e.clientX, e.clientY) : null;
+      const anchor = pt ?? (chosenHand === 'hour' ? hourKnob : minuteKnob);
+      setTouchCallout(clampCallout(anchor.x, anchor.y));
+    }
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -135,6 +176,13 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
     const drag = dragRef.current;
     const svg = svgRef.current;
     if (!drag || !svg || !onChange || drag.pointerId !== e.pointerId) return;
+
+    if (touchCallout !== null) {
+      const pt = readClockPoint(svg, e.clientX, e.clientY);
+      if (pt) {
+        setTouchCallout(clampCallout(pt.x, pt.y));
+      }
+    }
 
     const deg = readClockAngleDeg(svg, e.clientX, e.clientY);
     if (deg === null) return;
@@ -158,6 +206,7 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragRef.current?.pointerId === e.pointerId) {
       dragRef.current = null;
+      setTouchCallout(null);
     }
   };
 
@@ -370,7 +419,7 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
           x2={hourEnd.x}
           y2={hourEnd.y}
           stroke="transparent"
-          strokeWidth={26}
+          strokeWidth={38}
           strokeLinecap="round"
         />
         <line
@@ -383,14 +432,17 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
           strokeLinecap="round"
         />
         {interactive && (
-          <circle
-            cx={hourKnob.x}
-            cy={hourKnob.y}
-            r={8}
-            className="fill-surface"
-            stroke="#ef4444"
-            strokeWidth={3}
-          />
+          <>
+            <circle cx={hourKnob.x} cy={hourKnob.y} r={18} fill="transparent" />
+            <circle
+              cx={hourKnob.x}
+              cy={hourKnob.y}
+              r={8}
+              className="fill-surface"
+              stroke="#ef4444"
+              strokeWidth={3}
+            />
+          </>
         )}
       </g>
 
@@ -406,7 +458,7 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
           x2={minuteEnd.x}
           y2={minuteEnd.y}
           stroke="transparent"
-          strokeWidth={24}
+          strokeWidth={36}
           strokeLinecap="round"
         />
         <line
@@ -419,14 +471,17 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
           strokeLinecap="round"
         />
         {interactive && (
-          <circle
-            cx={minuteKnob.x}
-            cy={minuteKnob.y}
-            r={7}
-            className="fill-surface"
-            stroke="#0284c7"
-            strokeWidth={3}
-          />
+          <>
+            <circle cx={minuteKnob.x} cy={minuteKnob.y} r={18} fill="transparent" />
+            <circle
+              cx={minuteKnob.x}
+              cy={minuteKnob.y}
+              r={7}
+              className="fill-surface"
+              stroke="#0284c7"
+              strokeWidth={3}
+            />
+          </>
         )}
       </g>
 
@@ -455,6 +510,32 @@ export const AnalogueClock: React.FC<AnalogueClockProps> = ({
         strokeWidth={3}
         pointerEvents="none"
       />
+
+      {/* Touch Anti-Occlusion Time Callout */}
+      {touchCallout && (
+        <g data-testid="clock-touch-callout" pointerEvents="none">
+          <rect
+            x={touchCallout.x - 34}
+            y={touchCallout.y - 14}
+            width={68}
+            height={28}
+            rx={14}
+            className="fill-text stroke-surface"
+            strokeWidth={2.5}
+          />
+          <text
+            x={touchCallout.x}
+            y={touchCallout.y + 1}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={13}
+            fontWeight={900}
+            className="fill-surface tabular-nums"
+          >
+            {`${hours % 12 || 12}:${String(minutes).padStart(2, '0')}`}
+          </text>
+        </g>
+      )}
     </svg>
   );
 };

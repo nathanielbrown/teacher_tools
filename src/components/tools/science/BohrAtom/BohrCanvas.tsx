@@ -87,7 +87,7 @@ export const BohrCanvas: React.FC<BohrCanvasProps> = ({
     <div className="w-full max-w-[460px] aspect-square flex items-center justify-center">
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="w-full h-full select-none touch-none"
+        className="w-full h-full select-none"
         role="img"
         aria-label="Bohr atom model"
       >
@@ -222,7 +222,7 @@ export const BohrCanvas: React.FC<BohrCanvasProps> = ({
                       onRemoveElectronFromShell(sIdx);
                     }}
                   >
-                    <circle cx={ex} cy={ey} r={11} fill="transparent" />
+                    <circle cx={ex} cy={ey} r={18} fill="transparent" />
                     <circle
                       cx={ex}
                       cy={ey}

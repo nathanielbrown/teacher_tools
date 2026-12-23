@@ -56,15 +56,7 @@ const PHONICS = {
 
 // 2. Text (Help and Info)
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="wordbuilder.help.title"
-    steps={[
-      { id: 'wordbuilder.help.step1' },
-      { id: 'wordbuilder.help.step2' },
-      { id: 'wordbuilder.help.step3' },
-      { id: 'wordbuilder.help.step4' }
-    ]}
-  />
+  <HelpSteps prefix="wordbuilder" stepCount={4} />
 );
 
 export const WordBuilder = () => {
@@ -74,6 +66,7 @@ export const WordBuilder = () => {
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [isListening, setIsListening] = useState(false);
   const [isSpeakingWord, setIsSpeakingWord] = useState(false);
+  const [activeGroup, setActiveGroup] = useState<keyof typeof PHONICS>('single');
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -179,8 +172,8 @@ export const WordBuilder = () => {
   };
 
   return (
-    <ToolPanel baseWidth={isMobile ? 600 : 1200} baseHeight={isMobile ? 1000 : 800}>
-      <div className="w-full h-full flex flex-col gap-4 lg:gap-6 relative overflow-hidden p-4 lg:p-10 italic">
+    <ToolPanel alignTop fluid baseWidth={isMobile ? 440 : 1200} baseHeight={isMobile ? 900 : 800}>
+      <div className="flex-1 w-full h-full min-h-0 flex flex-col gap-3 lg:gap-6 relative overflow-y-auto p-3 sm:p-4 lg:p-10 italic">
         <div className="tool-grid-bg opacity-20 pointer-events-none" />
           
           <div className="flex items-center justify-between">
@@ -198,7 +191,7 @@ export const WordBuilder = () => {
               </div>
           </div>
 
-          <div className="flex-1 h-auto bg-surface/50 backdrop-blur-xl rounded-[2rem] lg:rounded-[4rem] border-4 border-white flex items-center justify-center p-4 lg:p-12 relative overflow-hidden">
+          <div className="flex-1 h-auto bg-surface/50 backdrop-blur-xl rounded-card border-4 border-white flex items-center justify-center p-4 lg:p-12 relative overflow-hidden">
              <div className="tool-grid-bg opacity-10 pointer-events-none" />
              <motion.div 
                 animate={{ scale: isSpeakingWord ? 1.1 : 1 }}
@@ -217,7 +210,7 @@ export const WordBuilder = () => {
                          animate={{ scale: isSpeakingWord ? [1, 1.3, 1] : (speakingId === sound.id ? 1.2 : 1), opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}
                          exit={{ scale: 0.8, opacity: 0, y: -20 }}
                           onClick={() => removeSound(sound.id)}
-                          className={`w-20 h-24 lg:w-28 lg:h-36 rounded-2xl lg:rounded-[2.5rem] flex flex-col items-center justify-center text-3xl lg:text-5xl font-bold border-4 lg:border-[10px] border-white active:scale-95 group relative ${
+                          className={`w-20 h-24 lg:w-28 lg:h-36 rounded-card flex flex-col items-center justify-center text-3xl lg:text-5xl font-bold border-4 lg:border-[10px] border-white active:scale-95 group relative ${
                             sound.type === 'vowel' ? 'bg-rose-500 text-white' : 'bg-primary text-white'
                           }`}
                         >
@@ -229,21 +222,49 @@ export const WordBuilder = () => {
              </motion.div>
           </div>
 
-          <div className="shrink-0 h-auto bg-primary/5 backdrop-blur-md p-2 lg:p-10 rounded-[1.5rem] lg:rounded-[3.5rem] border-4 border-white italic overflow-y-auto max-h-[500px] lg:max-h-[450px]">
-             <div className="flex flex-row gap-1.5 lg:gap-16 items-start justify-between w-full pb-2 lg:pb-0">
-                {Object.entries(PHONICS).map(([key, sounds]) => (
-                  <div key={key} className={`space-y-1 lg:space-y-4 shrink-0 ${key === 'single' ? 'flex-[4] lg:flex-[2]' : 'flex-[2] lg:flex-1'}`}>
-                    <h4 className="text-[8px] lg:text-[10px] font-bold text-primary/70 uppercase tracking-[0.1em] lg:tracking-[0.2em] px-1 lg:px-2 text-left truncate">
-                      <FormattedMessage id={`wordbuilder.group.${key}`} />
-                    </h4>
-                    <div className={`grid gap-[2px] lg:gap-2 justify-start w-full ${
-                      key === 'single' ? 'grid-cols-4 lg:grid-cols-6' : 'grid-cols-2 lg:grid-cols-3'
+          <div className="shrink-0 h-auto bg-primary/5 backdrop-blur-md p-3 lg:p-10 rounded-card border-4 border-white italic">
+             {/* Mobile Phonics Category Tabs */}
+             {isMobile && (
+               <div className="grid grid-cols-4 gap-1.5 mb-3">
+                 {(Object.keys(PHONICS) as Array<keyof typeof PHONICS>).map((key) => (
+                   <button
+                     key={key}
+                     type="button"
+                     onClick={() => setActiveGroup(key)}
+                     className={`min-h-[38px] px-1.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider truncate border-2 transition-all ${
+                       activeGroup === key
+                         ? 'bg-primary text-white border-primary'
+                         : 'bg-surface text-text/70 border-border'
+                     }`}
+                   >
+                     <FormattedMessage id={`wordbuilder.group.${key}`} />
+                   </button>
+                 ))}
+               </div>
+             )}
+
+             <div className={`${isMobile ? 'block' : 'flex flex-row gap-16 items-start justify-between'} w-full`}>
+                {Object.entries(PHONICS)
+                  .filter(([key]) => !isMobile || key === activeGroup)
+                  .map(([key, sounds]) => (
+                  <div key={key} className={`space-y-2 lg:space-y-4 shrink-0 ${key === 'single' ? 'flex-[2]' : 'flex-1'}`}>
+                    {!isMobile && (
+                      <h4 className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] px-2 text-left truncate">
+                        <FormattedMessage id={`wordbuilder.group.${key}`} />
+                      </h4>
+                    )}
+                    <div className={`grid gap-2 justify-start w-full ${
+                      isMobile
+                        ? 'grid-cols-6 sm:grid-cols-8'
+                        : key === 'single'
+                          ? 'grid-cols-6'
+                          : 'grid-cols-3'
                     }`}>
                       {sounds.map((sound) => (
                         <button
                           key={sound.char}
                           onClick={() => addSound(sound)}
-                          className={`w-full aspect-square lg:aspect-auto lg:w-12 lg:h-12 rounded-md lg:rounded-xl font-bold text-sm lg:text-base flex items-center justify-center transition-all border-2 hover:scale-110 active:scale-90 ${
+                          className={`min-h-[44px] min-w-[44px] w-full aspect-square lg:aspect-auto lg:w-12 lg:h-12 rounded-xl font-bold text-base flex items-center justify-center transition-all border-2 hover:scale-110 active:scale-90 touch-manipulation ${
                             sound.type === 'vowel' 
                               ? 'bg-surface border-caution-border text-caution hover:border-rose-400' 
                               : 'bg-surface border-primary/20 text-primary hover:border-indigo-400'

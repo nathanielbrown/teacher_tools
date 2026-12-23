@@ -11,10 +11,9 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
+import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel, SettingsSection } from '@shared';
+import { useChallengeProgress, useIsMobile, useLocalStorage, useResizeObserver } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, getSvgPoint } from '@utils';
@@ -93,30 +92,7 @@ interface PinchState {
 }
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="logicgates.help.title"
-    titleDefault="How to Use Logic Gates"
-    steps={[
-      {
-        id: 'logicgates.help.step1',
-        defaultMessage: 'Add switches, logic gates, and lights from the tray at the bottom.',
-      },
-      {
-        id: 'logicgates.help.step2',
-        defaultMessage:
-          'Drag or click from an output dot to an input dot to connect a wire.',
-      },
-      {
-        id: 'logicgates.help.step3',
-        defaultMessage: 'Click an input switch (or a row in the truth table) to flip 0 and 1.',
-      },
-      {
-        id: 'logicgates.help.step4',
-        defaultMessage:
-          'Click a wire or gate and press Delete to remove it, or try the Challenges!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="logicgates" stepCount={4} />
 );
 
 const GATE_BUTTON_ACCENTS: Record<GateKind, string> = {
@@ -185,7 +161,6 @@ export const LogicGateSimulator: React.FC = () => {
 
   const [mode, setMode] = useState<LogicMode>('sandbox');
   const [activePresetId, setActivePresetId] = useState<string>(SANDBOX_PRESETS[0].id);
-  const [activeChallengeIndex, setActiveChallengeIndex] = useState<number>(0);
   const [showHint, setShowHint] = useState<boolean>(false);
 
   const [gateStyle, setGateStyle] = useLocalStorage<GateStyle>('logic_gates_style', 'symbols');
@@ -197,11 +172,7 @@ export const LogicGateSimulator: React.FC = () => {
   );
   const [showTruthTable, setShowTruthTable] = useLocalStorage<boolean>(
     'logic_gates_truth_table',
-    true
-  );
-  const [completedChallenges, setCompletedChallenges] = useLocalStorage<string[]>(
-    'logic_gates_completed',
-    []
+    !isMobile
   );
 
   const [nodes, setNodes] = useState<CircuitNode[]>(() => cloneNodes(SANDBOX_PRESETS[0].nodes));
@@ -225,7 +196,6 @@ export const LogicGateSimulator: React.FC = () => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const nextIdRef = useRef<number>(1);
   const soundThemeRef = useRef(settings.soundTheme);
-  const celebratedChallengeRef = useRef<string | null>(null);
   const skipNextPinClickRef = useRef<boolean>(false);
   const skipNextBoardClickRef = useRef<boolean>(false);
   const cameraRef = useRef<ViewportCamera>(camera);
@@ -245,29 +215,32 @@ export const LogicGateSimulator: React.FC = () => {
     boardSizeRef.current = boardSize;
   }, [boardSize]);
 
-  useEffect(() => {
-    const container = boardContainerRef.current;
-    if (!container) return;
-
-    const updateSize = () => {
-      const rect = container.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setBoardSize({ width: rect.width, height: rect.height });
-      }
-    };
-
-    updateSize();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
+  useResizeObserver(boardContainerRef, (container) => {
+    const width = container.clientWidth || container.getBoundingClientRect().width;
+    const height = container.clientHeight || container.getBoundingClientRect().height;
+    if (width > 0 && height > 0) {
+      setBoardSize({ width, height });
+    }
+  });
 
   const viewWidth = boardSize.width / camera.zoom;
   const viewHeight = boardSize.height / camera.zoom;
   const viewX = camera.centerX - viewWidth / 2;
   const viewY = camera.centerY - viewHeight / 2;
 
-  const activeChallenge = LOGIC_CHALLENGES[activeChallengeIndex] ?? LOGIC_CHALLENGES[0];
+  const {
+    activeIndex: activeChallengeIndex,
+    setActiveIndex: setActiveChallengeIndex,
+    activeChallenge,
+    completedIds: completedChallenges,
+    resetCelebration,
+  } = useChallengeProgress({
+    challenges: LOGIC_CHALLENGES,
+    storageKey: 'logic_gates_completed',
+    isActive: mode === 'challenges',
+    isSolved: (challenge) => checkChallengeSolved(challenge, nodes, wires).solved,
+    soundTheme: settings.soundTheme,
+  });
 
   const evaluation = useMemo(() => evaluateCircuit(nodes, wires), [nodes, wires]);
   const truthTable = useMemo(() => buildTruthTable(nodes, wires), [nodes, wires]);
@@ -292,18 +265,6 @@ export const LogicGateSimulator: React.FC = () => {
   }, [mode, activeChallenge, nodes, wires]);
 
   const isChallengeSolved = Boolean(challengeResult?.solved);
-
-  useEffect(() => {
-    if (mode !== 'challenges' || !isChallengeSolved) return;
-    if (celebratedChallengeRef.current === activeChallenge.id) return;
-
-    celebratedChallengeRef.current = activeChallenge.id;
-    audioEngine.playSuccess(soundThemeRef.current);
-    confetti({ particleCount: 55, spread: 60, origin: { y: 0.6 } });
-    setCompletedChallenges((prev) =>
-      prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
-    );
-  }, [mode, isChallengeSolved, activeChallenge.id, setCompletedChallenges]);
 
   const handleZoomBy = useCallback((factor: number) => {
     setCamera((prev) => ({
@@ -376,14 +337,14 @@ export const LogicGateSimulator: React.FC = () => {
     (index: number) => {
       const clamped = Math.max(0, Math.min(LOGIC_CHALLENGES.length - 1, index));
       const challenge = LOGIC_CHALLENGES[clamped];
-      celebratedChallengeRef.current = null;
+      resetCelebration();
       setMode('challenges');
       setActiveChallengeIndex(clamped);
       setShowHint(false);
       loadBoard(challenge.nodes, challenge.wires);
       audioEngine.playTick(soundThemeRef.current);
     },
-    [loadBoard]
+    [loadBoard, resetCelebration, setActiveChallengeIndex]
   );
 
   const handleModeChange = useCallback(
@@ -403,12 +364,12 @@ export const LogicGateSimulator: React.FC = () => {
       const preset = SANDBOX_PRESETS.find((p) => p.id === activePresetId) ?? SANDBOX_PRESETS[0];
       loadBoard(preset.nodes, preset.wires);
     } else {
-      celebratedChallengeRef.current = null;
+      resetCelebration();
       setShowHint(false);
       loadBoard(activeChallenge.nodes, activeChallenge.wires);
     }
     audioEngine.playTick(soundThemeRef.current);
-  }, [mode, activePresetId, activeChallenge, loadBoard]);
+  }, [mode, activePresetId, activeChallenge, loadBoard, resetCelebration]);
 
   const handleAddNode = useCallback(
     (kind: GateKind) => {
@@ -703,6 +664,7 @@ export const LogicGateSimulator: React.FC = () => {
   const handleBoardPointerDownCapture = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
       if (e.pointerType === 'touch') {
+        svgRef.current?.setPointerCapture?.(e.pointerId);
         activeTouchesRef.current.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
         if (activeTouchesRef.current.size === 2) {
           const pts = Array.from(activeTouchesRef.current.values());
@@ -987,10 +949,9 @@ export const LogicGateSimulator: React.FC = () => {
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
         <div className="space-y-5">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/55 block">
-              <FormattedMessage id="logicgates.settings.style" defaultMessage="Gate Style" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="logicgates.settings.style" defaultMessage="Gate Style" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1015,7 +976,7 @@ export const LogicGateSimulator: React.FC = () => {
                 <FormattedMessage id="logicgates.settings.style_words" defaultMessage="Words" />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           <SettingsToggle
             label={
@@ -1076,7 +1037,6 @@ export const LogicGateSimulator: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={8}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 gap-2 p-1.5 sm:p-2">
           {/* Top bar */}
@@ -1249,6 +1209,7 @@ export const LogicGateSimulator: React.FC = () => {
                 onPointerMove={handleBoardPointerMove}
                 onPointerUp={handleBoardPointerUp}
                 onPointerCancel={handleBoardPointerUp}
+                onLostPointerCapture={handleBoardPointerUp}
                 onClick={handleBoardClick}
               >
                 <defs>
@@ -1368,9 +1329,9 @@ export const LogicGateSimulator: React.FC = () => {
                     id: 'logicgates.action.zoom_out',
                     defaultMessage: 'Zoom Out',
                   })}
-                  className="p-1.5 rounded-lg text-text hover:bg-surface-muted transition-colors active:scale-95"
+                  className="min-w-[36px] min-h-[36px] p-2 rounded-lg text-text hover:bg-surface-muted flex items-center justify-center transition-colors active:scale-95"
                 >
-                  <ZoomOut size={15} />
+                  <ZoomOut size={16} />
                 </button>
                 <button
                   type="button"
@@ -1383,9 +1344,9 @@ export const LogicGateSimulator: React.FC = () => {
                     id: 'logicgates.action.fit_view',
                     defaultMessage: 'Fit View',
                   })}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-black text-text hover:bg-surface-muted transition-colors active:scale-95 tabular-nums"
+                  className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black text-text hover:bg-surface-muted transition-colors active:scale-95 tabular-nums"
                 >
-                  <Maximize2 size={13} />
+                  <Maximize2 size={14} />
                   <span>{Math.round(camera.zoom * 100)}%</span>
                 </button>
                 <button
@@ -1399,9 +1360,9 @@ export const LogicGateSimulator: React.FC = () => {
                     id: 'logicgates.action.zoom_in',
                     defaultMessage: 'Zoom In',
                   })}
-                  className="p-1.5 rounded-lg text-text hover:bg-surface-muted transition-colors active:scale-95"
+                  className="min-w-[36px] min-h-[36px] p-2 rounded-lg text-text hover:bg-surface-muted flex items-center justify-center transition-colors active:scale-95"
                 >
-                  <ZoomIn size={15} />
+                  <ZoomIn size={16} />
                 </button>
               </div>
             </div>
@@ -1460,7 +1421,7 @@ export const LogicGateSimulator: React.FC = () => {
                 type="button"
                 onClick={handleDeleteSelected}
                 disabled={!canDeleteSelected}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface border-2 border-border text-xs font-black text-text transition-all active:scale-95 hover:border-caution-border hover:text-caution disabled:opacity-40 disabled:cursor-not-allowed"
+                className="min-h-[38px] inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-surface border-2 border-border text-xs font-black text-text transition-all active:scale-95 hover:border-caution-border hover:text-caution disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Trash2 size={13} />
                 <FormattedMessage id="logicgates.action.delete" defaultMessage="Delete" />

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Undo2, Lightbulb, Play, Square, Trophy, Plus, RotateCcw, Star } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps, SettingsToggle, RangeSlider } from '@shared';
+import { ToolPanel, SettingsPanel, HelpSteps, SettingsToggle, RangeSlider, SettingsSection } from '@shared';
 import { useLocalStorage, useIsMobile } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -24,24 +24,7 @@ const DISC_COUNT_OPTIONS = [3, 4, 5, 6, 7] as const;
 const PEG_LABELS: readonly string[] = ['A', 'B', 'C'];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="towersofhanoi.help.title"
-    titleDefault="How to Play Towers of Hanoi"
-    steps={[
-      {
-        id: 'towersofhanoi.help.step1',
-        defaultMessage: 'Tap a pole to lift its top ring, then tap another pole to place it.',
-      },
-      {
-        id: 'towersofhanoi.help.step2',
-        defaultMessage: 'You can only put a smaller ring on top of a bigger ring.',
-      },
-      {
-        id: 'towersofhanoi.help.step3',
-        defaultMessage: 'Move all rings to pole C in as few moves as possible!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="towersofhanoi" stepCount={3} />
 );
 
 export const TowersOfHanoi: React.FC = () => {
@@ -334,10 +317,9 @@ export const TowersOfHanoi: React.FC = () => {
         compact
       >
         <div className="space-y-6">
-          <div className="space-y-3">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-              <FormattedMessage id="towersofhanoi.config.rings" defaultMessage="Rings" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="towersofhanoi.config.rings" defaultMessage="Rings" />} className="space-y-3"
+          >
             <div className="grid grid-cols-5 gap-2">
               {DISC_COUNT_OPTIONS.map((count) => {
                 const active = discCount === count;
@@ -356,7 +338,7 @@ export const TowersOfHanoi: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           <SettingsToggle
             label={
@@ -385,8 +367,8 @@ export const TowersOfHanoi: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="p-4 lg:p-6 bg-surface text-text border-border" alignTop>
-        <div className="flex flex-col w-full h-full justify-between gap-4">
+      <ToolPanel baseWidth={isMobile ? 440 : 1200} alignTop>
+        <div className="flex flex-col w-full h-full min-h-0 overflow-y-auto justify-between gap-4 p-3 sm:p-4 lg:p-6">
           {/* HUD & Rule Feedback */}
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
@@ -471,7 +453,7 @@ export const TowersOfHanoi: React.FC = () => {
                     animate={isShaking ? { x: [-6, 6, -4, 4, 0] } : { x: 0 }}
                     transition={{ duration: 0.3 }}
                     aria-label={`Pole ${PEG_LABELS[pegIdx]}`}
-                    className={`relative h-full min-h-[240px] flex flex-col items-center justify-end pt-8 pb-3 px-2 rounded-3xl border-2 transition-colors focus:outline-none ${
+                    className={`relative h-full min-h-[240px] flex flex-col items-center justify-end pt-8 pb-3 px-2 rounded-3xl border-2 transition-colors focus:outline-none touch-manipulation ${
                       isSelected
                         ? 'bg-primary/5 border-primary'
                         : isHintFrom || isHintTo

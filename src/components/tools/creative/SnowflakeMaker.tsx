@@ -11,11 +11,11 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps, RangeSlider, SettingsToggle } from '@shared';
+import { ToolPanel, SettingsPanel, HelpSteps, RangeSlider, SegmentedControl, SettingsToggle } from '@shared';
 import { useLocalStorage, useIsMobile, useCanvasResize, getCanvasPoint } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { audioEngine, downloadDataUrl } from '@utils';
+import { audioEngine, downloadCanvasPng } from '@utils';
 import {
   CutTool,
   CutAction,
@@ -45,24 +45,7 @@ const TOOL_BUTTONS: ReadonlyArray<{
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="snowflake.help.title"
-    titleDefault="How to Make a Snowflake"
-    steps={[
-      {
-        id: 'snowflake.help.step1',
-        defaultMessage: 'Pick Scissors to drag and cut, or pick a shape stamp to punch holes.',
-      },
-      {
-        id: 'snowflake.help.step2',
-        defaultMessage: 'Cut along the folded paper edges and watch your snowflake unfold live.',
-      },
-      {
-        id: 'snowflake.help.step3',
-        defaultMessage: 'Try Surprise Me for ideas, or Save PNG to keep your snowflake!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="snowflake" stepCount={3} />
 );
 
 export const SnowflakeMaker: React.FC = () => {
@@ -95,6 +78,8 @@ export const SnowflakeMaker: React.FC = () => {
   const editorSizeRef = useRef<{ width: number; height: number }>({ width: 420, height: 420 });
   const previewSizeRef = useRef<{ width: number; height: number }>({ width: 420, height: 420 });
   const strokeRef = useRef<NormalizedPoint[] | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const stampDragRef = useRef<NormalizedPoint | null>(null);
   const soundThemeRef = useRef(settings.soundTheme);
 
   useEffect(() => {
@@ -249,9 +234,9 @@ export const SnowflakeMaker: React.FC = () => {
       (rotationDeg * Math.PI) / 180
     );
 
-    const dataUrl = exportCanvas.toDataURL('image/png');
-    downloadDataUrl(dataUrl, 'snowflake.png');
-    audioEngine.playSuccess(soundThemeRef.current);
+    if (downloadCanvasPng(exportCanvas, 'snowflake.png')) {
+      audioEngine.playSuccess(soundThemeRef.current);
+    }
   }, [getWedgeCanvas, foldPoints, cuts, palette, rotationDeg]);
 
   const getNormalizedPointer = useCallback(
@@ -267,13 +252,24 @@ export const SnowflakeMaker: React.FC = () => {
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+        return;
+      }
       e.preventDefault();
+      activePointerIdRef.current = e.pointerId;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const norm = getNormalizedPointer(e);
 
       if (activeTool === 'scissors') {
         strokeRef.current = [norm];
         setActiveStroke([norm]);
+        return;
+      }
+
+      if (e.pointerType === 'touch') {
+        // Drag-to-position stamp on touch, commit on pointerUp
+        stampDragRef.current = norm;
+        setHoverPoint(norm);
         return;
       }
 
@@ -288,16 +284,22 @@ export const SnowflakeMaker: React.FC = () => {
       setCuts((prev) => [...prev, newCut]);
       setRedoStack([]);
       audioEngine.playTick(soundThemeRef.current);
+      activePointerIdRef.current = null;
     },
     [activeTool, cutSize, getNormalizedPointer]
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+        return;
+      }
       const norm = getNormalizedPointer(e);
-      setHoverPoint(norm);
 
       if (activeTool === 'scissors' && strokeRef.current) {
+        if (e.pointerType !== 'touch') {
+          setHoverPoint(norm);
+        }
         const current = strokeRef.current;
         const last = current[current.length - 1];
         const dist = Math.hypot(norm.x - last.x, norm.y - last.y);
@@ -306,55 +308,100 @@ export const SnowflakeMaker: React.FC = () => {
           strokeRef.current = updated;
           setActiveStroke(updated);
         }
+        return;
+      }
+
+      if (stampDragRef.current) {
+        stampDragRef.current = norm;
+        setHoverPoint(norm);
+        return;
+      }
+
+      if (e.pointerType !== 'touch') {
+        setHoverPoint(norm);
       }
     },
     [activeTool, getNormalizedPointer]
   );
 
-  const finishScissorStroke = useCallback(() => {
-    if (!strokeRef.current) return;
-    const points = strokeRef.current;
-    strokeRef.current = null;
-    setActiveStroke(null);
+  const finishScissorStroke = useCallback(
+    (e?: React.PointerEvent<HTMLCanvasElement>) => {
+      if (
+        e &&
+        activePointerIdRef.current !== null &&
+        activePointerIdRef.current !== e.pointerId
+      ) {
+        return;
+      }
+      activePointerIdRef.current = null;
 
-    if (points.length >= 2) {
-      const cut: CutAction = {
-        type: 'polygon',
-        points,
-        lineWidth: cutSize * 0.42,
-      };
-      setCuts((prev) => [...prev, cut]);
-      setRedoStack([]);
-      audioEngine.playTick(soundThemeRef.current);
-    }
-  }, [cutSize]);
+      if (stampDragRef.current && activeTool !== 'scissors') {
+        const pt = stampDragRef.current;
+        stampDragRef.current = null;
+        setHoverPoint(null);
+        const newCut: CutAction = {
+          type: 'stamp',
+          shape: activeTool,
+          x: pt.x,
+          y: pt.y,
+          size: cutSize,
+          angle: 0,
+        };
+        setCuts((prev) => [...prev, newCut]);
+        setRedoStack([]);
+        audioEngine.playTick(soundThemeRef.current);
+        return;
+      }
+
+      if (!strokeRef.current) return;
+      const points = strokeRef.current;
+      strokeRef.current = null;
+      setActiveStroke(null);
+
+      if (points.length >= 2) {
+        const cut: CutAction = {
+          type: 'polygon',
+          points,
+          lineWidth: cutSize * 0.42,
+        };
+        setCuts((prev) => [...prev, cut]);
+        setRedoStack([]);
+        audioEngine.playTick(soundThemeRef.current);
+      }
+    },
+    [activeTool, cutSize]
+  );
 
   const headerActions = useMemo(
     () => (
       <div className="flex items-center gap-1.5 sm:gap-2">
-        <button
-          onClick={handleUndo}
-          disabled={cuts.length === 0}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text font-black text-xs uppercase tracking-wider disabled:opacity-40 hover:border-primary/40 transition-all active:scale-95"
-          aria-label={intl.formatMessage({ id: 'snowflake.action.undo', defaultMessage: 'Undo' })}
-        >
-          <Undo2 size={14} aria-hidden="true" />
-          <span className="hidden md:inline">
-            <FormattedMessage id="snowflake.action.undo" defaultMessage="Undo" />
-          </span>
-        </button>
+        {!isMobile && (
+          <>
+            <button
+              onClick={handleUndo}
+              disabled={cuts.length === 0}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text font-black text-xs uppercase tracking-wider disabled:opacity-40 hover:border-primary/40 transition-all active:scale-95"
+              aria-label={intl.formatMessage({ id: 'snowflake.action.undo', defaultMessage: 'Undo' })}
+            >
+              <Undo2 size={14} aria-hidden="true" />
+              <span className="hidden md:inline">
+                <FormattedMessage id="snowflake.action.undo" defaultMessage="Undo" />
+              </span>
+            </button>
 
-        <button
-          onClick={handleRedo}
-          disabled={redoStack.length === 0}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text font-black text-xs uppercase tracking-wider disabled:opacity-40 hover:border-primary/40 transition-all active:scale-95"
-          aria-label={intl.formatMessage({ id: 'snowflake.action.redo', defaultMessage: 'Redo' })}
-        >
-          <Redo2 size={14} aria-hidden="true" />
-          <span className="hidden md:inline">
-            <FormattedMessage id="snowflake.action.redo" defaultMessage="Redo" />
-          </span>
-        </button>
+            <button
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-surface border-2 border-border text-text font-black text-xs uppercase tracking-wider disabled:opacity-40 hover:border-primary/40 transition-all active:scale-95"
+              aria-label={intl.formatMessage({ id: 'snowflake.action.redo', defaultMessage: 'Redo' })}
+            >
+              <Redo2 size={14} aria-hidden="true" />
+              <span className="hidden md:inline">
+                <FormattedMessage id="snowflake.action.redo" defaultMessage="Redo" />
+              </span>
+            </button>
+          </>
+        )}
 
         <button
           onClick={handleSurprise}
@@ -378,6 +425,7 @@ export const SnowflakeMaker: React.FC = () => {
       </div>
     ),
     [
+      isMobile,
       handleUndo,
       handleRedo,
       handleSurprise,
@@ -491,8 +539,12 @@ export const SnowflakeMaker: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      <ToolPanel className="p-4 lg:p-6 bg-surface text-text border-border" alignTop>
-        <div className="flex flex-col w-full h-full gap-3">
+      <ToolPanel
+        baseWidth={isMobile ? 480 : 1200}
+        alignTop
+        fluid
+      >
+        <div className="flex flex-col w-full h-full gap-3 min-h-0">
           {/* Cut Tools & Mobile View Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -525,25 +577,40 @@ export const SnowflakeMaker: React.FC = () => {
               })}
             </div>
 
-            <div className="flex lg:hidden items-center gap-1.5 bg-surface-muted p-1 rounded-2xl border-2 border-border">
-              <button
-                type="button"
-                onClick={() => setMobileTab('cut')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors ${
-                  mobileTab === 'cut' ? 'bg-primary text-white' : 'text-slate-500'
-                }`}
-              >
-                <FormattedMessage id="snowflake.tab.cut" defaultMessage="Cut" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileTab('view')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors ${
-                  mobileTab === 'view' ? 'bg-primary text-white' : 'text-slate-500'
-                }`}
-              >
-                <FormattedMessage id="snowflake.tab.view" defaultMessage="Snowflake" />
-              </button>
+            <div className="flex lg:hidden items-center gap-1.5">
+              {isMobile && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleUndo}
+                    disabled={cuts.length === 0}
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-surface-muted border-2 border-border text-text disabled:opacity-40 active:scale-95 touch-manipulation"
+                    aria-label={intl.formatMessage({ id: 'snowflake.action.undo', defaultMessage: 'Undo' })}
+                  >
+                    <Undo2 size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRedo}
+                    disabled={redoStack.length === 0}
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-surface-muted border-2 border-border text-text disabled:opacity-40 active:scale-95 touch-manipulation"
+                    aria-label={intl.formatMessage({ id: 'snowflake.action.redo', defaultMessage: 'Redo' })}
+                  >
+                    <Redo2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              <SegmentedControl
+                value={mobileTab}
+                onChange={setMobileTab}
+                size="md"
+                className="rounded-2xl border-2"
+                options={[
+                  { value: 'cut', label: <FormattedMessage id="snowflake.tab.cut" defaultMessage="Cut" /> },
+                  { value: 'view', label: <FormattedMessage id="snowflake.tab.view" defaultMessage="Snowflake" /> },
+                ]}
+              />
             </div>
           </div>
 
@@ -568,9 +635,13 @@ export const SnowflakeMaker: React.FC = () => {
                   onPointerMove={handlePointerMove}
                   onPointerUp={finishScissorStroke}
                   onPointerCancel={finishScissorStroke}
-                  onPointerLeave={() => {
-                    setHoverPoint(null);
-                    finishScissorStroke();
+                  onPointerLeave={(e) => {
+                    if (e.pointerType !== 'touch') {
+                      setHoverPoint(null);
+                    }
+                    if (activeTool === 'scissors' && strokeRef.current && e.pointerType === 'mouse') {
+                      finishScissorStroke(e);
+                    }
                   }}
                   className="w-full h-full block touch-none cursor-crosshair"
                 />

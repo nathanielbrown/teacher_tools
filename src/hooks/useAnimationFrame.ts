@@ -1,4 +1,4 @@
-import { useEffect, useRef, RefObject } from 'react';
+import { useEffect, useRef, useState, RefObject } from 'react';
 
 /**
  * Runs a requestAnimationFrame loop while `isActive` is true.
@@ -70,6 +70,77 @@ export const useCanvasResize = (
       window.removeEventListener('resize', updateSize);
     };
   }, [canvasRef, containerRef]);
+};
+
+export interface UseResizeObserverOptions {
+  includeWindowResize?: boolean;
+}
+
+/**
+ * Observes size changes on an element ref via ResizeObserver (and optionally window resize).
+ * Stores `onResize` in a ref so the observer does not re-subscribe on callback identity changes.
+ */
+export const useResizeObserver = (
+  ref: RefObject<HTMLElement | null>,
+  onResize: (element: HTMLElement) => void,
+  deps: readonly unknown[] = [],
+  options?: UseResizeObserverOptions
+): void => {
+  const includeWindowResize = options?.includeWindowResize ?? false;
+  const onResizeRef = useRef(onResize);
+  useEffect(() => {
+    onResizeRef.current = onResize;
+  }, [onResize]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const handleResize = () => {
+      if (ref.current) onResizeRef.current(ref.current);
+    };
+
+    handleResize();
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(el);
+    if (includeWindowResize) {
+      window.addEventListener('resize', handleResize);
+    }
+
+    return () => {
+      observer.disconnect();
+      if (includeWindowResize) {
+        window.removeEventListener('resize', handleResize);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, includeWindowResize, ...deps]);
+};
+
+/**
+ * Tracks an element's rendered bounding-box dimensions via ResizeObserver.
+ */
+export const useElementSize = (
+  ref: RefObject<HTMLElement | null>,
+  initialSize: { width: number; height: number } = { width: 0, height: 0 },
+  deps: readonly unknown[] = []
+): { width: number; height: number } => {
+  const [size, setSize] = useState(initialSize);
+
+  useResizeObserver(
+    ref,
+    (el) => {
+      const rect = el.getBoundingClientRect();
+      setSize((prev) =>
+        prev.width === rect.width && prev.height === rect.height
+          ? prev
+          : { width: rect.width, height: rect.height }
+      );
+    },
+    deps
+  );
+
+  return size;
 };
 
 /**

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadCSV } from '@utils';
-import { PaginationBar, HistoryPanel } from '@shared';
+import { PaginationBar, HistoryPanel, SegmentedControl } from '@shared';
 import { BASE_RATING, calculateEloDelta, recalculateEloHistory } from './eloLogic';
 import { EloMatch } from './types';
 
@@ -44,6 +44,7 @@ export const EloManager: React.FC<EloManagerProps> = ({
   const [selectedWinner, setSelectedWinner] = useState('');
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
   const [leaderboardPage, setLeaderboardPage] = useState(1);
+  const [mobileTab, setMobileTab] = useState<'leaderboard' | 'history'>('leaderboard');
   const { settings } = useSettings();
   const matchIdCounter = useRef(0);
 
@@ -165,38 +166,50 @@ export const EloManager: React.FC<EloManagerProps> = ({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row-reverse gap-4 h-full min-h-0 italic">
+    <div className="flex flex-col lg:flex-row-reverse gap-3 lg:gap-4 h-full min-h-0 italic">
+      {isMobile && (
+        <SegmentedControl<'leaderboard' | 'history'>
+          value={mobileTab}
+          onChange={setMobileTab}
+          size="md"
+          className="rounded-2xl shrink-0"
+          buttonClassName="flex-1 min-h-[40px] tracking-widest"
+          options={[
+            { value: 'leaderboard', label: 'Leaderboard' },
+            { value: 'history', label: `History (${eloHistory.length})` },
+          ]}
+        />
+      )}
+
       {/* Leaderboard Panel */}
-      <div className="flex-1 bg-surface rounded-[2rem] border-4 border-white flex flex-col overflow-hidden">
-        <div className="px-6 py-4 flex items-center justify-between border-b-4 border-border bg-slate-50/50 shrink-0">
-          <div className="flex items-center gap-3">
+      <div className={`${isMobile && mobileTab !== 'leaderboard' ? 'hidden' : 'flex'} flex-1 bg-surface rounded-[2rem] border-4 border-white flex-col overflow-hidden min-h-0`}>
+        <div className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 border-b-4 border-border bg-slate-50/50 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={onBack}
-              className="w-8 h-8 rounded-lg bg-surface-muted flex items-center justify-center text-neutral-400 hover:text-primary hover:bg-surface transition-all active:scale-90"
+              className="min-w-[36px] min-h-[36px] rounded-lg bg-surface-muted flex items-center justify-center text-neutral-400 hover:text-primary hover:bg-surface transition-all active:scale-90 shrink-0"
               aria-label="Back to setup"
             >
-              <ChevronLeft size={16} strokeWidth={3} />
+              <ChevronLeft size={18} strokeWidth={3} />
             </button>
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white">
-                <Trophy size={18} strokeWidth={3} />
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white shrink-0">
+                <Trophy size={16} strokeWidth={3} />
               </div>
-              <h3 className="text-lg font-black text-text uppercase tracking-tight leading-none">
+              <h3 className="text-base sm:text-lg font-black text-text uppercase tracking-tight leading-none truncate">
                 Leaderboard
               </h3>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleExportCSV}
-              className="px-8 py-4 rounded-xl bg-primary border-2 border-indigo-600 text-white hover:bg-dark-bg hover:border-slate-900 transition-all flex items-center gap-3 text-xl font-black uppercase tracking-widest"
-              title="Export as CSV"
-            >
-              <FileSpreadsheet size={24} strokeWidth={3} />
-              Export CSV
-            </button>
-          </div>
+          <button
+            onClick={handleExportCSV}
+            className="min-h-[36px] px-3 py-2 rounded-xl bg-primary border-2 border-indigo-600 text-white hover:bg-dark-bg transition-all flex items-center gap-1.5 text-xs font-black uppercase tracking-wider shrink-0"
+            title="Export as CSV"
+          >
+            <FileSpreadsheet size={16} strokeWidth={2.5} />
+            <span className="hidden sm:inline">Export CSV</span>
+          </button>
         </div>
 
         <div className="p-2 lg:p-4 grid grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3 overflow-y-auto no-scrollbar flex-1">
@@ -261,11 +274,11 @@ export const EloManager: React.FC<EloManagerProps> = ({
         title="History"
         icon={History}
         items={eloHistory}
-        itemsPerPage={isMobile ? 1 : 15}
+        itemsPerPage={isMobile ? 6 : 15}
         badgeValue={`${eloHistory.length} matches`}
         emptyMessage="No matches yet"
         reservePaginationSpace
-        className="w-full lg:w-[380px] lg:flex-none rounded-[2rem] shrink-0"
+        className={`${isMobile && mobileTab !== 'history' ? 'hidden' : 'flex'} w-full lg:w-[380px] lg:flex-none rounded-[2rem] shrink-0`}
         listClassName="space-y-1"
         renderItem={(match: EloMatch, index: number) => {
           const matchNum = index + 1;
@@ -317,7 +330,7 @@ export const EloManager: React.FC<EloManagerProps> = ({
                       e.stopPropagation();
                       deleteMatch(match.id);
                     }}
-                    className="p-1 lg:p-0.5 hover:bg-caution-bg rounded text-rose-400 transition-colors"
+                    className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1.5 lg:p-0.5 hover:bg-caution-bg rounded text-rose-400 transition-colors"
                     aria-label="Delete match"
                   >
                     <Trash2 size={isMobile ? 18 : 10} />
@@ -327,7 +340,7 @@ export const EloManager: React.FC<EloManagerProps> = ({
                       e.stopPropagation();
                       setEditingMatchId(null);
                     }}
-                    className="p-1 lg:p-0.5 hover:bg-slate-100 rounded text-slate-300 transition-colors"
+                    className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1.5 lg:p-0.5 hover:bg-slate-100 rounded text-slate-300 transition-colors"
                     aria-label="Cancel edit"
                   >
                     <X size={isMobile ? 18 : 10} />

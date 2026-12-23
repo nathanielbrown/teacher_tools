@@ -120,7 +120,7 @@ export const TankView: React.FC<TankViewProps> = ({
             <circle
               cx={body.x}
               cy={body.y}
-              r={body.radius}
+              r={Math.max(28, body.radius)}
               fill="transparent"
             />
             <text

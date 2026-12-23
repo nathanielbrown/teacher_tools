@@ -4,34 +4,11 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { audioEngine } from '@utils';
-import { ToolPanel, HelpSteps, MathNumpad } from '@shared';
+import { ToolPanel, HelpSteps, MathNumpad, SegmentedControl } from '@shared';
 
 const getLevelMaxTime = (lvl: number) => Math.max(2000, 10000 - (lvl - 1) * 1000);
 
-const HELP_CONTENT = (
-  <HelpSteps
-    title="How to use"
-    steps={[
-      {
-        content: (
-          <>
-            Click the <b>Cards</b> to change between 0 and 1.
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            The <b>Number</b> at the top shows the total.
-          </>
-        ),
-      },
-      {
-        content: 'The small numbers show what each card is worth.',
-      },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="binarynumbers" stepCount={4} />;
 
 export const BinaryNumbers = () => {
   const { settings } = useSettings();
@@ -228,24 +205,16 @@ export const BinaryNumbers = () => {
           <option value="challenge">Challenge</option>
         </select>
       ) : (
-        <div className="flex bg-surface-muted p-1 rounded-xl">
-          <button
-            onClick={() => setMode('practice')}
-            className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-              mode === 'practice' ? 'bg-surface text-primary' : 'text-neutral-400 hover:text-slate-600'
-            }`}
-          >
-            Practice
-          </button>
-          <button
-            onClick={() => setMode('challenge')}
-            className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-              mode === 'challenge' ? 'bg-surface text-primary' : 'text-neutral-400 hover:text-slate-600'
-            }`}
-          >
-            Challenge
-          </button>
-        </div>
+        <SegmentedControl<'practice' | 'challenge'>
+          value={mode}
+          onChange={setMode}
+          size="md"
+          buttonClassName="px-4 py-2 text-[10px] tracking-widest"
+          options={[
+            { value: 'practice', label: 'Practice' },
+            { value: 'challenge', label: 'Challenge' },
+          ]}
+        />
       ),
     [mode, isMobile]
   );
@@ -258,14 +227,14 @@ export const BinaryNumbers = () => {
 
   return (
     <ToolPanel
-      className="items-center justify-center p-2 lg:p-12 overflow-hidden"
-      fluid={isMobile}
-      baseWidth={isMobile ? 800 : 1200}
+      fluid={true}
+      alignTop={isMobile}
+      baseWidth={isMobile ? 460 : 1200}
       baseHeight={isMobile ? 1200 : 900}
     >
       <div
-        className={`w-full max-w-5xl mx-auto flex flex-col items-center gap-4 lg:gap-10 relative z-10 ${
-          isMobile ? 'overflow-y-auto h-full px-2' : ''
+        className={`w-full max-w-5xl mx-auto flex flex-col items-center gap-4 lg:gap-10 relative z-10 flex-1 min-h-0 ${
+          isMobile ? 'overflow-y-auto h-full px-2 py-2' : 'p-6 lg:p-12 justify-center'
         }`}
       >
         {/* Top Header Area */}
@@ -318,7 +287,7 @@ export const BinaryNumbers = () => {
                 <span className="text-[10px] md:text-xs font-black text-neutral-400 uppercase tracking-[0.4em] mb-2 md:mb-4">
                   Practice Mode
                 </span>
-                <div className="text-xl md:text-4xl lg:text-5xl font-black text-primary/70 bg-primary/5 px-6 md:px-10 py-2 md:py-4 rounded-2xl md:rounded-[2.5rem] uppercase tracking-widest">
+                <div className="text-xl md:text-4xl lg:text-5xl font-black text-primary/70 bg-primary/5 px-6 md:px-10 py-2 md:py-4 rounded-card uppercase tracking-widest">
                   Explore Binary
                 </div>
               </div>
@@ -328,7 +297,7 @@ export const BinaryNumbers = () => {
 
         {/* Binary Bit Row Area */}
         <div className={`w-full ${isMobile ? 'h-auto py-2' : 'h-auto py-6'} flex flex-col items-center justify-center shrink-0`}>
-          <div className="w-full grid grid-cols-8 gap-1 md:gap-4 lg:gap-8 max-w-5xl">
+          <div className="w-full grid grid-cols-4 sm:grid-cols-8 gap-2 md:gap-4 lg:gap-8 max-w-5xl">
             {binary.map((bit, idx) => {
               const val = Math.pow(2, 7 - idx);
               const isBinaryDisabled = isCorrect || (mode === 'challenge' && challengeType === 'toDecimal');
@@ -389,7 +358,7 @@ export const BinaryNumbers = () => {
         >
           {gameState === 'playing' ? (
             <div
-              className={`w-full h-full rounded-[2rem] lg:rounded-[2.5rem] px-4 py-6 lg:px-8 lg:py-6 border-4 flex flex-col items-center justify-center gap-6 lg:gap-16 transition-colors duration-300 ${
+              className={`w-full h-full rounded-card px-4 py-6 lg:px-8 lg:py-6 border-4 flex flex-col items-center justify-center gap-6 lg:gap-16 transition-colors duration-300 ${
                 isCorrect ? 'bg-success-bg/50 border-emerald-400' : 'bg-slate-50/50 border-white'
               }`}
             >
@@ -409,8 +378,7 @@ export const BinaryNumbers = () => {
                     </span>
                     <div
                       className={`bg-surface text-5xl md:text-8xl lg:text-9xl font-black text-primary w-full ${
-                        isMobile ? 'h-[100px]' : 'h-[140px] lg:h-[200px]'
-                      } flex items-center justify-center rounded-2xl md:rounded-[2.5rem] tabular-nums border-none`}
+                        isMobile ? 'h-[100px]' : 'h-[140px] lg:h-[200px]' } flex items-center justify-center rounded-card tabular-nums border-none`}
                     >
                       {challengeType === 'toBinary' ? targetDecimal : userDecimalInput || '???'}
                     </div>
@@ -419,7 +387,7 @@ export const BinaryNumbers = () => {
                   {/* Number Pad */}
                   <div
                     className={`w-full md:w-[280px] lg:w-[320px] ${
-                      challengeType === 'toBinary' ? 'opacity-20 pointer-events-none' : ''
+                      challengeType === 'toBinary' ? 'hidden md:block opacity-20 pointer-events-none' : ''
                     }`}
                   >
                     <MathNumpad

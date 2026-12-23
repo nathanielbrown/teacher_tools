@@ -87,7 +87,7 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({
                 e.stopPropagation();
                 onEdit(event);
               }}
-              className="p-1 rounded-lg text-text/45 hover:text-primary hover:bg-surface-muted transition-colors"
+              className="min-w-[32px] min-h-[32px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 sm:p-1 rounded-lg text-text/45 hover:text-primary hover:bg-surface-muted transition-colors touch-manipulation"
               aria-label={`Edit ${event.text}`}
             >
               <Pencil size={12} strokeWidth={2.5} />
@@ -98,7 +98,7 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({
                 e.stopPropagation();
                 onDelete(event.id, e);
               }}
-              className="p-1 rounded-lg text-text/45 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+              className="min-w-[32px] min-h-[32px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 sm:p-1 rounded-lg text-text/45 hover:text-rose-500 hover:bg-rose-500/10 transition-colors touch-manipulation"
               aria-label={`Delete ${event.text}`}
             >
               <Trash2 size={12} strokeWidth={2.5} />
@@ -136,6 +136,7 @@ interface TimelineEventBubbleProps {
   node: TimelineRenderNode;
   percent: number;
   orientation: TimelineOrientation;
+  singleSided?: boolean;
   hOffset: number;
   vOffset: number;
   studyHide: TimelineStudyHide;
@@ -153,6 +154,7 @@ export const TimelineEventBubble: React.FC<TimelineEventBubbleProps> = ({
   node,
   percent,
   orientation,
+  singleSided = false,
   hOffset,
   vOffset,
   studyHide,
@@ -186,7 +188,7 @@ export const TimelineEventBubble: React.FC<TimelineEventBubbleProps> = ({
             }
           : {
               top: `${percent}%`,
-              left: '50%',
+              left: singleSided ? '23px' : '50%',
               transform: 'translate(-50%, -50%)',
               height: `${vCardHeight}px`,
               width: '0px',
@@ -211,7 +213,7 @@ export const TimelineEventBubble: React.FC<TimelineEventBubbleProps> = ({
             aria-label={`Edit ${event.text}`}
           />
 
-          {isEven ? (
+          {isEven && !singleSided ? (
             <div
               className="absolute flex items-center pointer-events-auto"
               style={{

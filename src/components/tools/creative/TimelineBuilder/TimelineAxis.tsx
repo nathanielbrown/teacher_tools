@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Plus,
   ChevronLeft,
@@ -104,6 +104,45 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
 }) => {
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
   const [selectedCardIndex, setSelectedCardIndex] = useState<number>(0);
+  const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartDistRef = useRef<number | null>(null);
+
+  const handleScrollPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (spacing !== 'proportional' || e.pointerType !== 'touch') return;
+    activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouchesRef.current.size === 2) {
+      const pts = Array.from(activeTouchesRef.current.values());
+      pinchStartDistRef.current = Math.max(
+        10,
+        Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+      );
+    }
+  };
+
+  const handleScrollPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (spacing !== 'proportional' || e.pointerType !== 'touch') return;
+    if (!activeTouchesRef.current.has(e.pointerId)) return;
+    activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchStartDistRef.current !== null && activeTouchesRef.current.size >= 2) {
+      const pts = Array.from(activeTouchesRef.current.values());
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const ratio = dist / pinchStartDistRef.current;
+      if (ratio >= 1.35) {
+        onZoomIn();
+        pinchStartDistRef.current = dist;
+      } else if (ratio <= 0.74) {
+        onZoomOut();
+        pinchStartDistRef.current = dist;
+      }
+    }
+  };
+
+  const handleScrollPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    activeTouchesRef.current.delete(e.pointerId);
+    if (activeTouchesRef.current.size < 2) {
+      pinchStartDistRef.current = null;
+    }
+  };
 
   const activeGroupKey =
     selectedGroupKey && dateGroups.some((g) => g.key === selectedGroupKey)
@@ -185,7 +224,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
             type="button"
             onClick={onZoomOut}
             disabled={proportionalZoom <= 1}
-            className="p-1 rounded-lg text-text/70 hover:text-primary hover:bg-surface-muted disabled:opacity-30 transition-colors"
+            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-text/70 hover:text-primary hover:bg-surface-muted disabled:opacity-30 transition-colors touch-manipulation"
             aria-label="Zoom out"
           >
             <ZoomOut size={14} />
@@ -197,7 +236,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
             type="button"
             onClick={onZoomIn}
             disabled={proportionalZoom >= 8}
-            className="p-1 rounded-lg text-text/70 hover:text-primary hover:bg-surface-muted disabled:opacity-30 transition-colors"
+            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-text/70 hover:text-primary hover:bg-surface-muted disabled:opacity-30 transition-colors touch-manipulation"
             aria-label="Zoom in"
           >
             <ZoomIn size={14} />
@@ -229,6 +268,10 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
 
       <div
         ref={scrollContainerRef}
+        onPointerDown={handleScrollPointerDown}
+        onPointerMove={handleScrollPointerMove}
+        onPointerUp={handleScrollPointerUp}
+        onPointerCancel={handleScrollPointerUp}
         className="w-full h-full overflow-auto custom-scrollbar flex"
       >
         {/* Exportable Canvas Container */}
@@ -842,7 +885,11 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
                     <div className="w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[10px] border-l-primary -mr-1" />
                   </div>
                 ) : (
-                  <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1.5 bg-border rounded-full pointer-events-none flex flex-col items-center justify-end">
+                  <div
+                    className={`absolute top-0 bottom-0 w-1.5 bg-border rounded-full pointer-events-none flex flex-col items-center justify-end ${
+                      isCompactScreen ? 'left-5' : 'left-1/2 -translate-x-1/2'
+                    }`}
+                  >
                     <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[10px] border-t-primary -mb-1" />
                   </div>
                 )}
@@ -868,7 +915,9 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
                   ) : (
                     <div
                       key={`${node.id}-range`}
-                      className="absolute left-1/2 -translate-x-1/2 w-2.5 rounded-full pointer-events-none z-10 opacity-70"
+                      className={`absolute w-2.5 rounded-full pointer-events-none z-10 opacity-70 ${
+                        isCompactScreen ? 'left-[18px]' : 'left-1/2 -translate-x-1/2'
+                      }`}
                       style={{
                         top: `${startPct}%`,
                         height: `${sizePct}%`,
@@ -897,11 +946,17 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
                               top: '50%',
                               transform: 'translate(-50%, -50%)',
                             }
-                          : {
-                              top: `${percent}%`,
-                              left: '50%',
-                              transform: 'translate(-50%, -50%)',
-                            }
+                          : isCompactScreen
+                            ? {
+                                top: `${percent}%`,
+                                left: '23px',
+                                transform: 'translate(-50%, -50%)',
+                              }
+                            : {
+                                top: `${percent}%`,
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                              }
                       }
                     >
                       {orientation === 'horizontal' ? (
@@ -930,6 +985,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
                     node={node}
                     percent={getPositionPercent(node.linearVal)}
                     orientation={orientation}
+                    singleSided={isCompactScreen && orientation === 'vertical'}
                     hOffset={orientation === 'horizontal' ? hOffsets[index] ?? 0 : 0}
                     vOffset={orientation === 'vertical' ? vOffsets[index] ?? 0 : 0}
                     studyHide={studyHide}

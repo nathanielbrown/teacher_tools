@@ -21,6 +21,9 @@ interface TableDragState {
   tableId: string;
   offsetX: number;
   offsetY: number;
+  startClientX: number;
+  startClientY: number;
+  hasMoved: boolean;
 }
 
 export const ClassroomMap: React.FC<ClassroomMapProps> = ({
@@ -58,6 +61,7 @@ export const ClassroomMap: React.FC<ClassroomMapProps> = ({
     table: RoomTable
   ) => {
     if (!isEditingRoom) return;
+    e.preventDefault();
     e.stopPropagation();
     onTableClick(table.id);
     const pt = getRoomPercent(e.clientX, e.clientY);
@@ -66,6 +70,9 @@ export const ClassroomMap: React.FC<ClassroomMapProps> = ({
       tableId: table.id,
       offsetX: pt ? table.x - pt.x : 0,
       offsetY: pt ? table.y - pt.y : 0,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      hasMoved: false,
     });
   };
 
@@ -74,6 +81,12 @@ export const ClassroomMap: React.FC<ClassroomMapProps> = ({
     table: RoomTable
   ) => {
     if (!isEditingRoom || !dragState || dragState.tableId !== table.id) return;
+    if (!dragState.hasMoved) {
+      if (Math.hypot(e.clientX - dragState.startClientX, e.clientY - dragState.startClientY) < 6) {
+        return;
+      }
+      setDragState((prev) => (prev ? { ...prev, hasMoved: true } : prev));
+    }
     const pt = getRoomPercent(e.clientX, e.clientY);
     if (!pt) return;
     const next = clampTablePosition(

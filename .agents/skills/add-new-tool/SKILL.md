@@ -71,7 +71,6 @@ export const MyTool: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
           <FormattedMessage id="mytool.heading" defaultMessage="Ready!" />
@@ -105,5 +104,5 @@ Use `npm run i18n -- set-all` (see `.agents/skills/i18n-updates/SKILL.md`) to ad
 - No `shadow-*`, `drop-shadow-*`, `boxShadow`, or external URLs.
 - No ES6 `class` declarations, no explicit `any`, and no unused imports (all enforced by ESLint).
 - `SettingsPanel` is rendered directly as a flex sibling to `ToolPanel` (never wrapped in an extra `AnimatePresence`/`motion.div`).
-- Pass `alignTop fluid baseWidth={isMobile ? 540 : 1200} padding={16}` to `<ToolPanel>` and wrap children in a single `flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto` div. Without `alignTop`, `<ToolPanel>`'s inner scaled wrapper (`div.z-10`) defaults to `flex-row`, squeezing multiple sections onto a single horizontal line (and `flex-col`/`gap-*`/`p-*`/`overflow-y-auto` passed to `<ToolPanel className>` apply to the outer clipped `motion.div` instead of the content).
-- Run `npm run check` (`ToolsSmokeTest.test.tsx` automatically renders, checks `tool.<id>.info` + help, and triggers reset on every non-hidden tool) and `npm run i18n -- missing` (must report 0 missing across all locales).
+- Pass `alignTop fluid baseWidth={isMobile ? 540 : 1200} padding={16}` to `<ToolPanel>` (or `scalable={false}` for full-bleed canvas/simulation tools) and wrap children in a single `flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto` div. `<ToolPanel>`'s outer shell (`glass-card rounded-main border-card border-white text-text`) is locked — do NOT pass visual overrides or `className` (use `wrapperClassName` only for outer flex positioning like `min-h-[360px] lg:min-h-0`, `contentClassName` for inner layout classes, and `<ToolCard>` / `rounded-card` / `border-card` for inner cards).
+- Run `npm run check` (`ToolsSmokeTest.test.tsx` automatically renders, checks `tool.<id>.info` + help, asserts `[data-tool-panel]`, and triggers reset on every non-hidden tool) and `npm run i18n -- missing` (must report 0 missing across all locales).

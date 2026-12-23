@@ -25,14 +25,17 @@ export const QuizProgressHeader: React.FC<QuizProgressHeaderProps> = ({
   history,
   onBack,
 }) => (
-  <div className="flex items-center gap-4 italic">
+  <div className="flex items-center gap-2 sm:gap-4 italic">
     {isPlaying && (
-      <div className="flex items-center gap-6 px-8 py-2 bg-background border-2 border-border rounded-xl">
+      <div className="flex items-center gap-3 sm:gap-6 px-3 sm:px-8 py-1.5 sm:py-2 bg-background border-2 border-border rounded-xl">
         <div className="flex flex-col items-center">
-          <span className="text-[8px] font-black text-neutral-400 uppercase tracking-widest">
+          <span className="hidden sm:inline text-[8px] font-black text-neutral-400 uppercase tracking-widest">
             <FormattedMessage id="quiz.progress" defaultMessage="Progress" />
           </span>
-          <div className="flex gap-1.5 mt-1">
+          <span className="sm:hidden text-xs font-black text-text tabular-nums leading-none">
+            Q{currentIndex + 1}/{totalQuestions}
+          </span>
+          <div className="hidden sm:flex gap-1.5 mt-1">
             {Array.from({ length: totalQuestions }).map((_, i) => (
               <div
                 key={i}
@@ -49,12 +52,12 @@ export const QuizProgressHeader: React.FC<QuizProgressHeaderProps> = ({
             ))}
           </div>
         </div>
-        <div className="w-px h-8 bg-slate-200" />
+        <div className="w-px h-6 sm:h-8 bg-slate-200" />
         <div className="flex flex-col items-center">
-          <span className="text-[8px] font-black text-primary/70 uppercase tracking-widest">
+          <span className="hidden sm:inline text-[8px] font-black text-primary/70 uppercase tracking-widest">
             <FormattedMessage id="quiz.accuracy" defaultMessage="Accuracy" />
           </span>
-          <span className="text-xl font-black text-primary tabular-nums leading-none">
+          <span className="text-sm sm:text-xl font-black text-primary tabular-nums leading-none">
             {score}/{totalQuestions}
           </span>
         </div>
@@ -63,9 +66,9 @@ export const QuizProgressHeader: React.FC<QuizProgressHeaderProps> = ({
     {showBack && (
       <button
         onClick={onBack}
-        className="flex items-center gap-2 px-8 py-2 bg-surface border-2 border-border text-slate-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all active:scale-95"
+        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-8 py-2 bg-surface border-2 border-border text-slate-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all active:scale-95 min-h-[36px]"
       >
-        <ArrowLeft size={14} /> <FormattedMessage id="quiz.back" defaultMessage="Back" />
+        <ArrowLeft size={14} /> <span className="hidden sm:inline"><FormattedMessage id="quiz.back" defaultMessage="Back" /></span>
       </button>
     )}
   </div>
@@ -98,7 +101,7 @@ export const QuizResultCard: React.FC<QuizResultCardProps> = ({
       key="result"
       initial={{ scale: 0.9, opacity: 0, y: 20 }}
       animate={{ scale: 1, opacity: 1, y: 0 }}
-      className="w-full max-w-2xl bg-surface p-10 md:p-16 rounded-[3.5rem] md:rounded-[5rem] border-8 border-indigo-600 flex flex-col items-center gap-8 md:gap-10 text-center italic relative overflow-hidden"
+      className="w-full max-w-2xl bg-surface p-10 md:p-16 rounded-card border-8 border-indigo-600 flex flex-col items-center gap-8 md:gap-10 text-center italic relative overflow-hidden"
     >
       <div className="w-28 h-28 md:w-32 md:h-32 bg-primary rounded-[2rem] flex items-center justify-center text-white -rotate-6 border-4 border-white">
         <Trophy size={60} strokeWidth={2} />
@@ -189,7 +192,7 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
           key={num}
           onClick={() => onDigit(num)}
           disabled={hasFeedback}
-          className="py-4 bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
+          className="py-4 min-h-[52px] touch-manipulation bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
         >
           {num}
         </button>
@@ -197,7 +200,7 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
       <button
         onClick={onClear}
         disabled={hasFeedback}
-        className="py-4 bg-caution-bg border-2 border-caution-border rounded-2xl text-caution flex items-center justify-center hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
+        className="py-4 min-h-[52px] touch-manipulation bg-caution-bg border-2 border-caution-border rounded-2xl text-caution flex items-center justify-center hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
         aria-label="Clear"
       >
         <Eraser size={22} />
@@ -205,14 +208,14 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
       <button
         onClick={() => onDigit('0')}
         disabled={hasFeedback}
-        className="py-4 bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
+        className="py-4 min-h-[52px] touch-manipulation bg-surface border-2 border-border rounded-2xl text-2xl font-black text-text hover:border-primary/40 hover:text-primary transition-all active:scale-95 disabled:opacity-50"
       >
         0
       </button>
       {hasFeedback && onNext ? (
         <button
           onClick={onNext}
-          className="py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95"
+          className="py-4 min-h-[52px] touch-manipulation bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95"
         >
           <FormattedMessage id="quiz.next" defaultMessage="Next" /> <ChevronRight size={18} />
         </button>
@@ -220,7 +223,7 @@ export const MathNumpad: React.FC<MathNumpadProps> = ({
         <button
           onClick={onSubmit}
           disabled={isSubmitDisabled || hasFeedback}
-          className="py-4 bg-success-bg border-2 border-success-border text-success rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
+          className="py-4 min-h-[52px] touch-manipulation bg-success-bg border-2 border-success-border text-success rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-all active:scale-95 disabled:opacity-40"
         >
           <CheckCircle2 size={18} /> <FormattedMessage id="quiz.check" defaultMessage="Check" />
         </button>

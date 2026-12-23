@@ -31,7 +31,7 @@ const dynamicPatterns = [
   /^storystarters\.prompt\..+$/,
   /^wordbuilder\.group\..+$/,
   /^wyr\.level\..+$/,
-  /^[a-z0-9]+\.help\.step\d+$/i,
+  /^[a-z0-9.]+\.help\.(title|step\d+)$/i,
   /^molecularmodels\.view\..+$/,
   /^molecularmodels\.camera\..+$/,
   /^molecularmodels\.element\..+$/,

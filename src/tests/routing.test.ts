@@ -3,6 +3,9 @@ import {
   parseToolFromPath,
   resolveRouteState,
   buildExpectedPathname,
+  parseLocaleFromPath,
+  buildLocalizedPathname,
+  isEmbedQuery,
 } from '@hooks/useAppRoute';
 import { storage } from '@utils';
 import { STORAGE_KEYS } from '@data/storageKeys';
@@ -141,6 +144,50 @@ describe('URL routing helpers (useAppRoute)', () => {
       expect(buildExpectedPathname('config', 'Teacher Tools', '/config/stats')).toBe(
         '/config/stats'
       );
+      expect(buildExpectedPathname('about', 'Teacher Tools', '/')).toBe('/about');
+      expect(buildExpectedPathname('config', 'Teacher Tools', '/fr/config/stats')).toBe(
+        '/config/stats'
+      );
+    });
+  });
+
+  describe('locale, about, and embed helpers', () => {
+    it('parses locale prefixes and ?lang= fallback', () => {
+      expect(parseLocaleFromPath('/fr/TeacherTools/clock', '')).toBe('fr');
+      expect(parseLocaleFromPath('/ja/', '')).toBe('ja');
+      expect(parseLocaleFromPath('/TeacherTools/clock', '?lang=vi')).toBe('vi');
+      expect(parseLocaleFromPath('/TeacherTools/clock', '')).toBeNull();
+    });
+
+    it('strips locale prefix when parsing tool and resolving route state', () => {
+      expect(parseToolFromPath(['fr', 'TeacherTools', 'clock'])).toBe('clock');
+      expect(parseToolFromPath(['ja', 'about'])).toBe('about');
+      expect(resolveRouteState(false, '/fr/ClassroomGames/higherorlower', '')).toEqual({
+        tool: 'higherorlower',
+        tab: 'Classroom Games',
+      });
+      expect(resolveRouteState(false, '/about', '')).toEqual({
+        tool: 'about',
+        tab: null,
+      });
+      expect(resolveRouteState(false, '/zh/about', '')).toEqual({
+        tool: 'about',
+        tab: null,
+      });
+    });
+
+    it('builds localized pathnames without prefixing English', () => {
+      expect(buildLocalizedPathname('/TeacherTools/clock', 'en')).toBe('/TeacherTools/clock');
+      expect(buildLocalizedPathname('/', 'en')).toBe('/');
+      expect(buildLocalizedPathname('/TeacherTools/clock', 'fr')).toBe('/fr/TeacherTools/clock');
+      expect(buildLocalizedPathname('/', 'ja')).toBe('/ja');
+    });
+
+    it('detects embed query parameter', () => {
+      expect(isEmbedQuery('?embed=1')).toBe(true);
+      expect(isEmbedQuery('?m=5&embed=1')).toBe(true);
+      expect(isEmbedQuery('?embed=0')).toBe(false);
+      expect(isEmbedQuery('')).toBe(false);
     });
   });
 });

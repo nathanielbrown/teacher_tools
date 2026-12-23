@@ -304,7 +304,7 @@ export const CircuitBoard: React.FC<CircuitBoardProps> = ({
                 y2={p2.y}
                 data-testid={`edge-${orientation}-${col}-${row}`}
                 stroke="transparent"
-                strokeWidth={28}
+                strokeWidth={40}
                 className="cursor-pointer"
                 onPointerDown={(e) => handleEdgePointerDown(e, col, row, orientation)}
               />

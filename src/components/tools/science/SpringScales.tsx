@@ -10,7 +10,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { HelpSteps, SettingsPanel, SettingsToggle } from '@shared';
+import { HelpSteps, SettingsPanel, SettingsToggle, SettingsSection, ToolPanel } from '@shared';
 import { useAnimationFrame, useIsMobile } from '@hooks';
 import {
   ScaleSpec,
@@ -38,28 +38,7 @@ const TRACK_HEIGHT = TRACK_BOTTOM_Y - TRACK_TOP_Y; // 170px -> 10 cm
 const SCALE_CX = 180;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="springscales.help.title"
-    titleDefault="How to Use Spring Scales"
-    steps={[
-      {
-        id: 'springscales.help.step1',
-        defaultMessage: 'Pick a <b>Newton Scale</b> and planet gravity in Settings.',
-      },
-      {
-        id: 'springscales.help.step2',
-        defaultMessage: 'Tap weights at the bottom to hang them on the hook and watch the spring stretch!',
-      },
-      {
-        id: 'springscales.help.step3',
-        defaultMessage: 'Tap a hanging weight to take it off, or toggle <b>Show Forces</b> to see gravity and spring pull.',
-      },
-      {
-        id: 'springscales.help.step4',
-        defaultMessage: 'Be careful: hanging too much weight will snap the spring!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="springscales" stepCount={4} />
 );
 
 export const SpringScales: React.FC = () => {
@@ -124,7 +103,7 @@ export const SpringScales: React.FC = () => {
         }`}
       >
         {showForces ? <EyeOff size={14} strokeWidth={2.5} /> : <Eye size={14} strokeWidth={2.5} />}
-        <span>
+        <span className="hidden sm:inline">
           {showForces ? (
             <FormattedMessage id="springscales.action.hideForces" defaultMessage="Hide Forces" />
           ) : (
@@ -276,10 +255,9 @@ export const SpringScales: React.FC = () => {
         compact
       >
         <div className="space-y-4">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black text-text/60 uppercase tracking-widest block">
-              <FormattedMessage id="springscales.settings.chooseScale" defaultMessage="Choose Scale" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="springscales.settings.chooseScale" defaultMessage="Choose Scale" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {SCALES.map((scale) => {
                 const isSelected = selectedScale.id === scale.id;
@@ -315,7 +293,7 @@ export const SpringScales: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-2 pt-2 border-t border-border">
             <span className="text-[10px] font-black text-text/60 uppercase tracking-widest block">
@@ -380,9 +358,9 @@ export const SpringScales: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Apparatus Stage */}
-      <main className="flex-1 flex flex-col gap-3 min-w-0 min-h-0 overflow-hidden bg-surface rounded-[var(--radius-card)] border-2 border-border p-3 lg:p-4">
+      <ToolPanel scalable={false} contentClassName="gap-3 overflow-y-auto p-3 lg:p-4">
         {/* Top Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 shrink-0">
           <div className="px-3 py-2 rounded-xl bg-background border border-border">
             <div className="text-[10px] font-black text-text/60 uppercase tracking-wider">
               <FormattedMessage id="springscales.metric.force" defaultMessage="Force" />
@@ -653,6 +631,13 @@ export const SpringScales: React.FC = () => {
                         }
                       }}
                     >
+                      <rect
+                        x={wx - Math.max(w.width / 2, 20) - 4}
+                        y={wy}
+                        width={Math.max(w.width, 40) + 8}
+                        height={w.height + 16}
+                        fill="transparent"
+                      />
                       <line
                         x1={wx}
                         y1={rodBottomY + 24}
@@ -819,7 +804,7 @@ export const SpringScales: React.FC = () => {
               <button
                 type="button"
                 onClick={clearWeights}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-caution-bg text-caution text-[11px] font-black hover:opacity-80"
+                className="flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg bg-caution-bg text-caution text-[11px] font-black hover:opacity-80 touch-manipulation"
               >
                 <Trash2 size={12} />
                 <FormattedMessage id="springscales.tray.clear" defaultMessage="Clear" />
@@ -834,7 +819,7 @@ export const SpringScales: React.FC = () => {
                 type="button"
                 onClick={() => addWeight(w)}
                 disabled={isBroken || attachedWeights.length >= MAX_ATTACHED_WEIGHTS}
-                className="py-2.5 px-2 bg-background border-2 border-border rounded-xl flex items-center justify-center gap-2 font-black text-xs text-text hover:border-primary/40 active:scale-95 transition-all disabled:opacity-35 disabled:cursor-not-allowed"
+                className="min-h-[44px] py-2.5 px-2 bg-background border-2 border-border rounded-xl flex items-center justify-center gap-2 font-black text-xs text-text hover:border-primary/40 active:scale-95 transition-all disabled:opacity-35 disabled:cursor-not-allowed touch-manipulation"
               >
                 <span
                   className="w-4 h-4 rounded-md shrink-0"
@@ -845,7 +830,7 @@ export const SpringScales: React.FC = () => {
             ))}
           </div>
         </div>
-      </main>
+      </ToolPanel>
     </div>
   );
 };

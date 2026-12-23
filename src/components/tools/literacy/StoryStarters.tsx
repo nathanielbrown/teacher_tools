@@ -66,15 +66,7 @@ const STORY_PROMPTS: Record<number, StoryPrompt[]> = {
 
 // 3. Text (Help and Info)
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="storystarters.help.title"
-    steps={[
-      { id: 'storystarters.help.step1', defaultMessage: 'Choose your level in settings.' },
-      { id: 'storystarters.help.step2', defaultMessage: 'Click the button to get a story idea.' },
-      { id: 'storystarters.help.step3', defaultMessage: 'Look at your old ideas in the list.' },
-      { id: 'storystarters.help.step4', defaultMessage: 'Start writing your amazing story!' }
-    ]}
-  />
+  <HelpSteps prefix="storystarters" stepCount={4} />
 );
 
 // 4. Component
@@ -87,6 +79,7 @@ export const StoryStarters = () => {
   const [hasSelectedYear, setHasSelectedYear] = useLocalStorage<boolean>('story_star_year_selected', false);
   const [prompt, setPrompt] = useLocalStorage<StoryPrompt | null>('story_starters_prompt', null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isMobileHistoryOpen, setIsMobileHistoryOpen] = useState(false);
   const [history, setHistory] = useLocalStorage<StoryPrompt[]>('story_starters_history', []);
   const [historyIndex, setHistoryIndex] = useState(0);
 
@@ -124,13 +117,14 @@ export const StoryStarters = () => {
   });
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic">
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-8 h-full w-full italic min-h-0 overflow-hidden">
       <ToolPanel 
-        baseWidth={isMobile ? 400 : 1000} 
+        alignTop
+        fluid={true}
+        baseWidth={isMobile ? 420 : 1000} 
         baseHeight={800}
-        fluid={isMobile}
       >
-        <div className="w-full h-full flex flex-col items-center py-6 md:py-12 relative overflow-hidden">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col items-center py-6 md:py-12 relative overflow-y-auto">
           <div className="flex-1 w-full max-w-4xl flex flex-col items-center justify-center relative z-10 px-6 md:px-12 text-center">
             <AnimatePresence mode="wait">
               {prompt ? (
@@ -150,15 +144,23 @@ export const StoryStarters = () => {
                     />
                   </h2>
                   
-                  <div className="flex items-center justify-center gap-6">
-                    <div className="h-1 w-12 bg-surface-muted rounded-full" />
-                    <div className="px-8 py-3 bg-surface border-2 border-border rounded-full flex items-center gap-3 ">
+                  <div className="flex items-center justify-center gap-4">
+                    <div className="h-1 w-8 sm:w-12 bg-surface-muted rounded-full" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHasSelectedYear(false);
+                        setPrompt(null);
+                        audioEngine.playTick(settings.soundTheme);
+                      }}
+                      className="min-h-[40px] px-6 py-2.5 bg-surface border-2 border-border hover:border-primary/40 rounded-full flex items-center gap-2.5 transition-colors active:scale-95"
+                    >
                       <Star size={18} className="text-amber-400 fill-amber-400" />
-                      <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                      <span className="text-xs font-black text-text/70 uppercase tracking-widest">
                         <FormattedMessage id="storystarters.label.level" values={{ n: yearLevel }} />
                       </span>
-                    </div>
-                    <div className="h-1 w-12 bg-surface-muted rounded-full" />
+                    </button>
+                    <div className="h-1 w-8 sm:w-12 bg-surface-muted rounded-full" />
                   </div>
                 </motion.div>
               ) : !hasSelectedYear ? (
@@ -205,7 +207,7 @@ export const StoryStarters = () => {
                 <button
                   onClick={generatePrompt}
                   disabled={isGenerating}
-                  className="group flex items-center gap-4 md:gap-8 h-16 md:h-24 px-8 md:px-12 bg-orange-600 text-white rounded-[2rem] md:rounded-[3rem] font-black text-lg md:text-2xl  hover:bg-dark-bg transition-all tracking-tighter italic uppercase border-4 md:border-8 border-white active:scale-95 disabled:opacity-50"
+                  className="group flex items-center gap-4 md:gap-8 h-16 md:h-24 px-8 md:px-12 bg-orange-600 text-white rounded-card font-black text-lg md:text-2xl  hover:bg-dark-bg transition-all tracking-tighter italic uppercase border-4 md:border-8 border-white active:scale-95 disabled:opacity-50"
                 >
                   {isGenerating && <RefreshCcw size={32} strokeWidth={3} className="animate-spin" />}
                   {isGenerating ? <FormattedMessage id="storystarters.generating" /> : <FormattedMessage id="storystarters.generate" />}
@@ -216,7 +218,7 @@ export const StoryStarters = () => {
         </div>
       </ToolPanel>
 
-      <div className="w-full lg:w-[320px] shrink-0 flex flex-col gap-6">
+      <div className="w-full lg:w-[320px] shrink-0 flex flex-col gap-4">
       {isMobile ? (
         <AnimatePresence mode="wait">
           {history.length > 0 && (
@@ -224,45 +226,58 @@ export const StoryStarters = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="w-full bg-surface rounded-[3rem] border-4 border-white p-8 space-y-6 relative overflow-hidden"
+              className="w-full bg-surface rounded-[2rem] border-4 border-white p-4 space-y-4 relative overflow-hidden"
             >
-              <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsMobileHistoryOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-3"
+              >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
-                    <History size={20} strokeWidth={3} />
+                  <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center text-primary">
+                    <History size={18} strokeWidth={3} />
                   </div>
                   <h4 className="text-sm font-black text-text uppercase tracking-tighter italic">
-                    <FormattedMessage id="storystarters.history.title" />
+                    <FormattedMessage id="storystarters.history.title" /> ({history.length})
                   </h4>
                 </div>
-                <PaginationBar
-                  currentPage={historyIndex + 1}
-                  totalPages={history.length}
-                  onPageChange={(page) => {
-                    setHistoryIndex(page - 1);
-                    audioEngine.playTick(settings.soundTheme);
-                  }}
-                  label={`${historyIndex + 1} / ${history.length}`}
-                  className="gap-2"
-                />
-              </div>
+                <span className="text-xs font-black text-primary uppercase">
+                  {isMobileHistoryOpen ? '−' : '+'}
+                </span>
+              </button>
 
-              <div className="relative p-6 bg-background rounded-[2rem] border-4 border-white min-h-[120px] flex items-center justify-center text-center">
-                 <AnimatePresence mode="wait">
-                   <motion.p 
-                     key={historyIndex}
-                     initial={{ opacity: 0, scale: 0.9 }}
-                     animate={{ opacity: 1, scale: 1 }}
-                     exit={{ opacity: 0, scale: 1.1 }}
-                     className="text-lg font-black text-text italic leading-tight"
-                   >
-                     "<FormattedMessage 
-                       id={`storystarters.prompt.${history[historyIndex]?.id || 'unknown'}`} 
-                       defaultMessage={history[historyIndex]?.text || ''} 
-                     />"
-                   </motion.p>
-                 </AnimatePresence>
-              </div>
+              {isMobileHistoryOpen && (
+                <>
+                  <div className="flex justify-center">
+                    <PaginationBar
+                      currentPage={historyIndex + 1}
+                      totalPages={history.length}
+                      onPageChange={(page) => {
+                        setHistoryIndex(page - 1);
+                        audioEngine.playTick(settings.soundTheme);
+                      }}
+                      label={`${historyIndex + 1} / ${history.length}`}
+                      className="gap-2"
+                    />
+                  </div>
+                  <div className="relative p-4 bg-background rounded-[1.5rem] border-2 border-border min-h-[80px] flex items-center justify-center text-center">
+                     <AnimatePresence mode="wait">
+                       <motion.p 
+                         key={historyIndex}
+                         initial={{ opacity: 0, scale: 0.9 }}
+                         animate={{ opacity: 1, scale: 1 }}
+                         exit={{ opacity: 0, scale: 1.1 }}
+                         className="text-sm font-black text-text italic leading-tight"
+                       >
+                         "<FormattedMessage 
+                           id={`storystarters.prompt.${history[historyIndex]?.id || 'unknown'}`} 
+                           defaultMessage={history[historyIndex]?.text || ''} 
+                         />"
+                       </motion.p>
+                     </AnimatePresence>
+                  </div>
+                </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

@@ -132,31 +132,7 @@ const createJarWalls = (
 
 // Help Content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="marblejar.help.title"
-    titleDefault="How to Use the Marble Jar"
-    italic
-    steps={[
-      {
-        id: 'marblejar.help.step1',
-        defaultMessage: 'Click anywhere to <b>drop a marble</b>.',
-      },
-      {
-        id: 'marblejar.help.step2',
-        defaultMessage: 'Click on a <b>single marble</b> to remove it if you made a mistake.',
-      },
-      {
-        id: 'marblejar.help.step3',
-        defaultMessage: 'Set a <b>goal</b> in the settings. When the jar is full, you get a reward!',
-        badgeClassName: 'bg-green-50 text-green-600',
-      },
-      {
-        id: 'marblejar.help.step4',
-        defaultMessage: 'You can change the <b>jar style</b> in the settings panel.',
-        badgeClassName: 'bg-purple-50 text-purple-600',
-      },
-    ]}
-  />
+  <HelpSteps prefix="marblejar" stepCount={4} italic />
 );
 
 export const MarbleJar = () => {
@@ -220,13 +196,29 @@ export const MarbleJar = () => {
     }
   }, [isRewarding, marbleCount, settings.soundTheme, currentPanelWidth, isMobile, setMarbleCount]);
 
-  const removeMarbleAtPoint = useCallback((x: number, y: number) => {
+  const removeLastMarble = useCallback(() => {
+    if (isRewarding || marbleCount <= 0) return;
+    const engine = engineRef.current;
+    const lastBody = marbleBodiesRef.current.pop();
+    if (engine && lastBody) {
+      Matter.World.remove(engine.world, lastBody);
+    }
+    setMarbleCount((prev) => Math.max(0, prev - 1));
+    audioEngine.playTick(settings.soundTheme);
+  }, [isRewarding, marbleCount, settings.soundTheme, setMarbleCount]);
+
+  const removeMarbleAtPoint = useCallback((x: number, y: number, isTouch = false) => {
     if (isRewarding) return;
     const engine = engineRef.current;
     if (!engine) return;
 
     const bodies = marbleBodiesRef.current;
-    const clickedBodies = Matter.Query.point(bodies, { x, y });
+    let clickedBodies = Matter.Query.point(bodies, { x, y });
+    if (clickedBodies.length === 0 && isTouch) {
+      const hitRadius = getMarbleRadius(isMobile) + 12;
+      const nearby = bodies.find((b) => Math.hypot(b.position.x - x, b.position.y - y) <= hitRadius);
+      if (nearby) clickedBodies = [nearby];
+    }
 
     if (clickedBodies.length > 0 && marbleCount > 0) {
       const clickedBody = clickedBodies[0];
@@ -237,7 +229,7 @@ export const MarbleJar = () => {
     } else {
       addMarble(x);
     }
-  }, [isRewarding, marbleCount, addMarble, settings.soundTheme, setMarbleCount]);
+  }, [isRewarding, marbleCount, addMarble, settings.soundTheme, setMarbleCount, isMobile]);
 
   const resetJarCore = useCallback(() => {
     setMarbleCount(0);
@@ -393,23 +385,23 @@ export const MarbleJar = () => {
     setIsConfigOpen(false);
   }, [resetJarCore, setIsConfigOpen]);
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!panelRef.current) return;
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !panelRef.current) return;
     const rect = panelRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (currentPanelWidth / rect.width);
     setHoverX(x);
   };
 
-  const handleMouseLeave = () => {
+  const handlePointerLeave = () => {
     setHoverX(null);
   };
 
-  const handlePanelClick = (e: React.MouseEvent) => {
+  const handlePanelPointerDown = (e: React.PointerEvent) => {
     if (!panelRef.current) return;
     const rect = panelRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (currentPanelWidth / rect.width);
     const y = (e.clientY - rect.top) * (currentPanelHeight / rect.height);
-    removeMarbleAtPoint(x, y);
+    removeMarbleAtPoint(x, y, e.pointerType === 'touch');
   };
 
   // Precompute SVG paths aligned pixel-for-pixel with the Matter physics cavity
@@ -494,17 +486,16 @@ export const MarbleJar = () => {
       </SettingsPanel>
 
       <ToolPanel 
-        className={isConfigOpen && isMobile ? 'hidden' : 'flex-1'} 
         baseWidth={currentPanelWidth} 
         baseHeight={currentPanelHeight} 
-        fluid={isMobile}
+        fluid={false}
       >
         <div
           ref={panelRef}
-          onClick={handlePanelClick}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          className="flex flex-col items-center justify-center w-full h-full relative group cursor-crosshair overflow-hidden"
+          onPointerDown={handlePanelPointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          className="flex flex-col items-center justify-center w-full h-full relative group cursor-crosshair overflow-hidden touch-none select-none"
         >
           {/* Back Jar Layer (behind marbles canvas) */}
           <svg
@@ -714,15 +705,30 @@ export const MarbleJar = () => {
             </div>
           )}
 
-          {/* Tap Instruction */}
-          <div className="absolute top-6 right-6 flex items-center gap-3 bg-surface/90 border-2 border-border px-5 py-2.5 rounded-2xl backdrop-blur-md pointer-events-none italic z-30">
-            <div className="text-right">
-              <p className="text-[10px] font-black text-primary uppercase tracking-widest leading-none">
-                <FormattedMessage id="marblejar.status.ready" defaultMessage="Tap to add" />
-              </p>
-            </div>
-            <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white">
-              <MousePointer2 size={16} strokeWidth={3} />
+          {/* Tap Instruction & quick remove button */}
+          <div className="absolute top-6 right-6 flex items-center gap-2 z-30">
+            {marbleCount > 0 && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  removeLastMarble();
+                }}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-surface/90 border-2 border-border hover:border-caution-border text-caution rounded-2xl backdrop-blur-md active:scale-90 transition-all"
+                aria-label="Remove last marble"
+              >
+                <Minus size={18} strokeWidth={3} />
+              </button>
+            )}
+            <div className="flex items-center gap-3 bg-surface/90 border-2 border-border px-4 py-2.5 rounded-2xl backdrop-blur-md pointer-events-none italic">
+              <div className="text-right">
+                <p className="text-[10px] font-black text-primary uppercase tracking-widest leading-none">
+                  <FormattedMessage id="marblejar.status.ready" defaultMessage="Tap to add" />
+                </p>
+              </div>
+              <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-white">
+                <MousePointer2 size={16} strokeWidth={3} />
+              </div>
             </div>
           </div>
         </div>
@@ -740,11 +746,11 @@ export const MarbleJar = () => {
             <motion.div
               initial={{ scale: 0.5, y: 100 }}
               animate={{ scale: 1, y: 0 }}
-              className="bg-surface rounded-[4rem] p-12 flex flex-col items-center text-center gap-8 border-8 border-border max-w-xl relative overflow-hidden italic"
+              className="bg-surface rounded-card p-12 flex flex-col items-center text-center gap-8 border-8 border-border max-w-xl relative overflow-hidden italic"
             >
               <div className="relative">
                 <div className="absolute -inset-12 bg-primary blur-3xl opacity-20 animate-pulse rounded-full" />
-                <div className="w-40 h-40 rounded-[3rem] bg-primary flex items-center justify-center text-white relative z-10 rotate-3 border-8 border-white">
+                <div className="w-40 h-40 rounded-card bg-primary flex items-center justify-center text-white relative z-10 rotate-3 border-8 border-white">
                   <Trophy size={80} strokeWidth={1.5} className="text-yellow-400" />
                 </div>
                 <div className="absolute -top-4 -right-4 w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center text-white animate-bounce z-20 border-4 border-white">

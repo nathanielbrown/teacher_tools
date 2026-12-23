@@ -566,7 +566,7 @@ export const hitTestAppliance = (
   canvasY: number,
   bounds: RoomBounds
 ): ApplianceId | null => {
-  const hitPadding = 8;
+  const hitPadding = 18;
   const order: ApplianceId[] = ['ac', 'stove'];
   for (const id of order) {
     const app = sim.appliances[id];

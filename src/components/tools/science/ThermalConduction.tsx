@@ -10,6 +10,7 @@ import {
   SettingsToggle,
   RangeSlider,
   PlayPauseHeaderButton,
+  ToolPanel,
 } from '@shared';
 import {
   useAnimationFrame,
@@ -476,7 +477,7 @@ export const ThermalConduction: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Lab Stage */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-5 gap-3 overflow-y-auto lg:overflow-hidden">
         {/* Top Action & Average Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="px-3.5 py-2 rounded-2xl bg-info-bg border-2 border-info-border flex items-center gap-2">
@@ -549,7 +550,7 @@ export const ThermalConduction: React.FC = () => {
                       e.stopPropagation();
                       handleRemoveItem(item.id);
                     }}
-                    className="p-1 rounded-lg text-slate-400 hover:text-caution hover:bg-caution-bg transition-colors"
+                    className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-slate-400 hover:text-caution hover:bg-caution-bg transition-colors"
                   >
                     <X size={12} strokeWidth={3} aria-hidden="true" />
                   </button>
@@ -584,13 +585,45 @@ export const ThermalConduction: React.FC = () => {
           )}
         </div>
 
+        {/* Mobile Inline Quick Add Controls */}
+        {isMobile && (
+          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-surface-muted border-2 border-border">
+            <div className="flex-1 min-w-0">
+              <RangeSlider
+                label={
+                  <FormattedMessage
+                    id="thermalconduction.config.start_temp"
+                    defaultMessage="Start Temp"
+                  />
+                }
+                value={newTemp}
+                min={0}
+                max={100}
+                step={5}
+                displayValue={`${newTemp}°C`}
+                accentColorClass={newTemp >= 50 ? 'bg-rose-500' : 'bg-sky-500'}
+                onChange={(val) => setNewTemp(Math.round(val))}
+              />
+            </div>
+            <button
+              type="button"
+              disabled={itemSummaries.length >= MAX_ITEMS}
+              onClick={handleAddItem}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 disabled:opacity-40 active:scale-95 transition-transform shrink-0 touch-manipulation"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <FormattedMessage id="thermalconduction.action.add_item" defaultMessage="Add Item" />
+            </button>
+          </div>
+        )}
+
         <p className="text-center text-xs font-bold text-slate-400 shrink-0">
           <FormattedMessage
             id="thermalconduction.status.drag_hint"
             defaultMessage="Drag the shapes together to watch heat flow"
           />
         </p>
-      </div>
+      </ToolPanel>
     </div>
   );
 };
@@ -634,22 +667,5 @@ const MATERIAL_OPTIONS: readonly MaterialOption[] = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="thermalconduction.help.title"
-    titleDefault="How Heat Moves"
-    steps={[
-      {
-        id: 'thermalconduction.help.step1',
-        defaultMessage: 'Drag shapes together or tap Touch Blocks.',
-      },
-      {
-        id: 'thermalconduction.help.step2',
-        defaultMessage: 'Open Settings to add squares, rods, circles, L-shapes, or rings.',
-      },
-      {
-        id: 'thermalconduction.help.step3',
-        defaultMessage: 'Select any item and tap Remove (or ×) to delete it.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="thermalconduction" stepCount={3} />
 );

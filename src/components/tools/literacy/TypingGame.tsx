@@ -16,7 +16,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { audioEngine, shuffle } from '@utils';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
-import { HelpSteps, SettingsPanel } from '@shared';
+import { HelpSteps, SettingsPanel, ToolPanel } from '@shared';
 import { useLocalStorage, useWordLists, useIsMobile, useAnimationFrame } from '@hooks';
 import {
   TypingSpeedLevel,
@@ -47,18 +47,7 @@ const TARGET_THEME = { bg: 'bg-amber-400', finColor: '#b45309', border: 'border-
 const ESCAPE_THEME = { bg: 'bg-rose-500', finColor: '#be123c', border: 'border-rose-700' };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="typinggame.help.title"
-    titleDefault="How to Play"
-    steps={[
-      { id: 'typinggame.help.step1', defaultMessage: 'Pick a <b>Word List</b> and speed in Settings.' },
-      { id: 'typinggame.help.step2', defaultMessage: 'Type the first letter of a fish to hook it!' },
-      {
-        id: 'typinggame.help.step3',
-        defaultMessage: 'Type the rest of the word to catch the fish. A wrong letter lets it swim away!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="typinggame" stepCount={3} />
 );
 
 export const TypingGame: React.FC = () => {
@@ -224,7 +213,7 @@ export const TypingGame: React.FC = () => {
     audioEngine.playTick(soundThemeRef.current);
 
     if (isMobile) {
-      setTimeout(() => mobileInputRef.current?.focus(), 60);
+      mobileInputRef.current?.focus();
     }
   }, [isMobile, setIsConfigOpen]);
 
@@ -261,7 +250,8 @@ export const TypingGame: React.FC = () => {
 
     const spawnInterval = SPEED_PRESETS[speedLevelRef.current].spawnMs;
     const activeCount = nextFishes.filter((f) => !f.isCaught && !f.isEscaping).length;
-    if ((now - lastSpawnAtRef.current >= spawnInterval && activeCount < 6) || activeCount < 2) {
+    const maxFish = isMobile ? 4 : 6;
+    if ((now - lastSpawnAtRef.current >= spawnInterval && activeCount < maxFish) || activeCount < 2) {
       const spawned = spawnFish(
         activeWordsRef.current,
         nextFishes,
@@ -277,7 +267,7 @@ export const TypingGame: React.FC = () => {
 
     fishesRef.current = nextFishes;
     setFishes(nextFishes);
-  }, []);
+  }, [isMobile]);
 
   useAnimationFrame(tick, status === 'playing');
 
@@ -426,6 +416,8 @@ export const TypingGame: React.FC = () => {
   }, [status, processTypedChar]);
 
   const handleMobileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const native = e.nativeEvent as InputEvent;
+    if (native.isComposing) return;
     const value = e.target.value;
     e.target.value = '';
     for (const ch of value) {
@@ -602,7 +594,8 @@ export const TypingGame: React.FC = () => {
       </SettingsPanel>
 
       {/* Ocean Arena */}
-      <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden rounded-[var(--radius-card)] border-4 border-surface bg-gradient-to-b from-sky-300 via-blue-500 to-blue-700">
+      <ToolPanel scalable={false} contentClassName="p-2 sm:p-3">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden rounded-card bg-gradient-to-b from-sky-300 via-blue-500 to-blue-700">
         {/* Surface & Waves */}
         <div className="absolute inset-x-0 top-0 h-[19%] bg-gradient-to-b from-sky-200 to-sky-300 pointer-events-none" />
         <div className="absolute inset-x-0 top-[18%] h-2 bg-white/40 pointer-events-none" />
@@ -670,7 +663,7 @@ export const TypingGame: React.FC = () => {
                 spellCheck={false}
                 aria-label="Type fish letters"
                 onChange={handleMobileInputChange}
-                className="sr-only"
+                className="fixed left-0 top-0 opacity-0 pointer-events-none text-[16px] w-px h-px"
               />
 
               {/* Compact Top HUD */}
@@ -803,7 +796,7 @@ export const TypingGame: React.FC = () => {
 
                       {/* Fish Body */}
                       <div
-                        className={`h-12 sm:h-14 px-4 sm:px-5 rounded-full flex items-center gap-2 border-2 ${theme.bg} ${theme.border}`}
+                        className={`h-10 sm:h-14 px-3 sm:px-5 rounded-full flex items-center gap-1.5 sm:gap-2 border-2 ${theme.bg} ${theme.border}`}
                       >
                         {!isRight && (
                           <span className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center shrink-0">
@@ -933,7 +926,8 @@ export const TypingGame: React.FC = () => {
               </div>
             </div>
           )}
-      </main>
+        </div>
+      </ToolPanel>
     </div>
   );
 };

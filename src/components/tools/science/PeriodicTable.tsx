@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   Atom,
@@ -82,32 +82,7 @@ const STATE_BADGE: Record<MatterState, { bg: string; text: string }> = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="periodictable.help.title"
-    titleDefault="How to Use Interactive Periodic Table"
-    steps={[
-      {
-        id: 'periodictable.help.step1',
-        defaultMessage:
-          'Tap any element to inspect its electron shells, properties, and real-world uses.',
-      },
-      {
-        id: 'periodictable.help.step2',
-        defaultMessage:
-          'Use <b>Search</b> or click a family chip to spotlight groups of elements.',
-      },
-      {
-        id: 'periodictable.help.step3',
-        defaultMessage:
-          'Switch to <b>State</b> and drag the temperature slider to melt or boil elements live.',
-      },
-      {
-        id: 'periodictable.help.step4',
-        defaultMessage:
-          'Tap <b>Compare</b> to pin one element side-by-side with another, or try the <b>Quiz</b>.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="periodictable" stepCount={4} />
 );
 
 const buildQuizQuestions = (
@@ -248,6 +223,42 @@ export const PeriodicTable: React.FC = () => {
   const [activeGroup, setActiveGroup] = useState<number | null>(null);
   const [activePeriod, setActivePeriod] = useState<number | null>(null);
   const [tempK, setTempK] = useState<number>(293); // Room temp 20 °C
+  const [tableZoom, setTableZoom] = useState<number>(1);
+  const tableTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const tablePinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const handleTablePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch') return;
+    tableTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (tableTouchesRef.current.size === 2) {
+      const pts = Array.from(tableTouchesRef.current.values());
+      tablePinchRef.current = {
+        dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+        zoom: tableZoom,
+      };
+    }
+  };
+
+  const handleTablePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || !tableTouchesRef.current.has(e.pointerId)) return;
+    tableTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (tablePinchRef.current && tableTouchesRef.current.size >= 2) {
+      const pts = Array.from(tableTouchesRef.current.values());
+      const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const next = Math.max(
+        0.75,
+        Math.min(1.8, tablePinchRef.current.zoom * (dist / tablePinchRef.current.dist))
+      );
+      setTableZoom(Number(next.toFixed(2)));
+    }
+  };
+
+  const handleTablePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    tableTouchesRef.current.delete(e.pointerId);
+    if (tableTouchesRef.current.size < 2) {
+      tablePinchRef.current = null;
+    }
+  };
 
   const handleSound = useCallback(
     (isCorrect?: boolean) => {
@@ -350,6 +361,7 @@ export const PeriodicTable: React.FC = () => {
     setActivePeriod(null);
     setCompareZ(null);
     setTempK(293);
+    setTableZoom(1);
     setSelectedZ(6);
     quiz.resetSession();
     audioEngine.playTick(settings.soundTheme);
@@ -446,9 +458,9 @@ export const PeriodicTable: React.FC = () => {
               type="button"
               aria-label={`Pronounce ${el.name}`}
               onClick={() => speak(el.name, 0.9, undefined, settings.language)}
-              className="p-1 rounded-lg bg-surface border border-border text-text-muted hover:text-primary hover:border-primary transition-colors"
+              className="min-w-[36px] min-h-[36px] p-2 rounded-lg bg-surface border border-border text-text-muted hover:text-primary hover:border-primary flex items-center justify-center transition-colors"
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className="w-4 h-4" />
             </button>
             <span
               className={`px-2 py-0.5 rounded-lg border text-[11px] font-bold ${catColor.bg} ${catColor.border} ${catColor.text}`}
@@ -580,7 +592,6 @@ export const PeriodicTable: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
         {prefs.mode === 'explore' ? (
@@ -597,7 +608,7 @@ export const PeriodicTable: React.FC = () => {
                     id: 'periodictable.placeholder.search',
                     defaultMessage: 'Search name, symbol, or #...',
                   })}
-                  className="w-full pl-9 pr-8 py-1.5 rounded-xl border border-border bg-background text-sm font-semibold focus:outline-none focus:border-primary"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-border bg-background text-base sm:text-sm font-semibold focus:outline-none focus:border-primary"
                 />
                 {searchQuery && (
                   <button
@@ -800,13 +811,49 @@ export const PeriodicTable: React.FC = () => {
               </div>
             )}
 
+            {/* Mobile/Tablet Zoom Controls */}
+            <div className="flex lg:hidden items-center justify-end gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTableZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+                aria-label="Zoom out table"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-border bg-surface-muted text-sm font-black touch-manipulation"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                onClick={() => setTableZoom(1)}
+                aria-label="Reset table zoom"
+                className="min-h-[36px] px-2.5 flex items-center justify-center rounded-xl border border-border bg-surface-muted text-xs font-black tabular-nums touch-manipulation"
+              >
+                {Math.round(tableZoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setTableZoom((z) => Math.min(1.8, Number((z + 0.15).toFixed(2))))}
+                aria-label="Zoom in table"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-border bg-surface-muted text-sm font-black touch-manipulation"
+              >
+                +
+              </button>
+            </div>
+
             {/* Full 18-Column Periodic Table */}
-            <div className="overflow-x-auto p-1.5 pb-3 flex-1 min-h-0">
+            <div
+              onPointerDown={handleTablePointerDown}
+              onPointerMove={handleTablePointerMove}
+              onPointerUp={handleTablePointerUp}
+              onPointerCancel={handleTablePointerUp}
+              className="overflow-auto p-1.5 pb-3 flex-1 min-h-0"
+            >
               <div
-                className="grid gap-1 min-w-[810px]"
+                className="grid gap-1"
                 style={{
-                  gridTemplateColumns: '24px repeat(18, minmax(40px, 1fr))',
+                  minWidth: `${Math.round(810 * tableZoom)}px`,
+                  gridTemplateColumns: `24px repeat(18, minmax(${Math.round(40 * tableZoom)}px, 1fr))`,
                   gridTemplateRows: '22px repeat(7, auto) 12px repeat(2, auto)',
+                  fontSize: `${Math.round(tableZoom * 100)}%`,
                 }}
               >
                 {/* Interactive Group column headers (1..18) */}

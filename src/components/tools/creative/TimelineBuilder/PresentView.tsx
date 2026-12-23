@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Pencil } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
 import { TimelineEvent, TimelineStudyHide, getEventColorConfig } from './types';
@@ -25,6 +25,7 @@ export const PresentView: React.FC<PresentViewProps> = ({
   onPlayTick,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const safeIndex =
     sortedEvents.length === 0 ? 0 : Math.min(currentIndex, sortedEvents.length - 1);
@@ -77,8 +78,30 @@ export const PresentView: React.FC<PresentViewProps> = ({
     setCurrentIndex(Math.min(sortedEvents.length - 1, safeIndex + 1));
   };
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.target instanceof HTMLElement && e.target.closest('button')) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0 && safeIndex < sortedEvents.length - 1) goNext();
+      else if (dx > 0 && safeIndex > 0) goPrev();
+    }
+  };
+
   return (
-    <div className="flex-1 w-full flex flex-col items-center justify-center gap-5 p-2 sm:p-6 overflow-y-auto">
+    <div
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => { swipeStartRef.current = null; }}
+      className="flex-1 w-full flex flex-col items-center justify-center gap-5 p-2 sm:p-6 overflow-y-auto"
+    >
       <div className="w-full max-w-2xl h-[360px] sm:h-[420px] bg-surface border-2 border-border rounded-3xl overflow-hidden flex flex-col shrink-0">
         <div className="h-2.5 w-full shrink-0" style={{ backgroundColor: colorCfg.hex }} />
 

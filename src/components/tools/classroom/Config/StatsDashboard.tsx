@@ -41,7 +41,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
 }) => {
   const { settings } = useSettings();
   const intl = useIntl();
-  const isEarlyYears = settings.theme === 'early-years';
+  const isPrimary = settings.theme === 'primary';
 
   const [refreshTick, setRefreshTick] = useState(0);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -353,7 +353,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
                           style={{ backgroundColor: `${tool.color}18`, color: tool.color }}
                         >
                           <ThemeIcon
-                            isEarlyYears={isEarlyYears}
+                            useEmoji={isPrimary}
                             emoji={tool.emoji}
                             icon={tool.icon}
                             iconSize={18}
@@ -701,28 +701,7 @@ const RecordTile: React.FC<RecordTileProps> = ({ label, value, onClick }) => (
 );
 
 const STATS_HELP = (
-  <HelpSteps
-    titleId="config.stats.help.title"
-    titleDefault="How to Use Stats"
-    steps={[
-      {
-        id: 'config.stats.help.step1',
-        defaultMessage: 'See how many <b>tools</b> you have tried and how often you open them.',
-      },
-      {
-        id: 'config.stats.help.step2',
-        defaultMessage: 'Click any <b>tool</b> or <b>classroom card</b> to jump straight to it.',
-      },
-      {
-        id: 'config.stats.help.step3',
-        defaultMessage: 'Use <b>Export CSV</b> to save a table of your tool activity.',
-      },
-      {
-        id: 'config.stats.help.step4',
-        defaultMessage: 'All stats stay private on this device. Use <b>Reset</b> to clear activity counts.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="config.stats" stepCount={4} />
 );
 
 interface StatsDashboardProps {

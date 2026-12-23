@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { Upload, Download, Wand2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
+import { readFileAsText } from '@utils';
 import { HISTORICAL_EMOJIS } from './types';
 import { parseTimelineCsv, ParsedCsvLine } from './csvUtils';
 
@@ -99,13 +100,7 @@ export const CsvEditorView: React.FC<CsvEditorViewProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onImportFile(reader.result);
-      }
-    };
-    reader.readAsText(file);
+    void readFileAsText(file).then(onImportFile).catch(console.error);
     e.target.value = '';
   };
 

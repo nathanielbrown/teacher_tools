@@ -49,32 +49,7 @@ import type {
 const TOTAL_QUESTIONS = 10;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="tellingtime.help.title"
-    titleDefault="How to Use Telling Time Practice"
-    steps={[
-      {
-        id: 'tellingtime.help.step1',
-        defaultMessage:
-          'Pick <b>Read the Clock</b>, <b>Set the Clock</b>, or <b>Elapsed Time</b> and a level.',
-      },
-      {
-        id: 'tellingtime.help.step2',
-        defaultMessage:
-          'In <b>Set</b> and <b>Elapsed</b> modes, drag the red hour hand and blue minute hand.',
-      },
-      {
-        id: 'tellingtime.help.step3',
-        defaultMessage:
-          'Use the <b>+ / − buttons</b> for quick, exact steps on a touch screen or keyboard.',
-      },
-      {
-        id: 'tellingtime.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> for minute helpers, past/to shading, 24-hour time, and geared hands.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="tellingtime" stepCount={4} />
 );
 
 const MODE_ICONS: Record<TimePracticeMode, React.FC<{ className?: string }>> = {
@@ -369,7 +344,6 @@ export const TellingTime: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-4 sm:p-6">
         {quiz.gameState === 'menu' && (
@@ -689,7 +663,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(-60)}
-                      className="py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       −1h
                     </button>
@@ -697,7 +671,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(60)}
-                      className="py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-red-500 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       +1h
                     </button>
@@ -705,7 +679,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(prefs.difficulty === 'quarter' ? -15 : -5)}
-                      className="py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       −{prefs.difficulty === 'quarter' ? '15' : '5'}m
                     </button>
@@ -713,7 +687,7 @@ export const TellingTime: React.FC = () => {
                       type="button"
                       disabled={Boolean(quiz.feedback)}
                       onClick={() => handleStep(prefs.difficulty === 'quarter' ? 15 : 5)}
-                      className="py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                      className="min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                     >
                       +{prefs.difficulty === 'quarter' ? '15' : '5'}m
                     </button>
@@ -723,7 +697,7 @@ export const TellingTime: React.FC = () => {
                           type="button"
                           disabled={Boolean(quiz.feedback)}
                           onClick={() => handleStep(-1)}
-                          className="col-span-2 py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                          className="col-span-2 min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                         >
                           −1m
                         </button>
@@ -731,7 +705,7 @@ export const TellingTime: React.FC = () => {
                           type="button"
                           disabled={Boolean(quiz.feedback)}
                           onClick={() => handleStep(1)}
-                          className="col-span-2 py-2 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors"
+                          className="col-span-2 min-h-[44px] py-2.5 rounded-xl border border-border bg-surface-muted text-sky-600 text-xs font-black hover:bg-background disabled:opacity-40 transition-colors touch-manipulation"
                         >
                           +1m
                         </button>

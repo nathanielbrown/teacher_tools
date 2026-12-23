@@ -9,9 +9,8 @@ import {
   Square,
   X,
 } from 'lucide-react';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { HelpSteps, SettingsSection, SettingsToggle, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import {
@@ -30,28 +29,7 @@ import type {
 } from './LessonBoard/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="lessonboard.help.title"
-    titleDefault="How to Use Lesson Board"
-    steps={[
-      {
-        id: 'lessonboard.help.step1',
-        defaultMessage: 'Pick a layout like <b>WALT / WILF</b>, <b>Morning</b>, <b>Must Do</b>, or <b>Now & Next</b>.',
-      },
-      {
-        id: 'lessonboard.help.step2',
-        defaultMessage: 'Click any heading, message, or checklist step to type your own instructions.',
-      },
-      {
-        id: 'lessonboard.help.step3',
-        defaultMessage: 'Tap checkboxes to tick off steps live with your class.',
-      },
-      {
-        id: 'lessonboard.help.step4',
-        defaultMessage: 'Click <b>Present</b> in the top bar for a clean display mode.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="lessonboard" stepCount={4} />
 );
 
 const TEMPLATE_LABELS: Record<BoardTemplateId, { id: string; defaultMessage: string }> = {
@@ -78,7 +56,6 @@ const formatClockTime = (): string => {
 export const LessonBoard: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
 
   const [state, setState] = useLocalStorage<LessonBoardState>(
     'lesson_board_state',
@@ -138,29 +115,25 @@ export const LessonBoard: React.FC = () => {
       <button
         type="button"
         onClick={handleTogglePresent}
-        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 transition-all active:scale-95 ${
+        className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 transition-all active:scale-95 ${
           state.presentMode
             ? 'bg-primary text-white border-primary'
             : 'bg-surface text-text/80 border-border hover:border-primary/40'
         }`}
+        aria-label={state.presentMode ? 'Edit' : 'Present'}
       >
         {state.presentMode ? <PenTool size={14} /> : <Eye size={14} />}
-        {state.presentMode ? (
-          <FormattedMessage id="lessonboard.action.edit" defaultMessage="Edit" />
-        ) : (
-          <FormattedMessage id="lessonboard.action.present" defaultMessage="Present" />
-        )}
+        <span className="hidden sm:inline">
+          {state.presentMode ? (
+            <FormattedMessage id="lessonboard.action.edit" defaultMessage="Edit" />
+          ) : (
+            <FormattedMessage id="lessonboard.action.present" defaultMessage="Present" />
+          )}
+        </span>
       </button>
     ),
     [state.presentMode, handleTogglePresent]
   );
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: headerActions,
-  });
 
   const toggleChecklistItem = (
     listKey: 'items' | 'secondaryItems',
@@ -230,7 +203,7 @@ export const LessonBoard: React.FC = () => {
             type="button"
             onClick={() => toggleChecklistItem(listKey, item.id)}
             aria-label={`Toggle ${item.text}`}
-            className="shrink-0 text-primary"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 rounded-xl shrink-0 text-primary hover:bg-primary/5"
           >
             {item.done ? <CheckSquare size={22} /> : <Square size={22} />}
           </button>
@@ -259,7 +232,7 @@ export const LessonBoard: React.FC = () => {
               type="button"
               onClick={() => deleteChecklistItem(listKey, item.id)}
               aria-label={`Delete ${item.text}`}
-              className="p-1 text-text/45 hover:text-rose-500 shrink-0"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 text-text/45 hover:text-rose-500 shrink-0 rounded-xl"
             >
               <X size={16} />
             </button>
@@ -293,17 +266,19 @@ export const LessonBoard: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'lessonboard.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={headerActions}
+      settingsTitle={intl.formatMessage({ id: 'lessonboard.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={540}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="lessonboard.settings.template" defaultMessage="Template" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="lessonboard.settings.template" defaultMessage="Template" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {BOARD_TEMPLATE_ORDER.map((tpl) => (
                 <button
@@ -320,12 +295,11 @@ export const LessonBoard: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="lessonboard.settings.text_size" defaultMessage="Text Size" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="lessonboard.settings.text_size" defaultMessage="Text Size" />}
+          >
             <div className="grid grid-cols-3 gap-2">
               {(['normal', 'large', 'huge'] as BoardFontScale[]).map((sc) => (
                 <button
@@ -342,12 +316,11 @@ export const LessonBoard: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="lessonboard.settings.accent" defaultMessage="Accent Color" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="lessonboard.settings.accent" defaultMessage="Accent Color" />}
+          >
             <div className="flex items-center gap-2">
               {BOARD_ACCENTS.map((color) => (
                 <button
@@ -362,7 +335,7 @@ export const LessonBoard: React.FC = () => {
                 />
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-3">
             <SettingsToggle
@@ -377,15 +350,8 @@ export const LessonBoard: React.FC = () => {
             />
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-4 min-h-0">
           {/* Template Switcher & Live Clock */}
           {(!state.presentMode || state.showClock) && (
@@ -713,15 +679,15 @@ export const LessonBoard: React.FC = () => {
                                 }))
                               }
                               aria-label={`Remove ${kw}`}
-                              className="text-text/45 hover:text-rose-500"
+                              className="min-w-[28px] min-h-[28px] flex items-center justify-center p-1 rounded-full text-text/50 hover:text-rose-500 hover:bg-rose-500/10"
                             >
-                              <X size={12} />
+                              <X size={13} />
                             </button>
                           )}
                         </span>
                       ))}
                       {!state.presentMode && (
-                        <form onSubmit={handleAddKeyword} className="inline-flex gap-1">
+                        <form onSubmit={handleAddKeyword} className="inline-flex items-center gap-1">
                           <input
                             type="text"
                             value={newKeyword}
@@ -731,8 +697,16 @@ export const LessonBoard: React.FC = () => {
                               id: 'lessonboard.walt.add_keyword',
                               defaultMessage: 'Add word...',
                             })}
-                            className="w-28 px-2.5 py-1 rounded-full bg-surface border border-border text-xs font-bold text-text outline-none focus:border-primary"
+                            className="w-32 px-3 py-1.5 rounded-full bg-surface border border-border text-base sm:text-xs font-bold text-text outline-none focus:border-primary"
                           />
+                          <button
+                            type="submit"
+                            disabled={!newKeyword.trim()}
+                            aria-label="Add keyword"
+                            className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-full bg-primary text-white disabled:opacity-40 active:scale-95"
+                          >
+                            <Plus size={15} strokeWidth={3} />
+                          </button>
                         </form>
                       )}
                     </div>
@@ -742,7 +716,6 @@ export const LessonBoard: React.FC = () => {
             )}
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

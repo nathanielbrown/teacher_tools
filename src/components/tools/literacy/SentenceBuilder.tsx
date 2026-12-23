@@ -55,32 +55,7 @@ import type {
 } from './SentenceBuilder/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="sentencebuilder.help.title"
-    titleDefault="How to Use Sentence Builder"
-    steps={[
-      {
-        id: 'sentencebuilder.help.step1',
-        defaultMessage:
-          'Tap words from the colour-coded <b>Word Bank</b> to build a complete sentence.',
-      },
-      {
-        id: 'sentencebuilder.help.step2',
-        defaultMessage:
-          'Tap any tile in your sentence to move it left/right or remove it.',
-      },
-      {
-        id: 'sentencebuilder.help.step3',
-        defaultMessage:
-          'Try <b>Scramble</b> to put mixed-up sentences in order, or <b>Grammar Quiz</b>.',
-      },
-      {
-        id: 'sentencebuilder.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> to hide grammar labels, turn off colours, or disable auto-capitals.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="sentencebuilder" stepCount={4} />
 );
 
 export const SentenceBuilder: React.FC = () => {
@@ -313,7 +288,7 @@ export const SentenceBuilder: React.FC = () => {
               key={m}
               type="button"
               onClick={() => handleSwitchMode(m)}
-              className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+              className={`px-2 sm:px-3 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                 prefs.mode === m
                   ? 'bg-primary text-white'
                   : 'text-text-muted hover:text-text'
@@ -356,7 +331,7 @@ export const SentenceBuilder: React.FC = () => {
   });
 
   const renderTileClasses = (pos: PartOfSpeech, isSelected: boolean) => {
-    const base = 'border-2 rounded-xl px-3 py-1.5 font-bold text-sm transition-colors';
+    const base = 'border-2 rounded-xl px-3.5 py-2 sm:px-3 sm:py-1.5 min-h-[40px] sm:min-h-0 font-bold text-sm transition-colors touch-manipulation';
     if (isSelected) return `${base} border-primary bg-primary text-white`;
     if (!prefs.colorCodeTiles) return `${base} border-border bg-surface text-text`;
     const style = POS_STYLES[pos];
@@ -412,7 +387,6 @@ export const SentenceBuilder: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-5">
         {prefs.mode === 'build' && (
@@ -647,7 +621,7 @@ export const SentenceBuilder: React.FC = () => {
                     id: 'sentencebuilder.placeholder.custom',
                     defaultMessage: 'Add your own word...',
                   })}
-                  className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-border bg-surface text-text text-sm font-semibold focus:outline-none focus:border-primary"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-border bg-surface text-text text-base sm:text-sm font-semibold focus:outline-none focus:border-primary"
                 />
                 <button
                   type="submit"

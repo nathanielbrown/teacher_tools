@@ -1,11 +1,10 @@
 import React, { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { FormattedMessage } from 'react-intl';
-import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useIsMobile, useLocalStorage } from '@hooks';
+import { useLocalStorage } from '@hooks';
 import { audioEngine } from '@utils';
-import { ToolPanel, HelpSteps } from '@shared';
+import { ToolShell, HelpSteps } from '@shared';
 
 const FRACTIONS = [
   { den: 1, color: '#f87171' },
@@ -19,31 +18,10 @@ const FRACTIONS = [
   { den: 12, color: '#818cf8' },
 ];
 
-const HELP_CONTENT = (
-  <HelpSteps
-    italic
-    titleId="fraction.help.title"
-    titleDefault="How to Use the Fraction Wall"
-    steps={[
-      {
-        id: 'fraction.help.step1',
-        defaultMessage: 'Look at the different rows. Each row represents one whole divided into different equal parts.',
-      },
-      {
-        id: 'fraction.help.step2',
-        defaultMessage: 'Click on a <b>fraction block</b> to highlight it. Use this to compare different fractions.',
-      },
-      {
-        id: 'fraction.help.step3',
-        defaultMessage: 'See how many 1/4s fit into 1/2, or how many 1/8s make 1/2!',
-      },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps italic prefix="fractionwall" stepCount={3} />;
 
 export const FractionWall = () => {
   const { settings } = useSettings();
-  const isMobile = useIsMobile();
 
   const [selectedDenominators, setSelectedDenominators] = useLocalStorage<number[]>(
     'fraction_wall_denominators',
@@ -59,11 +37,6 @@ export const FractionWall = () => {
     setHighlightedValue(null);
     audioEngine.playTick(settings.soundTheme);
   }, [settings.soundTheme, setSelectedDenominators, setHighlightedValue]);
-
-  useToolHeader({
-    onReset: clearAll,
-    help: HELP_CONTENT,
-  });
 
   const toggleDenominator = (den: number) => {
     if (selectedDenominators.includes(den)) {
@@ -85,24 +58,31 @@ export const FractionWall = () => {
   };
 
   return (
-    <ToolPanel
-      className="italic"
-      baseWidth={isMobile ? 400 : 1200}
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={clearAll}
+      contentClassName="italic"
+      mobileBaseWidth={420}
+      desktopBaseWidth={1200}
       baseHeight={650}
-      alignTop={false}
-      fluid={isMobile}
     >
-      <div className="w-full flex flex-col items-center gap-6 lg:gap-2 relative z-10">
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center gap-4 lg:gap-4 relative z-10 p-3 sm:p-5">
         {/* The Wall */}
-        <div className="w-full bg-background rounded-[2.5rem] p-4 lg:p-2 border-4 border-white relative overflow-hidden group">
+        <div className="w-full bg-background rounded-card p-3 lg:p-4 border-4 border-white relative overflow-hidden group">
           <div className="tool-grid-bg opacity-10 pointer-events-none" />
-          <div className="flex flex-col gap-1 relative z-10">
+          <div className="flex flex-col gap-1.5 relative z-10">
             {FRACTIONS.map(
               (row, rowIdx) =>
                 selectedDenominators.includes(row.den) && (
-                  <div key={rowIdx} className="flex gap-1 md:gap-1 h-12 md:h-10 relative">
+                  <div key={rowIdx} className="flex gap-1 h-12 md:h-11 relative">
                     {Array.from({ length: row.den }).map((_, colIdx) => {
                       const active = isHighlighted(row.den, colIdx);
+                      const fontClass =
+                        row.den >= 10
+                          ? 'text-[10px] sm:text-xs'
+                          : row.den >= 6
+                          ? 'text-xs sm:text-sm'
+                          : 'text-sm';
                       return (
                         <motion.button
                           key={colIdx}
@@ -117,14 +97,14 @@ export const FractionWall = () => {
                             scale: active ? 1.02 : 1,
                             zIndex: active ? 10 : 1,
                           }}
-                          className={`flex-1 rounded-xl md:rounded-2xl flex items-center justify-center transition-all border-b-2 md:border-b-4 ${
+                          className={`flex-1 min-w-0 rounded-lg md:rounded-2xl flex items-center justify-center transition-all border-b-2 md:border-b-4 ${
                             active ? 'border-white/20' : 'border-slate-200/50 hover:bg-slate-100'
                           }`}
                         >
                           <div className="flex flex-col items-center leading-none">
-                            <span className="text-xl md:text-sm font-black italic leading-none">1</span>
+                            <span className={`${fontClass} font-black italic leading-none`}>1</span>
                             <div className="w-full h-0.5 bg-current my-0" />
-                            <span className="text-xl md:text-sm font-black italic leading-none">{row.den}</span>
+                            <span className={`${fontClass} font-black italic leading-none`}>{row.den}</span>
                           </div>
                         </motion.button>
                       );
@@ -149,12 +129,12 @@ export const FractionWall = () => {
         </div>
 
         {/* Denominator Toggles */}
-        <div className="w-full flex md:flex-wrap md:justify-center gap-1 md:gap-3 p-2 md:p-6 bg-surface/80 backdrop-blur-xl rounded-[1.5rem] md:rounded-[3rem] border border-white">
+        <div className="w-full grid grid-cols-5 sm:flex sm:flex-wrap sm:justify-center gap-2 p-3 md:p-5 bg-surface/80 backdrop-blur-xl rounded-card border border-white">
           {FRACTIONS.map((f) => (
             <button
               key={f.den}
               onClick={() => toggleDenominator(f.den)}
-              className={`flex-1 min-w-0 h-10 md:h-auto md:px-4 md:py-2 rounded-lg md:rounded-2xl border-2 font-black transition-all uppercase tracking-tighter text-[10px] md:text-sm ${
+              className={`min-h-[42px] px-2 md:px-4 md:py-2 rounded-xl md:rounded-2xl border-2 font-black transition-all uppercase tracking-tighter text-xs md:text-sm ${
                 selectedDenominators.includes(f.den)
                   ? 'bg-primary border-indigo-600 text-white scale-105'
                   : 'bg-surface border-border text-neutral-400 hover:bg-surface hover:border-primary/20 hover:text-primary'
@@ -176,8 +156,8 @@ export const FractionWall = () => {
         </div>
       </div>
 
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-success-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-    </ToolPanel>
+      <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 w-[500px] h-[500px] bg-success-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+    </ToolShell>
   );
 };

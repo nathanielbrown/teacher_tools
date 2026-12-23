@@ -17,12 +17,11 @@ import {
 import {
   ClassHeaderSelect,
   HelpSteps,
-  SettingsPanel,
+  SettingsSection,
   SettingsToggle,
-  ToolPanel,
+  ToolShell,
 } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { useLocalStorage, useSelectedClass } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadCSV, navigateTo } from '@utils';
 import { ClassroomMap } from './SeatingPlan/ClassroomMap';
@@ -49,32 +48,7 @@ import type {
 } from './SeatingPlan/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="seatingplan.help.title"
-    titleDefault="How to Use Seating Plan"
-    steps={[
-      {
-        id: 'seatingplan.help.step1',
-        defaultMessage:
-          'Pick a <b>Class</b> in the top bar and a room layout like <b>Rows</b>, <b>Pairs</b>, or <b>Groups</b>.',
-      },
-      {
-        id: 'seatingplan.help.step2',
-        defaultMessage:
-          'Tap two <b>seats</b> to swap students, or lock a seat to keep a student in place.',
-      },
-      {
-        id: 'seatingplan.help.step3',
-        defaultMessage:
-          'Click <b>Edit Desks</b> to drag tables or add 1-seat, 2-seat, and 4-seat tables.',
-      },
-      {
-        id: 'seatingplan.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> to add keep-apart or sit-together rules before shuffling.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="seatingplan" stepCount={4} />
 );
 
 const PRESET_LABELS: Record<RoomPreset, { id: string; defaultMessage: string }> = {
@@ -86,13 +60,9 @@ const PRESET_LABELS: Record<RoomPreset, { id: string; defaultMessage: string }> 
 export const SeatingPlan: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
-
-  const defaultClassId = settings.classes[0]?.id ?? 'class-demo';
-  const [selectedClassId, setSelectedClassId] = useLocalStorage<string>(
-    'seating_plan_class_id',
-    defaultClassId
-  );
+  const { activeClass, activeClassId, setSelectedClassId, students } = useSelectedClass({
+    storageKey: 'seating_plan_class_id',
+  });
   const [plansByClass, setPlansByClass] = useLocalStorage<SeatingPlanStore>(
     'seating_plan_store',
     {}
@@ -105,16 +75,6 @@ export const SeatingPlan: React.FC = () => {
   const [ruleStudentA, setRuleStudentA] = useState('');
   const [ruleStudentB, setRuleStudentB] = useState('');
   const [ruleKind, setRuleKind] = useState<RuleKind>('apart');
-
-  const activeClass = useMemo(
-    () =>
-      settings.classes.find((c) => c.id === selectedClassId) ??
-      settings.classes[0],
-    [settings.classes, selectedClassId]
-  );
-
-  const activeClassId = activeClass?.id ?? defaultClassId;
-  const students = useMemo(() => activeClass?.students ?? [], [activeClass]);
 
   const activePlan = useMemo<ClassSeatingPlan>(
     () => normalizeStoredPlan(plansByClass[activeClassId], students),
@@ -196,13 +156,6 @@ export const SeatingPlan: React.FC = () => {
     ),
     [activeClassId, handleClassChange]
   );
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: headerActions,
-  });
 
   const handlePresetChange = (preset: RoomPreset) => {
     updateActivePlan((plan) => {
@@ -400,24 +353,26 @@ export const SeatingPlan: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({
-          id: 'seatingplan.settings.title',
-          defaultMessage: 'Settings',
-        })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={headerActions}
+      settingsTitle={intl.formatMessage({
+        id: 'seatingplan.settings.title',
+        defaultMessage: 'Settings',
+      })}
+      mobileBaseWidth={540}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
           {/* Seating Rules */}
-          <div className="space-y-3">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="seatingplan.settings.rules"
                 defaultMessage="Seating Rules"
-              />
-            </span>
+              />} className="space-y-3"
+          >
 
             {students.length >= 2 && (
               <form onSubmit={handleAddRule} className="space-y-2">
@@ -528,7 +483,7 @@ export const SeatingPlan: React.FC = () => {
                 })}
               </div>
             )}
-          </div>
+          </SettingsSection>
 
           {/* Room Toggles */}
           <div className="space-y-3">
@@ -584,15 +539,8 @@ export const SeatingPlan: React.FC = () => {
             </button>
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-3 sm:p-5 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-3 min-h-0">
           {/* Top Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -892,7 +840,6 @@ export const SeatingPlan: React.FC = () => {
             </div>
           )}
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

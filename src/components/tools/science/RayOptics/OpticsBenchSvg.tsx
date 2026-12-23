@@ -502,9 +502,18 @@ export const OpticsBenchSvg: React.FC<OpticsBenchSvgProps> = ({
           if (!isDragging || !svgRef.current) return;
           onChangeObjectDistance(readSvgCm(svgRef.current, e.clientX));
         }}
-        onPointerUp={() => setIsDragging(false)}
-        onPointerLeave={() => setIsDragging(false)}
-        onPointerCancel={() => setIsDragging(false)}
+        onPointerUp={(e) => {
+          if (svgRef.current?.hasPointerCapture?.(e.pointerId)) {
+            svgRef.current.releasePointerCapture(e.pointerId);
+          }
+          setIsDragging(false);
+        }}
+        onPointerCancel={(e) => {
+          if (svgRef.current?.hasPointerCapture?.(e.pointerId)) {
+            svgRef.current.releasePointerCapture(e.pointerId);
+          }
+          setIsDragging(false);
+        }}
       >
         <defs>
           <clipPath id="optics-bench-clip">
@@ -545,11 +554,12 @@ export const OpticsBenchSvg: React.FC<OpticsBenchSvgProps> = ({
             transform={`translate(${toX(objX)}, ${CY})`}
             onPointerDown={(e) => {
               e.stopPropagation();
+              svgRef.current?.setPointerCapture?.(e.pointerId);
               setIsDragging(true);
             }}
           >
             <OpticGlyph shape={objectShape} heightPx={objH * SCALE} color="#2563eb" />
-            <rect x={-16} y={-objH * SCALE - 8} width={32} height={objH * SCALE + 12} fill="transparent" />
+            <rect x={-36} y={-objH * SCALE - 16} width={72} height={objH * SCALE + 28} fill="transparent" />
             {showMeasurements && (
               <text x={0} y={-objH * SCALE - 12} textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#2563eb">
                 {`Object (dₒ=${state.objectDistance}cm)`}

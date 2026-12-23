@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { FormattedMessage } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useLocalStorage } from '@hooks';
+import { useLocalStorage, useIsMobile } from '@hooks';
 import { audioEngine } from '@utils';
 import { ToolPanel, HelpSteps } from '@shared';
 
@@ -28,33 +28,7 @@ const COLUMN_CONFIG = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    italic
-    titleId="abacus.help.title"
-    titleDefault="How to Use the Abacus"
-    steps={[
-      {
-        id: 'abacus.help.step1',
-        defaultMessage: 'Click beads to move them towards the center bar to count.',
-        badgeClassName: 'bg-green-50 text-green-600',
-      },
-      {
-        id: 'abacus.help.step2',
-        defaultMessage: '<b>Heaven Beads</b> (top) are worth <b>5</b> each.',
-        badgeClassName: 'bg-pink-50 text-pink-600',
-      },
-      {
-        id: 'abacus.help.step3',
-        defaultMessage: '<b>Earth Beads</b> (bottom) are worth <b>1</b> each.',
-        badgeClassName: 'bg-blue-50 text-blue-600',
-      },
-      {
-        id: 'abacus.help.step4',
-        defaultMessage: 'Each column represents a different value, starting from 1s on the left up to 1,000,000,000s!',
-        badgeClassName: 'bg-yellow-50 text-yellow-600',
-      },
-    ]}
-  />
+  <HelpSteps prefix="abacus" stepCount={4} italic />
 );
 
 const createInitialColumns = (): ColumnState[] =>
@@ -72,6 +46,7 @@ const AbacusRods: React.FC = () => (
 
 export const Abacus = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const [columnStates, setColumnStates] = useLocalStorage<ColumnState[]>(
     'abacus_value',
@@ -119,13 +94,15 @@ export const Abacus = () => {
   );
 
   return (
-    <ToolPanel className="italic" baseWidth={1200} baseHeight={750} alignTop={false}>
-      <div className="w-full max-w-[95%] lg:max-w-3xl flex flex-col items-center gap-0 relative z-10">
+    <ToolPanel alignTop fluid contentClassName="italic" baseWidth={isMobile ? 520 : 1200} baseHeight={750}>
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-[95%] lg:max-w-3xl overflow-x-auto custom-scrollbar pb-2">
+      <div className="w-full min-w-[680px] lg:min-w-0 flex flex-col items-center gap-0 relative z-10">
         {/* Place Value Labels Row */}
-        <div className="w-full grid grid-cols-10 px-[18px] lg:px-[24px] h-64 md:h-40">
+        <div className="w-full grid grid-cols-10 px-[18px] lg:px-[24px] h-40 md:h-40">
           {COLUMN_CONFIG.map((conf, idx) => (
             <div key={idx} className="relative flex flex-col items-center justify-end h-full pb-1">
-              <span className="absolute bottom-0 left-1/2 transform -rotate-90 transition-transform origin-left whitespace-nowrap text-[32px] md:text-[20px] font-black text-neutral-400 uppercase tracking-tighter">
+              <span className="absolute bottom-0 left-1/2 transform -rotate-90 transition-transform origin-left whitespace-nowrap text-[20px] font-black text-neutral-400 uppercase tracking-tighter">
                 {conf.label}
               </span>
             </div>
@@ -133,7 +110,7 @@ export const Abacus = () => {
         </div>
 
         {/* The Abacus Frame */}
-        <div className="w-full aspect-[16/4] relative bg-[#fcf6eb] rounded-[3rem] p-4 lg:p-6 border-[10px] lg:border-[14px] border-[#dcb07a] overflow-hidden group/abacus">
+        <div className="w-full min-h-[240px] aspect-[16/6] lg:aspect-[16/4] relative bg-[#fcf6eb] rounded-card p-4 lg:p-6 border-[10px] lg:border-[14px] border-[#dcb07a] overflow-hidden group/abacus">
           <div
             className="absolute inset-0 pointer-events-none opacity-[0.06]"
             style={{
@@ -229,23 +206,25 @@ export const Abacus = () => {
         </div>
 
         {/* Total Aggregator */}
-        <div className="mt-8 lg:mt-12">
-          <div className="px-12 py-4 md:px-16 md:py-6 bg-surface rounded-[2.5rem] border-4 border-border relative overflow-hidden group">
+        <div className="mt-6 lg:mt-10">
+          <div className="px-8 py-4 md:px-16 md:py-6 bg-surface rounded-card border-4 border-border relative overflow-hidden group">
             <div className="tool-grid-bg opacity-10 pointer-events-none" />
             <div className="flex flex-col items-center relative z-10">
               <span className="text-xs md:text-sm font-black text-primary uppercase tracking-[0.5em] mb-2">
                 <FormattedMessage id="abacus.total" defaultMessage="Total" />
               </span>
-              <span className="text-5xl md:text-6xl lg:text-7xl font-black text-text tabular-nums tracking-tighter leading-none italic">
+              <span className="text-4xl md:text-6xl lg:text-7xl font-black text-text tabular-nums tracking-tighter leading-none italic">
                 {totalValue.toLocaleString()}
               </span>
             </div>
           </div>
         </div>
       </div>
+      </div>
+      </div>
 
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute top-0 right-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 left-0 w-[600px] h-[600px] bg-caution-bg rounded-full blur-[120px] opacity-40 -z-10 pointer-events-none" />
     </ToolPanel>
   );
 };

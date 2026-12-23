@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { render, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { SettingsProvider } from '../contexts/SettingsContext';
 import { HeaderProvider, useHeader } from '../contexts/HeaderContext';
@@ -65,7 +65,7 @@ describe('Tools Smoke Test', () => {
 
       // We wrap in providers to satisfy useSettings(), useHeader(), etc.
       const { container, unmount } = render(
-        <React.Suspense fallback={<div>Loading...</div>}>
+        <React.Suspense fallback={<div data-testid="tool-suspense-fallback">Loading...</div>}>
           <SettingsProvider>
             <HeaderProvider>
               <IntlProvider locale="en" messages={enMessages} defaultLocale="en">
@@ -77,6 +77,14 @@ describe('Tools Smoke Test', () => {
         </React.Suspense>
       );
 
+      // Wait for React.lazy tool chunk to resolve before asserting layout/header invariants
+      await waitFor(
+        () => {
+          expect(container.querySelector('[data-testid="tool-suspense-fallback"]')).toBeNull();
+        },
+        { timeout: 5000 }
+      );
+
       // 1. Verify Info Content
       // Stability: Every tool should provide educational info (via i18n `tool.<id>.info` or header/registry fallback)
       const header = capturedHeader as ReturnType<typeof useHeader> | null;
@@ -84,18 +92,30 @@ describe('Tools Smoke Test', () => {
       const hasInfo = Boolean(enMessages[i18nInfoKey]) || Boolean(tool.infoContent) || Boolean(header?.headerInfo);
       expect(hasInfo, `Tool ${tool.name} is missing educational info (tool.${tool.id}.info)`).toBe(true);
 
-      // 1b. Verify ToolPanel inner wrapper layout invariants
-      container.querySelectorAll('.glass-card').forEach((card) => {
+      // 1b. Verify canonical ToolPanel shell invariants
+      const toolPanels = container.querySelectorAll('[data-tool-panel]');
+      expect(
+        toolPanels.length,
+        `Tool ${tool.name} must render inside the canonical <ToolPanel> shell`
+      ).toBeGreaterThanOrEqual(1);
+
+      toolPanels.forEach((card) => {
+        expect(card.className, `Tool ${tool.name} ToolPanel must use glass-card`).toContain('glass-card');
+        expect(card.className, `Tool ${tool.name} ToolPanel must use rounded-main`).toContain('rounded-main');
+        expect(card.className, `Tool ${tool.name} ToolPanel must use border-card`).toContain('border-card');
+        expect(card.className, `Tool ${tool.name} ToolPanel must use border-white`).toContain('border-white');
+        expect(card.className, `Tool ${tool.name} ToolPanel must use text-text`).toContain('text-text');
+        expect(card.className, `Tool ${tool.name} ToolPanel must not override bg-surface`).not.toContain('bg-surface');
+        expect(card.className, `Tool ${tool.name} ToolPanel must not override bg-white`).not.toContain('bg-white');
+        expect(card.className, `Tool ${tool.name} ToolPanel must not override border-border`).not.toContain('border-border');
+        expect(card.className, `Tool ${tool.name} ToolPanel must not put overflow-y-auto on outer card`).not.toContain('overflow-y-auto');
+
         const scaledWrapper = card.querySelector(':scope > div.z-10');
-        if (!scaledWrapper) return;
+        expect(scaledWrapper, `Tool ${tool.name} ToolPanel must render div.z-10 wrapper`).not.toBeNull();
         expect(
-          scaledWrapper.className,
-          `Tool ${tool.name} ToolPanel scaled wrapper must use flex-col`
+          scaledWrapper?.className,
+          `Tool ${tool.name} ToolPanel content wrapper must use flex-col`
         ).toContain('flex-col');
-        expect(
-          card.className,
-          `Tool ${tool.name} ToolPanel outer card must not put overflow-y-auto on className`
-        ).not.toContain('overflow-y-auto');
       });
 
       // 2. Test Rendering of Info Content (to catch crashes in the info view)

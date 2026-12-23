@@ -5,7 +5,7 @@ import { Expression, Parser } from 'expr-eval';
 import { FormattedMessage } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useLocalStorage } from '@hooks';
+import { useLocalStorage, useIsMobile } from '@hooks';
 import { audioEngine, getSvgPoint } from '@utils';
 import { ToolPanel, HelpSteps, SettingsToggle } from '@shared';
 
@@ -49,6 +49,7 @@ const getRandomColor = () => `hsl(${Math.random() * 360}, 75%, 50%)`;
 
 export const Graph = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const [elements, setElements] = useLocalStorage<MathElement[]>('graph_elements', [
     { id: 1, raw: '(2, 3)', color: '#6366f1' },
@@ -64,6 +65,14 @@ export const Graph = () => {
   });
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const touchPointerIdRef = useRef<number | null>(null);
+  const skipNextClickRef = useRef<boolean>(false);
+  const [touchPreview, setTouchPreview] = useState<{
+    cartX: number;
+    cartY: number;
+    svgX: number;
+    svgY: number;
+  } | null>(null);
 
   const scale = INNER_SIZE / (gridConfig.range * 2);
 
@@ -133,24 +142,90 @@ export const Graph = () => {
     help: HELP_CONTENT,
   });
 
-  const handleSvgClick = (e: React.MouseEvent) => {
-    if (!svgRef.current) return;
-    const svgP = getSvgPoint(svgRef.current, e.clientX, e.clientY);
-    if (!svgP) return;
-
+  const readSnappedPoint = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    let svgP: { x: number; y: number } | null = null;
+    if (typeof svg.getScreenCTM === 'function' && typeof svg.createSVGPoint === 'function') {
+      svgP = getSvgPoint(svg, clientX, clientY);
+    }
+    if (!svgP) {
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      svgP = {
+        x: ((clientX - rect.left) / rect.width) * SIZE,
+        y: ((clientY - rect.top) / rect.height) * SIZE,
+      };
+    }
     const cartX = Math.round(toCartX(svgP.x) * 2) / 2;
     const cartY = Math.round(toCartY(svgP.y) * 2) / 2;
+    if (Math.abs(cartX) > gridConfig.range || Math.abs(cartY) > gridConfig.range) {
+      return null;
+    }
+    return {
+      cartX,
+      cartY,
+      svgX: toSvgX(cartX),
+      svgY: toSvgY(cartY),
+    };
+  };
 
-    if (Math.abs(cartX) <= gridConfig.range && Math.abs(cartY) <= gridConfig.range) {
-      const newPoint: MathElement = {
-        id: Date.now(),
-        raw: `(${cartX}, ${cartY})`,
-        color: getRandomColor(),
-      };
-      const newElements = [...elements];
-      newElements.splice(newElements.length - 1, 0, newPoint);
-      setElements(newElements);
-      audioEngine.playTick(settings.soundTheme);
+  const plotPoint = (cartX: number, cartY: number) => {
+    const newPoint: MathElement = {
+      id: Date.now(),
+      raw: `(${cartX}, ${cartY})`,
+      color: getRandomColor(),
+    };
+    setElements((prev) => {
+      const next = [...prev];
+      next.splice(Math.max(0, next.length - 1), 0, newPoint);
+      return next;
+    });
+    audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType !== 'touch') return;
+    touchPointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without pointer capture
+    }
+    setTouchPreview(readSnappedPoint(e.clientX, e.clientY));
+  };
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (touchPointerIdRef.current !== e.pointerId) return;
+    setTouchPreview(readSnappedPoint(e.clientX, e.clientY));
+  };
+
+  const handleSvgPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (touchPointerIdRef.current !== e.pointerId) return;
+    touchPointerIdRef.current = null;
+    const pt = readSnappedPoint(e.clientX, e.clientY) ?? touchPreview;
+    setTouchPreview(null);
+    if (pt) {
+      skipNextClickRef.current = true;
+      plotPoint(pt.cartX, pt.cartY);
+    }
+  };
+
+  const handleSvgPointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (touchPointerIdRef.current === e.pointerId) {
+      touchPointerIdRef.current = null;
+      setTouchPreview(null);
+    }
+  };
+
+  const handleSvgClick = (e: React.MouseEvent) => {
+    if (skipNextClickRef.current) {
+      skipNextClickRef.current = false;
+      return;
+    }
+    const pt = readSnappedPoint(e.clientX, e.clientY);
+    if (pt) {
+      plotPoint(pt.cartX, pt.cartY);
     }
   };
 
@@ -243,8 +318,8 @@ export const Graph = () => {
   };
 
   return (
-    <ToolPanel className="italic" baseWidth={1200} baseHeight={800}>
-      <div className="w-full h-full flex flex-col-reverse lg:flex-row gap-4 lg:gap-8 p-4 lg:p-8">
+    <ToolPanel alignTop fluid contentClassName="italic" baseWidth={isMobile ? 500 : 1200} baseHeight={800}>
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col-reverse lg:flex-row gap-4 lg:gap-8 p-3 sm:p-4 lg:p-8">
         {/* Sidebar (Formulas) */}
         <div className="w-full lg:w-[320px] shrink-0 flex-1 lg:flex-none flex flex-col justify-center lg:justify-start gap-4 relative z-20">
           <div className="flex-1 bg-surface/50 p-6 rounded-[2rem] border-4 border-border flex flex-col gap-4 min-h-0">
@@ -300,16 +375,16 @@ export const Graph = () => {
                             onChange={(e) => updateElement(element.id, e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                             placeholder={index === elements.length - 1 ? 'Add' : 'x, y or y=...'}
-                            className="w-full bg-transparent border-none focus:ring-0 text-lg lg:text-xl font-black font-['Outfit'] text-text placeholder:text-slate-200 p-0 leading-none italic"
+                            className="w-full bg-transparent border-none focus:ring-0 text-base sm:text-lg lg:text-xl font-black font-['Outfit'] text-text placeholder:text-slate-200 p-0 leading-none italic"
                           />
                         </div>
                         {index < elements.length - 1 && (
                           <button
                             onClick={() => removeElement(element.id)}
-                            className="w-6 h-6 flex items-center justify-center text-slate-200 hover:text-caution transition-all shrink-0"
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-text/45 hover:text-caution transition-all shrink-0 rounded-xl"
                             aria-label="Remove item"
                           >
-                            <X size={14} strokeWidth={3} />
+                            <X size={16} strokeWidth={3} />
                           </button>
                         )}
                       </div>
@@ -327,8 +402,12 @@ export const Graph = () => {
             <svg
               ref={svgRef}
               viewBox={`0 0 ${SIZE} ${SIZE}`}
-              className="w-full h-full cursor-crosshair select-none"
+              className="w-full h-full cursor-crosshair select-none touch-none"
               onClick={handleSvgClick}
+              onPointerDown={handleSvgPointerDown}
+              onPointerMove={handleSvgPointerMove}
+              onPointerUp={handleSvgPointerUp}
+              onPointerCancel={handleSvgPointerCancel}
             >
               <defs>
                 <filter id="plot-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -390,6 +469,63 @@ export const Graph = () => {
                 }
                 return null;
               })}
+
+              {/* Touch Crosshair & Floating Coordinate Callout */}
+              {touchPreview && (
+                <g pointerEvents="none">
+                  <line
+                    x1={touchPreview.svgX}
+                    y1={PADDING}
+                    x2={touchPreview.svgX}
+                    y2={SIZE - PADDING}
+                    stroke="#6366f1"
+                    strokeWidth={3}
+                    strokeDasharray="10 8"
+                    opacity={0.7}
+                  />
+                  <line
+                    x1={PADDING}
+                    y1={touchPreview.svgY}
+                    x2={SIZE - PADDING}
+                    y2={touchPreview.svgY}
+                    stroke="#6366f1"
+                    strokeWidth={3}
+                    strokeDasharray="10 8"
+                    opacity={0.7}
+                  />
+                  <circle
+                    cx={touchPreview.svgX}
+                    cy={touchPreview.svgY}
+                    r={16}
+                    fill="#6366f1"
+                    stroke="#ffffff"
+                    strokeWidth={5}
+                  />
+                  <g data-testid="graph-touch-callout">
+                    <rect
+                      x={Math.max(PADDING + 4, Math.min(SIZE - PADDING - 156, touchPreview.svgX - 76))}
+                      y={Math.max(PADDING + 4, touchPreview.svgY - 96)}
+                      width={152}
+                      height={48}
+                      rx={24}
+                      fill="#0f172a"
+                      stroke="#ffffff"
+                      strokeWidth={4}
+                    />
+                    <text
+                      x={Math.max(PADDING + 80, Math.min(SIZE - PADDING - 80, touchPreview.svgX))}
+                      y={Math.max(PADDING + 28, touchPreview.svgY - 72)}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={24}
+                      fontWeight={900}
+                      fill="#ffffff"
+                    >
+                      {`(${touchPreview.cartX}, ${touchPreview.cartY})`}
+                    </text>
+                  </g>
+                </g>
+              )}
             </svg>
           </div>
 

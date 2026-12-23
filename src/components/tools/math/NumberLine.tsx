@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence, PanInfo, TapInfo } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, MousePointer2 } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
@@ -31,32 +31,7 @@ const PADDING = 80;
 const LINE_Y = HEIGHT / 2 + 50;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="numberline.help.title"
-    titleDefault="Number Line"
-    steps={[
-      {
-        id: 'numberline.help.step1',
-        defaultMessage: 'Set your numbers in the settings.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'numberline.help.step2',
-        defaultMessage: 'Click on any number to add a pin.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'numberline.help.step3',
-        defaultMessage: 'Drag from one number to another to make a jump.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'numberline.help.step4',
-        defaultMessage: 'Click a pin or jump to remove it.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="numberline" stepCount={4} />
 );
 
 const getX = (val: number, rangeStart: number, rangeEnd: number) => {
@@ -246,96 +221,90 @@ export const NumberLine = () => {
     return getSvgPoint(svgRef.current, clientX, clientY);
   };
 
-  const handlePanStart = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    isPanningRef.current = true;
-    const pt = getPointerSvgPoint(info.point.x, info.point.y);
+  const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.target instanceof Element && e.target.closest('.interactive-item')) return;
+    const pt = getPointerSvgPoint(e.clientX, e.clientY);
     if (!pt) return;
     const val = getValueFromX(pt.x, rangeStart, rangeEnd, step);
     if (val >= rangeStart && val <= rangeEnd) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      isPanningRef.current = false;
       setDragStart({ value: val, x: pt.x });
     }
   };
 
-  const handlePan = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragStart) return;
-    const pt = getPointerSvgPoint(info.point.x, info.point.y);
+    const pt = getPointerSvgPoint(e.clientX, e.clientY);
     if (!pt) return;
+    if (Math.abs(pt.x - dragStart.x) >= 12) {
+      isPanningRef.current = true;
+    }
     const val = getValueFromX(pt.x, rangeStart, rangeEnd, step);
-
-    if (val >= rangeStart && val <= rangeEnd) {
+    if (isPanningRef.current && val >= rangeStart && val <= rangeEnd) {
       setPreviewJump({ start: dragStart.value, end: val });
     } else {
       setPreviewJump(null);
     }
   };
 
-  const handleTap = (e: MouseEvent | TouchEvent | PointerEvent, info: TapInfo) => {
-    if (isPanningRef.current) return;
-    if (e.target instanceof Element && e.target.closest('.interactive-item')) return;
-
-    const pt = getPointerSvgPoint(info.point.x, info.point.y);
-    if (!pt) return;
-    const val = getValueFromX(pt.x, rangeStart, rangeEnd, step);
-
-    if (val >= rangeStart && val <= rangeEnd) {
-      const existingPin = pins.find((p) => Math.abs(p.value - val) < step / 2);
-      if (existingPin) {
-        setPins((prev) => prev.filter((p) => p !== existingPin));
-        audioEngine.playTick(settings.soundTheme);
-        return;
-      }
-
-      const existingJump = jumps.find(
-        (j) => Math.abs(j.start - val) < step / 2 || Math.abs(j.end - val) < step / 2
-      );
-      if (existingJump) {
-        setJumps((prev) => prev.filter((j) => j !== existingJump));
-        audioEngine.playTick(settings.soundTheme);
-        return;
-      }
-
-      setPins((prev) => [...prev, { value: val, color: TOOL_PALETTE[prev.length % TOOL_PALETTE.length] }]);
-      audioEngine.playTick(settings.soundTheme);
-    }
-  };
-
-  const handlePanEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (dragStart) {
-      const pt = getPointerSvgPoint(info.point.x, info.point.y);
-      if (pt) {
-        const endVal = getValueFromX(pt.x, rangeStart, rangeEnd, step);
-        if (endVal >= rangeStart && endVal <= rangeEnd && Math.abs(pt.x - dragStart.x) >= 10) {
+  const handleSvgPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragStart) return;
+    const pt = getPointerSvgPoint(e.clientX, e.clientY);
+    if (pt) {
+      const endVal = getValueFromX(pt.x, rangeStart, rangeEnd, step);
+      if (isPanningRef.current && Math.abs(pt.x - dragStart.x) >= 12) {
+        if (endVal >= rangeStart && endVal <= rangeEnd) {
           addJump(dragStart.value, endVal);
+        }
+      } else {
+        const val = dragStart.value;
+        const existingPin = pins.find((p) => Math.abs(p.value - val) < step / 2);
+        if (existingPin) {
+          setPins((prev) => prev.filter((p) => p !== existingPin));
+          audioEngine.playTick(settings.soundTheme);
+        } else {
+          const existingJump = jumps.find(
+            (j) => Math.abs(j.start - val) < step / 2 || Math.abs(j.end - val) < step / 2
+          );
+          if (existingJump) {
+            setJumps((prev) => prev.filter((j) => j !== existingJump));
+            audioEngine.playTick(settings.soundTheme);
+          } else {
+            setPins((prev) => [...prev, { value: val, color: TOOL_PALETTE[prev.length % TOOL_PALETTE.length] }]);
+            audioEngine.playTick(settings.soundTheme);
+          }
         }
       }
     }
-
     setDragStart(null);
     setPreviewJump(null);
-    setTimeout(() => {
-      isPanningRef.current = false;
-    }, 100);
+    isPanningRef.current = false;
   };
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 h-full w-full italic">
       <ToolPanel
-        baseWidth={isMobile ? 600 : 1200}
+        baseWidth={isMobile ? 480 : 1200}
         baseHeight={800}
-        fluid={isMobile}
+        fluid={true}
         alignTop={isMobile}
       >
         <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden group">
           <div className="tool-grid-bg opacity-20 pointer-events-none" />
 
           <div className="flex-1 flex flex-col justify-center min-h-0 p-2 md:p-8 w-full">
-            <motion.svg
+            <svg
               ref={svgRef}
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-              onTap={handleTap}
-              onPanStart={handlePanStart}
-              onPan={handlePan}
-              onPanEnd={handlePanEnd}
+              onPointerDown={handleSvgPointerDown}
+              onPointerMove={handleSvgPointerMove}
+              onPointerUp={handleSvgPointerUp}
+              onPointerCancel={() => {
+                setDragStart(null);
+                setPreviewJump(null);
+                isPanningRef.current = false;
+              }}
               className="w-full h-full cursor-crosshair touch-none select-none relative z-10"
               preserveAspectRatio="xMidYMid meet"
             >
@@ -467,10 +436,10 @@ export const NumberLine = () => {
                   );
                 })}
               </AnimatePresence>
-            </motion.svg>
+            </svg>
           </div>
 
-          <div className="absolute bottom-12 right-12 flex items-center gap-6 z-20 bg-surface/80 border-2 border-border p-8 rounded-[3rem] backdrop-blur-md pointer-events-none">
+          <div className="absolute bottom-12 right-12 flex items-center gap-6 z-20 bg-surface/80 border-2 border-border p-8 rounded-card backdrop-blur-md pointer-events-none">
             <div className="text-right">
               <p className="text-[10px] font-black text-text uppercase tracking-widest mt-2 leading-none">
                 <FormattedMessage id="numberline.status.ready" />

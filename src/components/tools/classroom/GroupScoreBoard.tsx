@@ -8,36 +8,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
-import { useToolHeader } from '@contexts/HeaderContext';
-import { useLocalStorage, useIsMobile } from '@hooks';
-import { ToolPanel, HelpSteps } from '@shared';
+import { useIsMobile, useLocalStorage } from '@hooks';
+import { ToolShell, HelpSteps } from '@shared';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 // Help Content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="groupscoreboard.help.title"
-    titleDefault="How to Use the Group Score Board"
-    steps={[
-      {
-        id: 'groupscoreboard.help.step1',
-        defaultMessage: 'Click the <b>Plus (+)</b> button to add a new group.',
-      },
-      {
-        id: 'groupscoreboard.help.step2',
-        defaultMessage: 'Click a <b>Group Name</b> to change it.',
-        badgeClassName: 'bg-info-bg text-info',
-      },
-      {
-        id: 'groupscoreboard.help.step3',
-        defaultMessage: 'Use the <b>Plus and Minus</b> buttons to change scores.',
-      },
-      {
-        id: 'groupscoreboard.help.step4',
-        defaultMessage: 'The leader will show a <b>Trophy (🏆)</b> next to their name.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="groupscoreboard" stepCount={4} />
 );
 
 export const GroupScoreBoard = () => {
@@ -102,19 +79,18 @@ export const GroupScoreBoard = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [groups, settings.soundTheme, setGroups]);
 
-  useToolHeader({
-    help: HELP_CONTENT,
-    onReset: resetAllScores,
-    actions: null,
-  });
-
   const maxScore = Math.max(0, ...groups.map(g => g.score));
-  
+
   return (
-    <ToolPanel 
-      className="italic" 
-      baseWidth={isMobile ? 400 : 1200} 
-      baseHeight={800} 
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={resetAllScores}
+      actions={null}
+      alignTop={false}
+      contentClassName="italic"
+      mobileBaseWidth={400}
+      desktopBaseWidth={1200}
+      baseHeight={800}
       fluid={isMobile}
     >
       <div className="w-full flex flex-col items-center gap-4 md:gap-12 relative z-10 h-full overflow-hidden">
@@ -142,24 +118,34 @@ export const GroupScoreBoard = () => {
                     initial={{ opacity: 0, scale: 0.9, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                    className="bg-surface rounded-[2.5rem] md:rounded-[3.5rem] flex flex-col overflow-hidden border-4 border-white group/card relative transition-all"
+                    className="bg-surface rounded-card flex flex-col overflow-hidden border-4 border-white group/card relative transition-all"
                   >
                     {/* Card Header */}
-                    <div className="bg-surface px-8 py-3 flex items-center justify-between border-b-4 border-white">
-                      <div className="flex items-center gap-4 overflow-hidden flex-1 text-left">
+                    <div className="bg-surface px-3 md:px-6 py-3 flex items-center justify-between gap-1 border-b-4 border-white">
+                      <div className="flex items-center gap-2 overflow-hidden flex-1 text-left">
                         {editingId === group.id ? (
-                          <input
-                            autoFocus
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            onBlur={() => saveEdit(group.id)}
-                            onKeyDown={(e) => handleKeyPress(e, group.id)}
-                             className="bg-surface border-2 md:border-4 border-primary/20 rounded-xl px-2 md:px-4 py-1 md:py-2 text-xs md:text-base font-black outline-none w-full text-primary tracking-widest"
-                          />
+                          <div className="flex items-center gap-1 w-full">
+                            <input
+                              autoFocus
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              onBlur={() => saveEdit(group.id)}
+                              onKeyDown={(e) => handleKeyPress(e, group.id)}
+                              className="bg-surface border-2 md:border-4 border-primary/20 rounded-xl px-2 md:px-3 py-1 text-base md:text-base font-black outline-none w-full min-w-0 text-primary tracking-wider"
+                            />
+                            <button
+                              type="button"
+                              onMouseDown={(e) => { e.preventDefault(); saveEdit(group.id); }}
+                              aria-label="Save name"
+                              className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg bg-primary text-white text-xs font-black shrink-0"
+                            >
+                              ✓
+                            </button>
+                          </div>
                         ) : (
                           <>
                             <span 
-                               className="text-text font-black text-xs md:text-base tracking-widest truncate cursor-pointer hover:text-primary transition-colors"
+                               className="text-text font-black text-xs md:text-base tracking-wider truncate cursor-pointer hover:text-primary transition-colors"
                               onClick={() => startEditing(group.id, group.name)}
                             >
                               {group.name}
@@ -168,7 +154,7 @@ export const GroupScoreBoard = () => {
                               <motion.div
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
-                                className="bg-amber-400 text-white w-6 h-6 rounded-full flex items-center justify-center text-[10px]"
+                                className="bg-amber-400 text-white w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[10px]"
                               >
                                 <Trophy size={12} fill="currentColor" />
                               </motion.div>
@@ -178,26 +164,27 @@ export const GroupScoreBoard = () => {
                       </div>
                       <button 
                         onClick={() => removeGroup(group.id)}
-                        className="text-slate-200 hover:text-caution transition-all p-2 hover:bg-caution-bg rounded-xl ml-2"
+                        aria-label={`Remove ${group.name}`}
+                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-text/45 hover:text-caution transition-all p-1.5 hover:bg-caution-bg rounded-xl shrink-0"
                       >
                         <X size={18} strokeWidth={3} />
                       </button>
                     </div>
 
                     {/* Score Area */}
-                    <div className="flex-1 flex flex-col items-center justify-center py-4 md:py-6 px-4 md:px-8 min-h-[80px] md:min-h-[120px] relative overflow-hidden bg-background">
+                    <div className="flex-1 flex flex-col items-center justify-center py-4 md:py-6 px-3 md:px-8 min-h-[80px] md:min-h-[120px] relative overflow-hidden bg-background">
                       <div className="tool-grid-bg opacity-10 pointer-events-none" />
                       <AnimatePresence mode="wait">
                         <motion.span
                           key={group.score}
                           initial={{ scale: 1.5, opacity: 0, y: 10 }}
                           animate={{ scale: 1, opacity: 1, y: 0 }}
-                          className="text-6xl md:text-8xl font-black text-text tabular-nums tracking-tighter leading-none relative z-10"
+                          className="text-4xl sm:text-5xl md:text-7xl font-black text-text tabular-nums tracking-tighter leading-none relative z-10"
                         >
                           {group.score}
                         </motion.span>
                       </AnimatePresence>
-                      <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em] mt-2 md:mt-4 relative z-10">
+                      <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.25em] mt-2 md:mt-4 relative z-10">
                         <FormattedMessage id="groupscoreboard.points" defaultMessage="Points" />
                       </span>
                     </div>
@@ -226,12 +213,12 @@ export const GroupScoreBoard = () => {
               <motion.button
                 layout
                 onClick={() => addGroup()}
-                className="bg-neutral-50/50 rounded-[2.5rem] md:rounded-[3.5rem] border-4 border-dashed border-border hover:border-primary hover:bg-surface transition-all flex flex-col items-center justify-center min-h-[200px] md:min-h-[240px] group/add"
+                className="bg-neutral-50/50 rounded-card border-4 border-dashed border-border hover:border-primary hover:bg-surface transition-all flex flex-col items-center justify-center min-h-[200px] md:min-h-[240px] group/add"
               >
                 <div className="w-16 h-16 md:w-20 md:h-20 bg-surface rounded-[2rem] flex items-center justify-center border-4 border-background group-hover/add:scale-110 transition-transform group-hover/add:rotate-90">
                   <Plus size={isMobile ? 28 : 32} strokeWidth={3} className="text-slate-300 group-hover/add:text-primary transition-colors" />
                 </div>
-                <span className="text-[8px] md:text-[10px] font-black text-slate-300 uppercase tracking-[0.5em] mt-6 group-hover/add:text-primary/70">
+                <span className="text-xs font-black text-text/50 uppercase tracking-widest mt-6 group-hover/add:text-primary/70">
                   <FormattedMessage id="groupscoreboard.add_group" defaultMessage="Add Group" />
                 </span>
               </motion.button>
@@ -239,7 +226,7 @@ export const GroupScoreBoard = () => {
           </div>
         </div>
       </div>
-    </ToolPanel>
+    </ToolShell>
   );
 };
 

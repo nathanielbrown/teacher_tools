@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, CheckCircle2, XCircle, Activity, ArrowLeft } from 'lucide-react';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
-import { useQuizSession } from '@hooks';
+import { useQuizSession, useIsMobile, useAnimationFrame } from '@hooks';
 import { audioEngine, shuffle } from '@utils';
 import { ToolPanel, HelpSteps, QuizResultCard } from '@shared';
 
@@ -50,41 +50,7 @@ const DIFFICULTIES = [
   { id: '1-20', label: 'Hard', range: '1-20', color: 'bg-caution-bg text-caution border-caution-border' },
 ];
 
-const HELP_CONTENT = (
-  <HelpSteps
-    title="How to Play"
-    steps={[
-      {
-        content: (
-          <>
-            Pick a <b>Level</b> to start.
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            Count the marbles of the <b>color</b> we ask for.
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            Click the <b>Number</b> that matches what you counted.
-          </>
-        ),
-      },
-      {
-        content: (
-          <>
-            Try to get 10/10! You can also <b>click</b> marbles to push them.
-          </>
-        ),
-      },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="marblecounting" stepCount={4} />;
 
 const createMarbleRound = (range: string): MarbleRound => {
   const [min, max] = range.split('-').map(Number);
@@ -243,19 +209,7 @@ export const MarbleCounting = () => {
     });
   }, []);
 
-  useEffect(() => {
-    let frameId: number;
-    const loop = () => {
-      updatePhysics();
-      frameId = requestAnimationFrame(loop);
-    };
-
-    if (gameState === 'playing') {
-      frameId = requestAnimationFrame(loop);
-    }
-
-    return () => cancelAnimationFrame(frameId);
-  }, [gameState, updatePhysics]);
+  useAnimationFrame(() => updatePhysics(), gameState === 'playing');
 
   const startGame = useCallback(
     (diff: string) => {
@@ -287,10 +241,10 @@ export const MarbleCounting = () => {
   const headerActions = useMemo(
     () =>
       gameState !== 'menu' ? (
-        <div className="flex items-center gap-4 italic">
+        <div className="flex items-center gap-2 italic">
           <button
             onClick={resetGame}
-            className="flex items-center gap-2 px-8 py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] hover:border-caution-border hover:text-caution transition-all active:scale-95"
+            className="min-h-[36px] flex items-center gap-1.5 px-3 sm:px-6 py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-wider hover:border-caution-border hover:text-caution transition-all active:scale-95"
           >
             <ArrowLeft size={14} /> Back
           </button>
@@ -299,6 +253,8 @@ export const MarbleCounting = () => {
     [gameState, resetGame]
   );
 
+  const isMobile = useIsMobile();
+
   useToolHeader({
     onReset: resetGame,
     help: HELP_CONTENT,
@@ -306,7 +262,8 @@ export const MarbleCounting = () => {
   });
 
   return (
-    <ToolPanel className="items-center justify-center p-4 lg:p-8 italic">
+    <ToolPanel alignTop fluid baseWidth={isMobile ? 480 : 1200} contentClassName="italic">
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col items-center justify-center p-3 sm:p-4 lg:p-8">
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (
           <motion.div
@@ -314,22 +271,22 @@ export const MarbleCounting = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="w-full max-w-2xl bg-surface/80 backdrop-blur-xl rounded-[3rem] p-12 border-none flex flex-col items-center gap-12 text-center italic"
+            className="w-full max-w-2xl bg-surface/80 backdrop-blur-xl rounded-card p-6 sm:p-12 border-none flex flex-col items-center gap-8 sm:gap-12 text-center italic"
           >
             <div className="space-y-4">
-              <h2 className="text-6xl font-black text-text tracking-tight uppercase leading-none">
+              <h2 className="text-4xl sm:text-6xl font-black text-text tracking-tight uppercase leading-none">
                 Marble Counting
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full italic">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 w-full italic">
               {DIFFICULTIES.map((diff) => (
                 <button
                   key={diff.id}
                   onClick={() => startGame(diff.range)}
-                  className={`group flex flex-col items-center gap-4 p-8 rounded-[2.5rem] border-4 transition-all hover:scale-105 active:scale-95 ${diff.color}`}
+                  className={`group flex flex-col items-center gap-3 p-6 sm:p-8 rounded-card border-4 transition-all hover:scale-105 active:scale-95 ${diff.color}`}
                 >
-                  <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{diff.label}</span>
+                  <span className="text-xs font-black uppercase tracking-widest opacity-60">{diff.label}</span>
                   <span className="text-4xl font-black">{diff.range}</span>
                 </button>
               ))}
@@ -344,28 +301,28 @@ export const MarbleCounting = () => {
             onReplay={() => startGame(difficulty)}
           />
         ) : currentQuestion ? (
-          <div className="w-full max-w-6xl flex flex-col gap-8 h-full italic">
+          <div className="w-full max-w-6xl flex flex-col gap-3 sm:gap-6 h-full min-h-0 italic">
             {/* Header Stats */}
-            <div className="flex items-center justify-between px-10 py-6 bg-surface/80 backdrop-blur-xl rounded-[3rem] border-4 border-border shrink-0">
-              <div className="flex items-center gap-6">
-                <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white border-2 border-white">
-                  <Activity size={24} />
+            <div className="flex items-center justify-between px-4 sm:px-10 py-3 sm:py-5 bg-surface/80 backdrop-blur-xl rounded-card border-4 border-border shrink-0">
+              <div className="flex items-center gap-3 sm:gap-6">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary flex items-center justify-center text-white border-2 border-white">
+                  <Activity size={20} />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Question</span>
-                  <span className="text-2xl font-black text-text tabular-nums leading-none mt-1">
+                  <span className="text-xl sm:text-2xl font-black text-text tabular-nums leading-none mt-1">
                     {currentIndex + 1} / {totalQuestions}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-4 bg-slate-800 px-8 py-4 rounded-[2rem]">
-                <Trophy size={20} className="text-amber-400" />
-                <span className="text-2xl font-black text-white tabular-nums leading-none">SCORE: {score}</span>
+              <div className="flex items-center gap-2 sm:gap-4 bg-slate-800 px-4 sm:px-8 py-2.5 sm:py-4 rounded-2xl sm:rounded-[2rem]">
+                <Trophy size={18} className="text-amber-400" />
+                <span className="text-base sm:text-2xl font-black text-white tabular-nums leading-none">SCORE: {score}</span>
               </div>
             </div>
 
-            {/* Game Stage */}
-            <div className="flex-1 bg-surface rounded-[4rem] relative overflow-hidden border-none group" ref={containerRef}>
+            {/* Game Stage (marbles only — controls live cleanly below so they never overlap) */}
+            <div className="flex-1 min-h-[240px] bg-surface rounded-card relative overflow-hidden border-2 border-border group" ref={containerRef}>
               <div className="tool-grid-bg opacity-20 pointer-events-none" />
 
               {/* Marbles */}
@@ -391,40 +348,6 @@ export const MarbleCounting = () => {
                 ))}
               </AnimatePresence>
 
-              {/* Question & Options */}
-              <div className="absolute bottom-12 left-0 right-0 flex flex-col items-center gap-8 pointer-events-none z-30">
-                <div className="px-16 py-4 text-center">
-                  <h2 className="text-4xl font-black text-text tracking-tight leading-none uppercase">
-                    How many{' '}
-                    <span className={`${currentQuestion.targetType.text} px-2 italic underline decoration-4`}>
-                      {currentQuestion.targetType.name}
-                    </span>{' '}
-                    marbles?
-                  </h2>
-                </div>
-
-                <div className="flex gap-4 pointer-events-auto">
-                  {currentQuestion.options.map((opt) => (
-                    <button
-                      key={opt}
-                      onClick={() => handleAnswer(opt)}
-                      disabled={Boolean(feedback)}
-                      className={`w-24 h-24 rounded-3xl text-4xl font-black transition-all active:scale-90 border-4 tabular-nums ${
-                        feedback
-                          ? opt === currentQuestion.targetCount
-                            ? 'bg-emerald-500 border-emerald-400 text-white'
-                            : selectedOption === opt
-                            ? 'bg-rose-500 border-rose-400 text-white'
-                            : 'bg-surface-muted border-border text-slate-300'
-                          : 'bg-surface border-white text-text hover:border-indigo-400 hover:text-primary hover:-translate-y-2'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Feedback Overlay */}
               <AnimatePresence>
                 {feedback && (
@@ -435,18 +358,18 @@ export const MarbleCounting = () => {
                     className="absolute inset-0 flex items-center justify-center pointer-events-none z-40 bg-surface/20 backdrop-blur-sm"
                   >
                     <div
-                      className={`p-16 rounded-[5rem] border-8 flex flex-col items-center gap-6 ${
+                      className={`p-10 sm:p-16 rounded-card border-8 flex flex-col items-center gap-4 sm:gap-6 ${
                         feedback.isCorrect
                           ? 'bg-emerald-500 text-white border-white/20'
                           : 'bg-rose-500 text-white border-white/20'
                       }`}
                     >
                       {feedback.isCorrect ? (
-                        <CheckCircle2 size={120} strokeWidth={2.5} />
+                        <CheckCircle2 size={84} strokeWidth={2.5} className="sm:w-[120px] sm:h-[120px]" />
                       ) : (
-                        <XCircle size={120} strokeWidth={2.5} />
+                        <XCircle size={84} strokeWidth={2.5} className="sm:w-[120px] sm:h-[120px]" />
                       )}
-                      <span className="text-6xl font-black uppercase tracking-tighter italic">
+                      <span className="text-4xl sm:text-6xl font-black uppercase tracking-tighter italic">
                         {feedback.isCorrect ? 'Correct!' : 'Try Again'}
                       </span>
                     </div>
@@ -454,9 +377,42 @@ export const MarbleCounting = () => {
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Question & Options (non-overlapping bottom bar) */}
+            <div className="shrink-0 flex flex-col items-center gap-3 sm:gap-4 bg-surface-muted rounded-[2rem] border-2 border-border p-4">
+              <h2 className="text-xl sm:text-3xl font-black text-text tracking-tight leading-tight uppercase text-center">
+                How many{' '}
+                <span className={`${currentQuestion.targetType.text} px-1 italic underline decoration-4`}>
+                  {currentQuestion.targetType.name}
+                </span>{' '}
+                marbles?
+              </h2>
+
+              <div className="grid grid-cols-4 gap-2 sm:gap-4 w-full max-w-md">
+                {currentQuestion.options.map((opt) => (
+                  <button
+                    key={opt}
+                    onClick={() => handleAnswer(opt)}
+                    disabled={Boolean(feedback)}
+                    className={`min-h-[60px] sm:min-h-[76px] rounded-2xl sm:rounded-3xl text-2xl sm:text-4xl font-black transition-all active:scale-90 border-4 tabular-nums touch-manipulation ${
+                      feedback
+                        ? opt === currentQuestion.targetCount
+                          ? 'bg-emerald-500 border-emerald-400 text-white'
+                          : selectedOption === opt
+                          ? 'bg-rose-500 border-rose-400 text-white'
+                          : 'bg-surface-muted border-border text-slate-300'
+                        : 'bg-surface border-white text-text hover:border-indigo-400 hover:text-primary'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : null}
       </AnimatePresence>
+      </div>
     </ToolPanel>
   );
 };

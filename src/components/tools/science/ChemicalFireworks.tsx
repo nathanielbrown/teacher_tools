@@ -6,7 +6,7 @@ import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { formatFormula, audioEngine } from '@utils';
 import { useLocalStorage, useIsMobile, useAnimationFrame, useCanvasResize, getCanvasPoint } from '@hooks';
-import { HelpSteps, SettingsPanel, SettingsToggle } from '@shared';
+import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
 import { CHEMICALS, ChemicalSpec, wavelengthToRgb } from './ChemicalFireworks/chemicalData';
 import {
   FireworkPellet,
@@ -252,7 +252,7 @@ export const ChemicalFireworks: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Lab Stage + Chemical Selector */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 flex flex-col gap-3 overflow-hidden">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-5 gap-3 overflow-y-auto lg:overflow-hidden">
         {/* Selected Chemical Info + Drop Button */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -381,7 +381,11 @@ export const ChemicalFireworks: React.FC = () => {
                     }}
                     onClick={() => {
                       setSelectedChemId(chem.id);
-                      audioEngine.playTick(soundThemeRef.current);
+                      if (isMobile) {
+                        dropChemical(chem);
+                      } else {
+                        audioEngine.playTick(soundThemeRef.current);
+                      }
                     }}
                     className={`shrink-0 lg:shrink flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border-2 text-left transition-all active:scale-95 min-h-[44px] ${
                       isSelected
@@ -410,28 +414,11 @@ export const ChemicalFireworks: React.FC = () => {
             </div>
           </aside>
         </div>
-      </div>
+      </ToolPanel>
     </div>
   );
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="chemicalfireworks.help.title"
-    titleDefault="How to Use Chemical Fireworks"
-    steps={[
-      {
-        id: 'chemicalfireworks.help.step1',
-        defaultMessage: 'Pick a chemical from the list.',
-      },
-      {
-        id: 'chemicalfireworks.help.step2',
-        defaultMessage: 'Tap the dark sky or drag the chemical into the flame!',
-      },
-      {
-        id: 'chemicalfireworks.help.step3',
-        defaultMessage: 'Watch the firework color and the bright lines on the spectrum bar.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="chemicalfireworks" stepCount={3} />
 );

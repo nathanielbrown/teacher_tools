@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   RotateCcw,
   Trophy,
   Play,
-  X,
   BookOpen
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -13,7 +12,7 @@ import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
 
 import { FormattedMessage } from 'react-intl';
-import { ToolPanel, HelpSteps, WordPanel } from '@shared';
+import { ToolPanel, HelpSteps, WordPanel, ModalDialog } from '@shared';
 import { useIsMobile, useWordLists } from '@hooks';
 
 // 1. Types
@@ -33,16 +32,60 @@ interface FoundPath extends SelectionPath {
 
 // 2. Constants
 const GRID_SIZE = 12;
+const SVG_CELL_SIZE = 100;
+const SVG_VIEWBOX_SIZE = GRID_SIZE * SVG_CELL_SIZE;
+const PILL_THICKNESS = SVG_CELL_SIZE * 0.78;
+const PILL_STROKE_WIDTH = 3.5;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="findtheword.help.title"
-    steps={[
-      { id: 'findtheword.help.step1' },
-      { id: 'findtheword.help.step2' }
-    ]}
-  />
+  <HelpSteps prefix="findtheword" stepCount={2} />
 );
+
+// Selection pill geometry in SVG viewBox coordinates (purely relative to the 12x12 letter grid)
+const getSelectionPillGeometry = (start: GridCell, end: GridCell) => {
+  const x1 = (start.c + 0.5) * SVG_CELL_SIZE;
+  const y1 = (start.r + 0.5) * SVG_CELL_SIZE;
+  const x2 = (end.c + 0.5) * SVG_CELL_SIZE;
+  const y2 = (end.r + 0.5) * SVG_CELL_SIZE;
+  const distance = Math.hypot(x2 - x1, y2 - y1);
+  const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+  const halfThickness = PILL_THICKNESS / 2;
+
+  return {
+    x: -halfThickness,
+    y: -halfThickness,
+    width: distance + PILL_THICKNESS,
+    height: PILL_THICKNESS,
+    rx: halfThickness,
+    transform: `translate(${x1} ${y1}) rotate(${angle})`,
+  };
+};
+
+interface SelectionPillProps {
+  start: GridCell;
+  end: GridCell;
+  isSuccess: boolean;
+  testId: string;
+}
+
+const SelectionPill = ({ start, end, isSuccess, testId }: SelectionPillProps) => {
+  const pill = getSelectionPillGeometry(start, end);
+  return (
+    <rect
+      data-testid={testId}
+      x={pill.x}
+      y={pill.y}
+      width={pill.width}
+      height={pill.height}
+      rx={pill.rx}
+      ry={pill.rx}
+      transform={pill.transform}
+      fill={isSuccess ? 'rgba(16, 185, 129, 0.25)' : 'rgba(79, 70, 229, 0.25)'}
+      stroke={isSuccess ? 'rgba(16, 185, 129, 0.6)' : 'rgba(79, 70, 229, 0.6)'}
+      strokeWidth={PILL_STROKE_WIDTH}
+    />
+  );
+};
 
 // Functions
 const canPlace = (word: string, r: number, c: number, dir: number[], g: string[][]) => {
@@ -125,46 +168,8 @@ export const FindTheWord = () => {
   const [foundPaths, setFoundPaths] = useState<FoundPath[]>([]);
   const [isPanelVisible, setIsPanelVisible] = useState(true);
   const [isBankOpen, setIsBankOpen] = useState(false);
-  const [gridDimensions, setGridDimensions] = useState<{ width: number; height: number; left: number; top: number } | null>(null);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (status !== 'playing') {
-      setGridDimensions(null);
-      return;
-    }
-    
-    let observer: ResizeObserver | null = null;
-    
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        setGridDimensions({
-          width: rect.width,
-          height: rect.height,
-          left: rect.left,
-          top: rect.top
-        });
-      }
-    };
-
-    // Use a small delay to ensure AnimatePresence has mounted the component
-    const timeoutId = setTimeout(() => {
-      if (containerRef.current) {
-        observer = new ResizeObserver(updateDimensions);
-        observer.observe(containerRef.current);
-        window.addEventListener('scroll', updateDimensions, true);
-        updateDimensions();
-      }
-    }, 100);
-
-    return () => {
-      clearTimeout(timeoutId);
-      observer?.disconnect();
-      window.removeEventListener('scroll', updateDimensions, true);
-    };
-  }, [status]);
+  const letterGridRef = useRef<HTMLDivElement>(null);
 
   const startActivity = () => {
     const list = lists.find(l => l.id === selectedListId);
@@ -195,39 +200,19 @@ export const FindTheWord = () => {
   });
 
   const getCellFromEvent = (e: React.PointerEvent<HTMLDivElement>): GridCell | null => {
-    if (!containerRef.current) return null;
-    const rect = containerRef.current.getBoundingClientRect();
+    if (!letterGridRef.current) return null;
+    const rect = letterGridRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
 
     const { clientX, clientY } = e;
     if (clientX === undefined || clientY === undefined) return null;
 
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    
-    // Account for the visual border size. 
-    // Tailwind's border-4/8 are unscaled pixels. They get scaled by ToolPanel.
-    // We can get the actual computed border width for maximum accuracy.
-    const style = window.getComputedStyle(containerRef.current);
-    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
-    const borderTop = parseFloat(style.borderTopWidth) || 0;
-    const borderRight = parseFloat(style.borderRightWidth) || 0;
-    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    const r = Math.floor(((clientY - rect.top) / rect.height) * GRID_SIZE);
+    const c = Math.floor(((clientX - rect.left) / rect.width) * GRID_SIZE);
 
-    const contentWidth = rect.width - borderLeft - borderRight;
-    const contentHeight = rect.height - borderTop - borderBottom;
-    
-    const relativeX = x - borderLeft;
-    const relativeY = y - borderTop;
-    
-    const cellWidth = contentWidth / GRID_SIZE;
-    const cellHeight = contentHeight / GRID_SIZE;
-    
-    const r = Math.floor(relativeY / cellHeight);
-    const c = Math.floor(relativeX / cellWidth);
-    
-    return { 
-      r: Math.max(0, Math.min(GRID_SIZE - 1, r)), 
-      c: Math.max(0, Math.min(GRID_SIZE - 1, c))
+    return {
+      r: Math.max(0, Math.min(GRID_SIZE - 1, r)),
+      c: Math.max(0, Math.min(GRID_SIZE - 1, c)),
     };
   };
 
@@ -318,55 +303,6 @@ export const FindTheWord = () => {
     setSelection(null);
   };
 
-  const getLineStyles = (start: GridCell, end: GridCell, isSuccess = false): React.CSSProperties => {
-    if (!start || !end) return {};
-    
-    const cellWidth = 100 / GRID_SIZE;
-    const cellHeight = 100 / GRID_SIZE;
-    
-    const x1 = (start.c + 0.5) * cellWidth;
-    const y1 = (start.r + 0.5) * cellHeight;
-    const x2 = (end.c + 0.5) * cellWidth;
-    const y2 = (end.r + 0.5) * cellHeight;
-    
-    // Calculate visually correct angle and distance
-    // To handle non-square squashing, we adjust the dy by the aspect ratio of the container if needed
-    // But better to ensure the container IS square.
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    
-    // Use actual visual dimensions for angle if available to prevent squashing effects
-    let angle = Math.atan2(dy, dx) * (180 / Math.PI);
-    let distancePercent = Math.sqrt(dx * dx + dy * dy);
-
-    if (gridDimensions && gridDimensions.width > 0 && gridDimensions.height > 0) {
-      const visualDx = dx * (gridDimensions.width / 100);
-      const visualDy = dy * (gridDimensions.height / 100);
-      angle = Math.atan2(visualDy, visualDx) * (180 / Math.PI);
-      // Distance needs to be relative to the width for the horizontal line transform
-      distancePercent = Math.sqrt(visualDx * visualDx + visualDy * visualDy) / (gridDimensions.width / 100);
-    }
-    
-    const totalWidthPercent = distancePercent + cellWidth;
-    const thicknessPercent = cellHeight * 0.8;
-
-    return {
-      left: `${x1}%`,
-      top: `${y1}%`,
-      width: `${totalWidthPercent}%`,
-      transform: `rotate(${angle}deg) translateX(-${(cellWidth / 2) / totalWidthPercent * 100}%)`,
-      height: `${thicknessPercent}%`,
-      marginTop: `-${thicknessPercent / 2}%`,
-      borderRadius: '999px',
-      backgroundColor: isSuccess ? 'rgba(16, 185, 129, 0.25)' : 'rgba(79, 70, 229, 0.25)',
-      border: isSuccess ? '2px solid rgba(16, 185, 129, 0.6)' : '2px solid rgba(79, 70, 229, 0.6)',
-      pointerEvents: 'none',
-      position: 'absolute' as const,
-      transformOrigin: 'left center',
-      zIndex: 5
-    };
-  };
-
   return (
     <div className={`flex flex-col lg:flex-row h-full w-full italic overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? 'gap-4' : 'gap-8'}`}>
       <AnimatePresence>
@@ -398,8 +334,10 @@ export const FindTheWord = () => {
       </AnimatePresence>
 
       <ToolPanel 
-        baseWidth={isMobile ? (status === 'playing' ? 600 : 800) : (isPanelVisible ? 1200 : 1600)} 
-        baseHeight={isMobile ? (status === 'playing' ? 1100 : 1000) : 800}
+        alignTop
+        fluid
+        baseWidth={isMobile ? 460 : (isPanelVisible ? 1200 : 1600)} 
+        baseHeight={isMobile ? 900 : 800}
       >
         <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden ${isMobile ? 'p-4' : 'p-12'}`}>
           <div className="tool-grid-bg opacity-20 pointer-events-none" />
@@ -412,74 +350,73 @@ export const FindTheWord = () => {
                       <FormattedMessage id="findtheword.title" />
                     </h2>
                  </div>
-                 <button onClick={startActivity} className="px-12 py-6 bg-dark-bg text-white rounded-[2.5rem] font-black text-sm uppercase tracking-widest hover:bg-primary transition-all ">
+                 <button onClick={startActivity} className="px-12 py-6 bg-dark-bg text-white rounded-card font-black text-sm uppercase tracking-widest hover:bg-primary transition-all ">
                     <Play size={24} fill="currentColor" strokeWidth={0} />
                  </button>
               </motion.div>
             ) : status === 'playing' ? (
-              <div className={`flex-1 w-full flex ${isMobile ? 'flex-col items-center' : 'flex-row'} gap-6 lg:gap-12 overflow-hidden`}>
-                 <div 
-                    ref={containerRef}
-                    onPointerDown={handleStart}
-                    onPointerMove={handleMove}
-                    onPointerUp={handleEnd}
-                    onPointerCancel={handleCancel}
-                    onPointerLeave={handleCancel}
-                    className="flex-1 aspect-square max-h-full max-w-full bg-surface rounded-[2rem] lg:rounded-[3rem] border-4 lg:border-8 border-white grid touch-none select-none relative overflow-hidden"
-                    style={{ gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`, gridTemplateRows: `repeat(${GRID_SIZE}, 1fr)` }}
+              <div className={`flex-1 min-h-0 w-full flex ${isMobile ? 'flex-col items-center' : 'flex-row items-center'} gap-6 lg:gap-12 overflow-hidden`}>
+                 <div
+                   className="flex-1 self-stretch min-w-0 min-h-0 flex items-center justify-center"
+                   style={{ containerType: 'size' }}
                  >
-                    {foundPaths.map((path, i) => (
-                      <div key={i} style={getLineStyles(path.start, path.end, true)} />
-                    ))}
-                    {selection && <div style={getLineStyles(selection.start, selection.end, false)} />}
-                    {grid.map((row, r) => row.map((letter, c) => (
-                      <div key={`${r}-${c}`} className={`flex items-center justify-center font-black text-2xl lg:text-4xl text-text z-10 pointer-events-none transition-all ${isDragging ? 'opacity-40' : ''}`}>
-                        {letter}
-                      </div>
-                    )))}
-
+                   <div
+                     className="bg-surface rounded-card border-4 lg:border-8 border-white overflow-hidden"
+                     style={{ width: '100cqmin', height: '100cqmin' }}
+                   >
+                     <div
+                       ref={letterGridRef}
+                       data-testid="findtheword-letter-grid"
+                       onPointerDown={handleStart}
+                       onPointerMove={handleMove}
+                       onPointerUp={handleEnd}
+                       onPointerCancel={handleCancel}
+                       className="relative w-full h-full grid touch-none select-none"
+                       style={{
+                         gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`,
+                         gridTemplateRows: `repeat(${GRID_SIZE}, 1fr)`,
+                       }}
+                     >
+                       <svg
+                         data-testid="findtheword-selection-overlay"
+                         className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
+                         viewBox={`0 0 ${SVG_VIEWBOX_SIZE} ${SVG_VIEWBOX_SIZE}`}
+                         aria-hidden="true"
+                       >
+                         {foundPaths.map((path, i) => (
+                           <SelectionPill
+                             key={`${path.word}-${i}`}
+                             start={path.start}
+                             end={path.end}
+                             isSuccess={true}
+                             testId="findtheword-found-pill"
+                           />
+                         ))}
+                         {selection && (
+                           <SelectionPill
+                             start={selection.start}
+                             end={selection.end}
+                             isSuccess={false}
+                             testId="findtheword-active-pill"
+                           />
+                         )}
+                       </svg>
+                       {grid.map((row, r) => row.map((letter, c) => (
+                         <div
+                           key={`${r}-${c}`}
+                           className={`flex items-center justify-center font-black leading-none text-text z-10 pointer-events-none transition-opacity ${isDragging ? 'opacity-40' : ''}`}
+                           style={{ fontSize: 'clamp(0.75rem, 4.8cqmin, 2.5rem)' }}
+                         >
+                           {letter}
+                         </div>
+                       )))}
+                     </div>
+                   </div>
                  </div>
   
-                 {/* Mobile Word Bank Overlay - Moved outside grid to avoid pointer event interference */}
-                 <AnimatePresence>
-                    {isMobile && isBankOpen && (
-                      <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setIsBankOpen(false)}
-                        className="absolute inset-0 z-50 bg-dark-bg/60 backdrop-blur-md flex items-center justify-center p-4"
-                      >
-                         <motion.div 
-                           initial={{ scale: 0.9, y: 20 }}
-                           animate={{ scale: 1, y: 0 }}
-                           exit={{ scale: 0.9, y: 20 }}
-                           className="bg-surface rounded-[2rem] p-6 w-full max-w-xs overflow-hidden flex flex-col"
-                           onClick={e => e.stopPropagation()}
-                         >
-                           <div className="flex items-center justify-between mb-4 border-b-2 border-border pb-2">
-                              <h4 className="text-[10px] font-black text-primary/70 uppercase tracking-widest">
-                                <FormattedMessage id="findtheword.label.bank" />
-                              </h4>
-                              <button onClick={() => setIsBankOpen(false)} className="p-1 hover:bg-slate-50 rounded-lg transition-all">
-                                <X size={20} className="text-neutral-400" />
-                              </button>
-                           </div>
-                           <div className="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-2">
-                              {targetWords.map((word, i) => (
-                                <div key={i} className={`p-3 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${foundWords.includes(word) ? 'bg-emerald-500 text-white line-through opacity-50' : 'bg-background text-neutral-400 border-2 border-border'}`}>
-                                  {word}
-                                </div>
-                              ))}
-                           </div>
-                         </motion.div>
-                      </motion.div>
-                    )}
-                 </AnimatePresence>
-
                  {!isMobile ? (
-                   <div className="w-[300px] h-full flex flex-col gap-4 lg:gap-6">
-                      <div className="flex-1 bg-surface/80 backdrop-blur-md rounded-[2rem] lg:rounded-[3rem] p-4 lg:p-8 border-4 border-border  flex flex-col overflow-hidden">
+                   <div className="w-[300px] shrink-0 h-full flex flex-col gap-4 lg:gap-6">
+                      <div className="flex-1 bg-surface/80 backdrop-blur-md rounded-card p-4 lg:p-8 border-card border-border  flex flex-col overflow-hidden">
                          <div className="flex items-center justify-between mb-4 lg:mb-6 border-b-2 border-border pb-2 lg:pb-4">
                             <h4 className="text-[8px] lg:text-[10px] font-black text-primary/70 uppercase tracking-widest">
                               <FormattedMessage id="findtheword.label.bank" />
@@ -496,7 +433,7 @@ export const FindTheWord = () => {
                       </div>
                    </div>
                  ) : (
-                   <div className="w-full">
+                   <div className="w-full shrink-0">
                      <button 
                         onClick={() => setIsBankOpen(true)}
                         className="w-full flex items-center justify-between px-8 py-6 bg-surface border-4 border-border rounded-[2rem] active:scale-95 transition-all group"
@@ -518,7 +455,7 @@ export const FindTheWord = () => {
               </div>
             ) : (
               <motion.div key="win" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center gap-12">
-                 <div className="w-40 h-40 bg-dark-bg rounded-[3rem] flex items-center justify-center text-emerald-400  border-8 border-white">
+                 <div className="w-40 h-40 bg-dark-bg rounded-card flex items-center justify-center text-emerald-400  border-8 border-white">
                     <Trophy size={100} strokeWidth={1.5} />
                  </div>
                  <div className="space-y-4 text-center">
@@ -529,7 +466,7 @@ export const FindTheWord = () => {
                        <FormattedMessage id="findtheword.label.found" />: {targetWords.length}
                     </p>
                  </div>
-                 <button onClick={resetTool} className="px-16 py-8 bg-primary text-white rounded-[2.5rem] font-black text-2xl uppercase tracking-widest hover:bg-primary/90 transition-all  flex items-center gap-4 italic">
+                 <button onClick={resetTool} className="px-16 py-8 bg-primary text-white rounded-card font-black text-2xl uppercase tracking-widest hover:bg-primary/90 transition-all  flex items-center gap-4 italic">
                     <RotateCcw size={32} strokeWidth={3} /> <FormattedMessage id="typinggame.label.restart" />
                  </button>
               </motion.div>
@@ -537,6 +474,32 @@ export const FindTheWord = () => {
           </AnimatePresence>
         </div>
       </ToolPanel>
+
+      <ModalDialog
+        isOpen={isMobile && isBankOpen}
+        onClose={() => setIsBankOpen(false)}
+        maxWidthClass="max-w-sm"
+        title={
+          <span className="text-sm font-black uppercase tracking-widest">
+            <FormattedMessage id="findtheword.label.bank" /> ({foundWords.length}/{targetWords.length})
+          </span>
+        }
+      >
+        <div className="grid grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto">
+          {targetWords.map((word, i) => (
+            <div
+              key={i}
+              className={`p-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${
+                foundWords.includes(word)
+                  ? 'bg-emerald-500 text-white line-through opacity-50'
+                  : 'bg-background text-text/70 border-2 border-border'
+              }`}
+            >
+              {word}
+            </div>
+          ))}
+        </div>
+      </ModalDialog>
     </div>
   );
 };

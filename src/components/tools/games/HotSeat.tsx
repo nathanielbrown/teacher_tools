@@ -21,8 +21,7 @@ import {
   SettingsPanel,
   WordPanel,
   HelpSteps,
-  SettingsToggle,
-} from '@shared';
+  SettingsToggle, SettingsSection } from '@shared';
 import { useLocalStorage, useIsMobile, useWordLists } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -107,8 +106,14 @@ export const HotSeat: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [duration, settings.soundTheme]);
 
+  const setIsConfigOpenRef = useRef<(open: boolean) => void>(() => {});
+
   const toggleWordPanel = useCallback(() => {
-    setIsWordPanelOpen((prev) => !prev);
+    setIsWordPanelOpen((prev) => {
+      const next = !prev;
+      if (next) setIsConfigOpenRef.current(false);
+      return next;
+    });
   }, []);
 
   const headerActions = useMemo(
@@ -141,6 +146,10 @@ export const HotSeat: React.FC = () => {
     hasConfig: true,
     actions: headerActions,
   });
+
+  useEffect(() => {
+    setIsConfigOpenRef.current = setIsConfigOpen;
+  }, [setIsConfigOpen]);
 
   const handleToggleWordPanelFromHeader = () => {
     if (!isWordPanelOpen && isConfigOpen) {
@@ -221,10 +230,9 @@ export const HotSeat: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="hotseat.settings.duration" defaultMessage="Round Time" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="hotseat.settings.duration" defaultMessage="Round Time" />} className="space-y-3"
+        >
           <div className="grid grid-cols-3 gap-2">
             {DURATION_OPTIONS.map((opt) => {
               const isActive = duration === opt.value;
@@ -250,7 +258,7 @@ export const HotSeat: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         <SettingsToggle
           label={
@@ -283,11 +291,12 @@ export const HotSeat: React.FC = () => {
       />
 
       <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 960 : 800}
+        alignTop
+        baseWidth={isMobile ? 440 : 1200}
+        baseHeight={isMobile ? 860 : 800}
         fluid={true}
       >
-        <div className="w-full h-full flex flex-col items-center justify-between p-6 md:p-10 gap-6 overflow-hidden">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 gap-5 overflow-y-auto">
           <AnimatePresence mode="wait">
             {phase === 'ready' && (
               <motion.div
@@ -458,7 +467,7 @@ export const HotSeat: React.FC = () => {
                           setIsWordHidden(false);
                           audioEngine.playTick(settings.soundTheme);
                         }}
-                        className="w-full max-w-3xl min-h-[240px] md:min-h-[320px] px-8 py-12 rounded-[2.5rem] bg-surface-muted border-4 border-dashed border-border flex flex-col items-center justify-center gap-4 text-text/60 hover:border-primary/40 hover:text-primary transition-all active:scale-[0.99]"
+                        className="w-full max-w-3xl min-h-[240px] md:min-h-[320px] px-8 py-12 rounded-card bg-surface-muted border-4 border-dashed border-border flex flex-col items-center justify-center gap-4 text-text/60 hover:border-primary/40 hover:text-primary transition-all active:scale-[0.99]"
                       >
                         <Eye size={48} strokeWidth={2.5} aria-hidden="true" />
                         <span className="text-2xl md:text-4xl font-black uppercase tracking-wide">
@@ -474,7 +483,7 @@ export const HotSeat: React.FC = () => {
                         initial={{ opacity: 0, scale: 0.92 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.92 }}
-                        className="w-full max-w-4xl min-h-[240px] md:min-h-[320px] px-8 py-12 rounded-[2.5rem] bg-surface border-4 border-border flex items-center justify-center text-center"
+                        className="w-full max-w-4xl min-h-[240px] md:min-h-[320px] px-8 py-12 rounded-card bg-surface border-4 border-border flex items-center justify-center text-center"
                       >
                         <span
                           className={`${wordTextSizeClass} font-black text-text tracking-tight break-words leading-tight select-none`}
@@ -588,32 +597,7 @@ const QUICK_DURATIONS = [
 ] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="hotseat.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'hotseat.help.step1',
-        defaultMessage: 'Pick a word list and a timer.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'hotseat.help.step2',
-        defaultMessage: 'One student sits facing away from the screen.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'hotseat.help.step3',
-        defaultMessage: 'The class gives clues without saying the word.',
-        badgeClassName: 'bg-success-bg text-success',
-      },
-      {
-        id: 'hotseat.help.step4',
-        defaultMessage: 'Tap Got It! for each right answer or Skip to move on.',
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-    ]}
-  />
+  <HelpSteps prefix="hotseat" stepCount={4} />
 );
 
 // Types

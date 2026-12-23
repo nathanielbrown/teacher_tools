@@ -383,7 +383,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 setSelectedAct(e.target.value);
                 setSelectedScene('');
               }}
-              className="px-3 py-2 rounded-xl bg-surface-muted border-2 border-border text-xs font-bold text-text outline-none focus:border-primary max-w-[140px]"
+              className="px-3 py-2 rounded-xl bg-surface-muted border-2 border-border text-base sm:text-xs font-bold text-text outline-none focus:border-primary max-w-[140px]"
             >
               <option value="">
                 {intl.formatMessage({
@@ -407,7 +407,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               })}
               value={selectedScene}
               onChange={(e) => setSelectedScene(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-surface-muted border-2 border-border text-xs font-bold text-text outline-none focus:border-primary max-w-[170px]"
+              className="px-3 py-2 rounded-xl bg-surface-muted border-2 border-border text-base sm:text-xs font-bold text-text outline-none focus:border-primary max-w-[170px]"
             >
               <option value="">
                 {intl.formatMessage({
@@ -499,9 +499,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       </div>
 
       {/* Main Flashcard Stage */}
-      <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto custom-scrollbar">
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar">
         {completedBannerScore !== null ? (
-          <div className="mx-auto w-full max-w-xl rounded-3xl bg-surface-muted border-2 border-success-border p-6 sm:p-8 text-center space-y-5">
+          <div className="mx-auto my-auto w-full max-w-xl rounded-3xl bg-surface-muted border-2 border-success-border p-6 sm:p-8 text-center space-y-5">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-success-bg text-success border-2 border-success-border flex items-center justify-center">
               <Sparkles size={32} />
             </div>
@@ -550,7 +550,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </div>
           </div>
         ) : !currentCard ? (
-          <div className="mx-auto w-full max-w-xl rounded-3xl bg-surface-muted border-2 border-border p-6 sm:p-8 text-center space-y-4">
+          <div className="mx-auto my-auto w-full max-w-xl rounded-3xl bg-surface-muted border-2 border-border p-6 sm:p-8 text-center space-y-4">
             <h2 className="text-xl font-black text-text">
               <FormattedMessage
                 id="learnlines.scenedone.title"
@@ -590,7 +590,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-2xl flex flex-col gap-4">
+          <div className="mx-auto my-auto w-full max-w-2xl flex flex-col gap-4">
             {/* Cue Card */}
             <div className="rounded-3xl bg-surface-muted border-2 border-border p-5 sm:p-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

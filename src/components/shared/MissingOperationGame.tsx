@@ -8,6 +8,7 @@ import { MathNumpad, QuizProgressHeader, QuizResultCard } from './QuizComponents
 import { useSettings } from '../../contexts/SettingsContext';
 import { useToolHeader } from '../../contexts/HeaderContext';
 import { useQuizSession } from '../../hooks/useQuizSession';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { audioEngine } from '../../utils/audio';
 
 export interface MissingQuestion {
@@ -70,6 +71,7 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
   generateQuestion,
 }) => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
   const [difficulty, setDifficulty] = useState(levels[0]?.level ?? 10);
   const [userAnswer, setUserAnswer] = useState('');
 
@@ -179,7 +181,8 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
   };
 
   return (
-    <ToolPanel className="items-center justify-center p-4 lg:p-12 italic">
+    <ToolPanel alignTop fluid baseWidth={isMobile ? 480 : 1200} contentClassName="italic">
+      <div className="flex-1 flex flex-col items-center justify-center w-full h-full min-h-0 overflow-y-auto custom-scrollbar p-4 lg:p-12">
       <AnimatePresence mode="wait">
         {quiz.gameState === 'menu' ? (
           <motion.div
@@ -195,14 +198,14 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
               </h1>
             </div>
 
-            <div className="bg-slate-50/50 p-8 lg:p-16 rounded-[3rem] lg:rounded-[4rem] border-4 border-white grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
+            <div className="bg-slate-50/50 p-8 lg:p-16 rounded-card border-card border-white grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
               {levels.map((opt) => {
                 const style = LEVEL_STYLES[opt.accent];
                 return (
                   <button
                     key={opt.level}
                     onClick={() => startGame(opt.level)}
-                    className={`group relative p-10 lg:p-12 bg-surface rounded-[2.5rem] lg:rounded-[3rem] border-4 border-transparent ${style.borderHover} transition-all hover:scale-[1.02] text-center space-y-4 overflow-hidden`}
+                    className={`group relative p-10 lg:p-12 bg-surface rounded-card border-card border-transparent ${style.borderHover} transition-all hover:scale-[1.02] text-center space-y-4 overflow-hidden`}
                   >
                     <div
                       className={`absolute top-0 right-0 w-32 h-32 ${style.glowBg} rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity`}
@@ -239,7 +242,7 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
             className="w-full max-w-3xl flex flex-col items-center gap-8"
           >
             {current && (
-              <div className="w-full bg-surface p-8 md:p-12 rounded-[3rem] border-4 border-border flex flex-col items-center gap-6">
+              <div className="w-full bg-surface p-8 md:p-12 rounded-card border-card border-border flex flex-col items-center gap-6">
                 <div className="flex items-center justify-center gap-4 md:gap-8 flex-wrap">
                   {renderSlot(0, current.a)}
                   <span className="text-4xl md:text-6xl font-black text-primary">{operator}</span>
@@ -290,6 +293,7 @@ export const MissingOperationGame: React.FC<MissingOperationGameProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </ToolPanel>
   );
 };

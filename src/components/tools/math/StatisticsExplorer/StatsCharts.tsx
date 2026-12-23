@@ -219,22 +219,31 @@ export const DotPlotChart: React.FC<DotPlotProps> = ({
           const isDragging = dragIdx === d.index;
 
           return (
-            <circle
+            <g
               key={`dot-${d.index}`}
-              cx={cx}
-              cy={cy}
-              r={isDragging ? dotR + 2 : dotR}
-              fill={isOutlier ? '#ef4444' : '#3b82f6'}
-              stroke={isOutlier ? '#991b1b' : '#1d4ed8'}
-              strokeWidth={isDragging ? 2.5 : 1.4}
               className="cursor-ew-resize"
               onPointerDown={(ev) => {
                 ev.stopPropagation();
+                try {
+                  svgRef.current?.setPointerCapture?.(ev.pointerId);
+                } catch {
+                  // Ignore synthetic events
+                }
                 setDragIdx(d.index);
               }}
             >
-              <title>{`${d.val}`}</title>
-            </circle>
+              <circle cx={cx} cy={cy} r={18} fill="transparent" />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={isDragging ? dotR + 2 : dotR}
+                fill={isOutlier ? '#ef4444' : '#3b82f6'}
+                stroke={isDragging ? '#991b1b' : isOutlier ? '#991b1b' : '#1d4ed8'}
+                strokeWidth={isDragging ? 2.5 : 1.4}
+              >
+                <title>{`${d.val}`}</title>
+              </circle>
+            </g>
           );
         })}
       </svg>

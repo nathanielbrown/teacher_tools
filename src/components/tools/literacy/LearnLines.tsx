@@ -6,8 +6,7 @@ import {
   RangeSlider,
   SettingsPanel,
   SettingsToggle,
-  ToolPanel,
-} from '@shared';
+  ToolPanel, SettingsSection } from '@shared';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -45,31 +44,7 @@ const DEFAULT_SETTINGS: LearnLinesSettings = {
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="learnlines.help.title"
-    titleDefault="How to Use Learn Lines"
-    steps={[
-      {
-        id: 'learnlines.help.step1',
-        defaultMessage:
-          'Pick a <b>Shakespeare</b> play or <b>Import</b> your own script.',
-      },
-      {
-        id: 'learnlines.help.step2',
-        defaultMessage: 'Choose the <b>Character</b> you are playing.',
-      },
-      {
-        id: 'learnlines.help.step3',
-        defaultMessage:
-          'Listen to the line before yours, say your line, then tap <b>Show My Line</b>.',
-      },
-      {
-        id: 'learnlines.help.step4',
-        defaultMessage:
-          'Tap <b>Correct</b> or <b>Incorrect</b>. Reach 100% and repeat for 200%, 300%, and more!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="learnlines" stepCount={4} />
 );
 
 type ActiveView = 'plays' | 'characters' | 'practice';
@@ -386,13 +361,12 @@ export const LearnLines: React.FC = () => {
           />
 
           {/* Cue Length */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="learnlines.settings.cuelength"
                 defaultMessage="Cue Length"
-              />
-            </span>
+              />}
+          >
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -427,7 +401,7 @@ export const LearnLines: React.FC = () => {
                 />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           {/* Voice Selection */}
           {(toolSettings.matchGender ?? true) ? (
@@ -654,7 +628,6 @@ export const LearnLines: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1140}
         padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
       >
         <div className="w-full h-full flex flex-col min-h-0">
           {view === 'plays' && (

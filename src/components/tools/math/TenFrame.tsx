@@ -1,9 +1,8 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Eye, EyeOff, Minus, Plus, RotateCcw, Shuffle } from 'lucide-react';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { HelpSteps, SettingsSection, SettingsToggle, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import {
@@ -23,51 +22,35 @@ import type {
 } from './TenFrame/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="tenframe.help.title"
-    titleDefault="How to Use Ten Frame"
-    steps={[
-      {
-        id: 'tenframe.help.step1',
-        defaultMessage: 'Pick <b>Ten Frame</b> or <b>Rekenrek</b>, and choose <b>10</b> or <b>20</b>.',
-      },
-      {
-        id: 'tenframe.help.step2',
-        defaultMessage: 'Tap squares to add or remove <b>red</b> and <b>yellow</b> counters.',
-      },
-      {
-        id: 'tenframe.help.step3',
-        defaultMessage: 'In Rekenrek mode, tap any <b>bead</b> to slide beads left or right.',
-      },
-      {
-        id: 'tenframe.help.step4',
-        defaultMessage: 'Use <b>Hide Total</b> and <b>Random</b> for quick counting challenges!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="tenframe" stepCount={4} />
 );
 
 export const TenFrame: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
 
   const [state, setState] = useLocalStorage<TenFrameState>(
     'ten_frame_state',
     createDefaultTenFrameState()
   );
+  const paintRef = useRef<{
+    pointerId: number | null;
+    startIdx: number | null;
+    targetColor: CounterColor | null;
+    hasDragged: boolean;
+    lastPaintedIdx: number | null;
+  }>({ pointerId: null, startIdx: null, targetColor: null, hasDragged: false, lastPaintedIdx: null });
+  const rodDragRef = useRef<{
+    pointerId: number | null;
+    rowIdx: 0 | 1 | null;
+    startX: number;
+    moved: boolean;
+  }>({ pointerId: null, rowIdx: null, startX: 0, moved: false });
 
   const handleReset = useCallback(() => {
     setState(createDefaultTenFrameState());
     audioEngine.playTick(settings.soundTheme);
   }, [setState, settings.soundTheme]);
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: null,
-  });
 
   const frameCounts = getTenFrameCounts(state.cells, state.frameCount);
   const rekenrekCounts = getRekenrekCounts(state.rekenrekRows, state.frameCount);
@@ -75,6 +58,10 @@ export const TenFrame: React.FC = () => {
     state.mode === 'tenframe' ? frameCounts.total : rekenrekCounts.total;
 
   const handleCellClick = (cellIdx: number) => {
+    if (paintRef.current.hasDragged) {
+      paintRef.current.hasDragged = false;
+      return;
+    }
     setState((prev) => {
       const next = [...prev.cells];
       if (next[cellIdx] === prev.activeColor) {
@@ -85,6 +72,64 @@ export const TenFrame: React.FC = () => {
       return { ...prev, cells: next };
     });
     audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleCellPointerDown = (cellIdx: number, e: React.PointerEvent<HTMLButtonElement>) => {
+    const targetColor: CounterColor | null =
+      state.cells[cellIdx] === state.activeColor ? null : state.activeColor;
+    paintRef.current = {
+      pointerId: e.pointerId,
+      startIdx: cellIdx,
+      targetColor,
+      hasDragged: false,
+      lastPaintedIdx: null,
+    };
+  };
+
+  const handleFramePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const paint = paintRef.current;
+    if (paint.pointerId !== e.pointerId || paint.startIdx === null) return;
+    if (typeof document.elementFromPoint !== 'function') return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cell-idx]');
+    if (!hit) return;
+    const idxStr = hit.getAttribute('data-cell-idx');
+    const hoveredIdx = idxStr !== null ? Number(idxStr) : NaN;
+    if (!Number.isFinite(hoveredIdx)) return;
+
+    if (!paint.hasDragged) {
+      if (hoveredIdx === paint.startIdx) return;
+      paint.hasDragged = true;
+      const startIdx = paint.startIdx;
+      const targetColor = paint.targetColor;
+      setState((prev) => {
+        const next = [...prev.cells];
+        next[startIdx] = targetColor;
+        next[hoveredIdx] = targetColor;
+        return { ...prev, cells: next };
+      });
+      paint.lastPaintedIdx = hoveredIdx;
+      audioEngine.playTick(settings.soundTheme);
+      return;
+    }
+
+    if (paint.lastPaintedIdx !== hoveredIdx) {
+      const targetColor = paint.targetColor;
+      setState((prev) => {
+        if (prev.cells[hoveredIdx] === targetColor) return prev;
+        const next = [...prev.cells];
+        next[hoveredIdx] = targetColor;
+        return { ...prev, cells: next };
+      });
+      paint.lastPaintedIdx = hoveredIdx;
+    }
+  };
+
+  const handleFramePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (paintRef.current.pointerId === e.pointerId) {
+      paintRef.current.pointerId = null;
+      paintRef.current.startIdx = null;
+      paintRef.current.lastPaintedIdx = null;
+    }
   };
 
   const handleQuickFill = (count: number) => {
@@ -125,12 +170,59 @@ export const TenFrame: React.FC = () => {
   };
 
   const handleBeadClick = (rowIdx: 0 | 1, beadIdx: number) => {
+    if (rodDragRef.current.moved) {
+      rodDragRef.current.moved = false;
+      return;
+    }
     setState((prev) => {
       const nextRows: [number, number] = [...prev.rekenrekRows] as [number, number];
       nextRows[rowIdx] = setRekenrekRowFromBeadClick(nextRows[rowIdx], beadIdx);
       return { ...prev, rekenrekRows: nextRows };
     });
     audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleRodPointerDown = (rowIdx: 0 | 1, e: React.PointerEvent<HTMLDivElement>) => {
+    rodDragRef.current = {
+      pointerId: e.pointerId,
+      rowIdx,
+      startX: e.clientX,
+      moved: false,
+    };
+  };
+
+  const handleRodPointerMove = (rowIdx: 0 | 1, e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = rodDragRef.current;
+    if (drag.pointerId !== e.pointerId || drag.rowIdx !== rowIdx) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.startX) <= 10) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic events without pointer capture
+      }
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const nextCount = Math.max(
+      0,
+      Math.min(10, Math.round(((e.clientX - rect.left) / rect.width) * 10))
+    );
+    setState((prev) => {
+      if (prev.rekenrekRows[rowIdx] === nextCount) return prev;
+      const nextRows: [number, number] = [...prev.rekenrekRows] as [number, number];
+      nextRows[rowIdx] = nextCount;
+      audioEngine.playTick(settings.soundTheme);
+      return { ...prev, rekenrekRows: nextRows };
+    });
+  };
+
+  const handleRodPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (rodDragRef.current.pointerId === e.pointerId) {
+      rodDragRef.current.pointerId = null;
+      rodDragRef.current.rowIdx = null;
+    }
   };
 
   const adjustRod = (rowIdx: 0 | 1, delta: number) => {
@@ -148,7 +240,10 @@ export const TenFrame: React.FC = () => {
       <div
         key={`frame-${frameIndex}`}
         data-testid={`ten-frame-grid-${frameIndex}`}
-        className="w-full max-w-xl grid grid-cols-5 gap-2 sm:gap-3 p-3 sm:p-4 rounded-3xl border-4 border-text/75 bg-surface-muted"
+        onPointerMove={handleFramePointerMove}
+        onPointerUp={handleFramePointerEnd}
+        onPointerCancel={handleFramePointerEnd}
+        className="w-full max-w-xl grid grid-cols-5 gap-2 sm:gap-3 p-3 sm:p-4 rounded-3xl border-4 border-text/75 bg-surface-muted touch-none select-none"
       >
         {Array.from({ length: 10 }).map((_, offset) => {
           const idx = start + offset;
@@ -157,7 +252,9 @@ export const TenFrame: React.FC = () => {
             <button
               key={`cell-${idx}`}
               type="button"
+              data-cell-idx={idx}
               data-testid={`tenframe-cell-${idx}`}
+              onPointerDown={(e) => handleCellPointerDown(idx, e)}
               onClick={() => handleCellClick(idx)}
               aria-label={`Cell ${idx + 1}`}
               className="aspect-square rounded-2xl border-2 border-border bg-surface flex items-center justify-center transition-colors hover:border-primary/50"
@@ -199,7 +296,14 @@ export const TenFrame: React.FC = () => {
           <Minus size={15} />
         </button>
 
-        <div className="flex-1 relative h-14 sm:h-16 rounded-2xl border-4 border-text/75 bg-surface-muted px-2 sm:px-3 flex items-center justify-between overflow-hidden">
+        <div
+          data-rod-track={rowIdx}
+          onPointerDown={(e) => handleRodPointerDown(rowIdx, e)}
+          onPointerMove={(e) => handleRodPointerMove(rowIdx, e)}
+          onPointerUp={handleRodPointerEnd}
+          onPointerCancel={handleRodPointerEnd}
+          className="flex-1 relative h-14 sm:h-16 rounded-2xl border-4 border-text/75 bg-surface-muted px-2 sm:px-3 flex items-center justify-between overflow-hidden touch-none select-none"
+        >
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 bg-text/30 pointer-events-none" />
 
           {/* Left side beads */}
@@ -211,7 +315,7 @@ export const TenFrame: React.FC = () => {
                 data-testid={`rekenrek-bead-${rowIdx}-${beadIdx}`}
                 onClick={() => handleBeadClick(rowIdx, beadIdx)}
                 aria-label={`Bead ${beadIdx + 1}`}
-                className={`w-7 h-9 sm:w-9 sm:h-11 rounded-full border-2 transition-transform active:scale-95 ${
+                className={`w-8 h-10 sm:w-9 sm:h-11 rounded-full border-2 transition-transform active:scale-95 touch-manipulation ${
                   beadIdx < 5
                     ? 'bg-rose-500 border-rose-700'
                     : 'bg-slate-100 border-slate-600'
@@ -231,7 +335,7 @@ export const TenFrame: React.FC = () => {
                   data-testid={`rekenrek-bead-${rowIdx}-${beadIdx}`}
                   onClick={() => handleBeadClick(rowIdx, beadIdx)}
                   aria-label={`Bead ${beadIdx + 1}`}
-                  className={`w-7 h-9 sm:w-9 sm:h-11 rounded-full border-2 transition-transform active:scale-95 ${
+                  className={`w-8 h-10 sm:w-9 sm:h-11 rounded-full border-2 transition-transform active:scale-95 touch-manipulation ${
                     beadIdx < 5
                       ? 'bg-rose-500 border-rose-700'
                       : 'bg-slate-100 border-slate-600'
@@ -256,17 +360,19 @@ export const TenFrame: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'tenframe.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={null}
+      settingsTitle={intl.formatMessage({ id: 'tenframe.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={540}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="tenframe.settings.mode" defaultMessage="Tool" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="tenframe.settings.mode" defaultMessage="Tool" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               {(['tenframe', 'rekenrek'] as ManipulativeMode[]).map((m) => (
                 <button
@@ -287,12 +393,11 @@ export const TenFrame: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="tenframe.settings.max" defaultMessage="Count Up To" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="tenframe.settings.max" defaultMessage="Count Up To" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               {([1, 2] as FrameCount[]).map((fc) => (
                 <button
@@ -309,7 +414,7 @@ export const TenFrame: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-3">
             <SettingsToggle
@@ -324,15 +429,8 @@ export const TenFrame: React.FC = () => {
             />
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-4 min-h-0">
           {/* Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -539,7 +637,6 @@ export const TenFrame: React.FC = () => {
             )}
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

@@ -194,7 +194,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ sortedEvents, soundTheme }) 
               <span className="text-2xl shrink-0 leading-none">{ev.emoji}</span>
 
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-text truncate">{ev.text}</p>
+                <p className="text-sm font-bold text-text line-clamp-3">{ev.text}</p>
                 {allCorrect && (
                   <p className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                     {formatEventDateRange(ev)}

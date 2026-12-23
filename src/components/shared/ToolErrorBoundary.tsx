@@ -36,7 +36,7 @@ export class ToolErrorBoundary extends Component<ToolErrorBoundaryProps, ToolErr
 
     return (
       <div className="flex-1 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-surface border-4 border-border rounded-[2.5rem] p-8 text-center space-y-6">
+        <div className="max-w-md w-full bg-surface border-card border-border rounded-card p-8 text-center space-y-6">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-caution-bg text-caution flex items-center justify-center">
             <AlertTriangle size={32} />
           </div>

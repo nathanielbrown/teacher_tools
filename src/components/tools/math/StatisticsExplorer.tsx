@@ -10,6 +10,7 @@ import {
 import {
   HelpSteps,
   RangeSlider,
+  SegmentedControl,
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
@@ -72,32 +73,7 @@ const DEFAULT_A = DATASET_PRESETS[1].valuesA;
 const DEFAULT_B = DATASET_PRESETS[1].valuesB;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="statsexplorer.help.title"
-    titleDefault="How to Use Statistics Explorer"
-    steps={[
-      {
-        id: 'statsexplorer.help.step1',
-        defaultMessage:
-          'Pick a preset dataset, add single numbers, or paste a comma- or space-separated list.',
-      },
-      {
-        id: 'statsexplorer.help.step2',
-        defaultMessage:
-          'Drag dots left or right on the Dot Plot to see how outliers pull the Mean fulcrum away from the Median.',
-      },
-      {
-        id: 'statsexplorer.help.step3',
-        defaultMessage:
-          'Switch between All, Dot, Box, Histogram, and Stem-and-Leaf views from the header bar.',
-      },
-      {
-        id: 'statsexplorer.help.step4',
-        defaultMessage:
-          'Open Settings to adjust histogram bins, toggle 1.5×IQR outlier fences, switch Sample vs Population Std Dev, or enable Dataset B comparison.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="statsexplorer" stepCount={4} />
 );
 
 export const StatisticsExplorer: React.FC = () => {
@@ -227,28 +203,46 @@ export const StatisticsExplorer: React.FC = () => {
   }, [setValuesA, setValuesB]);
 
   const headerActions = useMemo(
-    () => (
-      <div className="flex items-center gap-0.5 bg-surface-muted p-1 rounded-xl border border-border overflow-x-auto max-w-[60vw]">
-        {CHART_VIEWS.map((view) => (
-          <button
-            key={view}
-            type="button"
-            onClick={() => setSettings((prev) => ({ ...prev, chartView: view }))}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
-              settings.chartView === view
-                ? 'bg-primary text-white'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            <FormattedMessage
-              id={`statsexplorer.chart.${view}`}
-              defaultMessage={VIEW_LABELS[view]}
-            />
-          </button>
-        ))}
-      </div>
-    ),
-    [setSettings, settings.chartView]
+    () =>
+      isMobile ? (
+        <select
+          value={settings.chartView}
+          onChange={(e) =>
+            setSettings((prev) => ({ ...prev, chartView: e.target.value as ChartView }))
+          }
+          aria-label={intl.formatMessage({
+            id: 'statsexplorer.chart.select',
+            defaultMessage: 'Chart view',
+          })}
+          className="min-h-[38px] max-w-[160px] rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-base font-bold text-text"
+        >
+          {CHART_VIEWS.map((view) => (
+            <option key={view} value={view}>
+              {intl.formatMessage({
+                id: `statsexplorer.chart.${view}`,
+                defaultMessage: VIEW_LABELS[view],
+              })}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <SegmentedControl
+          value={settings.chartView}
+          onChange={(view) => setSettings((prev) => ({ ...prev, chartView: view }))}
+          className="gap-0.5 overflow-x-auto max-w-[60vw]"
+          buttonClassName="px-2.5 whitespace-nowrap"
+          options={CHART_VIEWS.map((view) => ({
+            value: view,
+            label: (
+              <FormattedMessage
+                id={`statsexplorer.chart.${view}`}
+                defaultMessage={VIEW_LABELS[view]}
+              />
+            ),
+          }))}
+        />
+      ),
+    [intl, isMobile, setSettings, settings.chartView]
   );
 
   useToolHeader({
@@ -280,7 +274,6 @@ export const StatisticsExplorer: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-3 sm:p-5">
         <div className="w-full max-w-6xl mx-auto flex flex-col gap-4">

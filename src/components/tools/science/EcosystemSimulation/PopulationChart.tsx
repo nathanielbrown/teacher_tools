@@ -67,7 +67,7 @@ export const PopulationChart: React.FC<PopulationChartProps> = ({ history, label
   const lastY = (val: number) => PAD_TOP + plotH - (val / maxVal) * plotH;
 
   return (
-    <div className="bg-surface rounded-[var(--radius-inner)] border-2 border-border p-2.5 sm:p-3 flex flex-col gap-1.5 h-32 sm:h-36 lg:h-40 shrink-0">
+    <div className="bg-surface rounded-[var(--radius-inner)] border-2 border-border p-2.5 sm:p-3 flex flex-col gap-1.5 h-24 sm:h-32 lg:h-40 shrink-0">
       <div className="flex items-center justify-between gap-2 px-1">
         <span className="text-[10px] font-black text-text/70 uppercase tracking-widest">
           {labels.title}

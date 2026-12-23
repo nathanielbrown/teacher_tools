@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
+import { ToolPanel, SettingsPanel, HelpSteps, SettingsSection } from '@shared';
 import { useLocalStorage, useIsMobile } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -248,10 +248,9 @@ export const TargetNumber: React.FC = () => {
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
         {/* Difficulty */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="targetnumber.settings.level" defaultMessage="Level" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="targetnumber.settings.level" defaultMessage="Level" />} className="space-y-3"
+        >
           <div className="grid grid-cols-1 gap-2">
             {DIFFICULTY_OPTIONS.map((opt) => {
               const isActive = difficulty === opt.id;
@@ -279,13 +278,12 @@ export const TargetNumber: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Timer */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="targetnumber.settings.timer" defaultMessage="Timer" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="targetnumber.settings.timer" defaultMessage="Timer" />} className="space-y-3"
+        >
           <div className="grid grid-cols-4 gap-2">
             {TIMER_OPTIONS.map((opt) => {
               const isActive = timerDuration === opt.value;
@@ -308,12 +306,13 @@ export const TargetNumber: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
       </SettingsPanel>
 
       <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 1000 : 800}
+        alignTop
+        baseWidth={isMobile ? 440 : 1200}
+        baseHeight={isMobile ? 900 : 800}
         fluid={true}
       >
         <div className="w-full h-full flex flex-col items-center justify-between p-5 md:p-8 gap-5 overflow-y-auto custom-scrollbar">
@@ -624,32 +623,7 @@ const TIMER_OPTIONS = [
 ] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="targetnumber.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'targetnumber.help.step1',
-        defaultMessage: 'Look at the target number at the top.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'targetnumber.help.step2',
-        defaultMessage: 'Tap a number, pick +, −, ×, or ÷, then tap a second number.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'targetnumber.help.step3',
-        defaultMessage: 'Use each tile once to make the target number.',
-        badgeClassName: 'bg-success-bg text-success',
-      },
-      {
-        id: 'targetnumber.help.step4',
-        defaultMessage: 'Tap Undo to go back or Show Answer to see one way.',
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-    ]}
-  />
+  <HelpSteps prefix="targetnumber" stepCount={4} />
 );
 
 // Types

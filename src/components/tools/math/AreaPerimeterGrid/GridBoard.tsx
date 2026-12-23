@@ -130,7 +130,6 @@ export const GridBoard: React.FC<GridBoardProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onPointerLeave={handlePointerUp}
     >
       {/* Grid cells */}
       {grid.map((row, r) =>

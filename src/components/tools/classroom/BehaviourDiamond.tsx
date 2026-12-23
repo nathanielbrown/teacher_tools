@@ -71,16 +71,7 @@ const HEADER_INFO = (
   </div>
 );
 
-const HELP_CONTENT = (
-  <HelpSteps
-    steps={[
-      { content: <>Choose a <b>Class</b> from the menu in the top bar.</> },
-      { content: <>Drag and drop student cards anywhere on the <b>diamond</b>.</> },
-      { content: <>Click the <b>Up</b> or <b>Down</b> arrow on a card to move a student quickly.</> },
-      { content: <>Open <b>Settings</b> to edit level names, colors, or reset everyone.</> },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="behaviourdiamond" stepCount={4} />;
 
 const DEFAULT_CUSTOM_LEVELS: CustomLevelSettings[] = DEFAULT_LEVELS.map(d => ({
   id: d.id,
@@ -126,15 +117,15 @@ export const BehaviourDiamond = () => {
     return level.label;
   }, [intl]);
 
-  // Calculate dynamic card width based on the longest name in the loaded class, respecting 3x size on mobile
+  // Calculate dynamic card width based on the longest name in the loaded class
   const cardWidth = useMemo(() => {
-    if (studentsList.length === 0) return '90px';
+    if (studentsList.length === 0) return '110px';
     const maxLen = Math.max(...studentsList.map(s => s.length));
     if (isMobile) {
-      const calculatedWidth = Math.max(190, maxLen * 20 + 80);
+      const calculatedWidth = Math.max(150, Math.min(240, maxLen * 9 + 96));
       return `${calculatedWidth}px`;
     }
-    const calculatedWidth = Math.max(90, maxLen * 8.5 + 46);
+    const calculatedWidth = Math.max(110, maxLen * 8.5 + 54);
     return `${calculatedWidth}px`;
   }, [studentsList, isMobile]);
 
@@ -355,11 +346,11 @@ export const BehaviourDiamond = () => {
         side="left"
         title={intl.formatMessage({ id: 'behaviourdiamond.settings', defaultMessage: 'Configuration' })}
       >
-        <div className="space-y-1 overflow-y-auto max-h-[calc(100vh-120px)] pr-1.5 custom-scrollbar">
+        <div className="space-y-3 pr-1.5">
           {levelSettings.map((level, index) => (
             <div
               key={level.id}
-              className="flex flex-col gap-1 py-1 border-b border-border last:border-b-0"
+              className="flex flex-col gap-2 py-2 border-b border-border last:border-b-0"
             >
               {/* Top Row: Number on Left, Name Input on Right */}
               <div className="flex items-center gap-2.5">
@@ -370,25 +361,27 @@ export const BehaviourDiamond = () => {
                   type="text"
                   value={getLevelLabel(level)}
                   onChange={(e) => handleUpdateLevelText(level.id, e.target.value)}
-                  className="flex-1 px-3 py-1 bg-background border-2 border-slate-900 rounded-xl text-xs font-bold text-text outline-none animate-none"
+                  className="flex-1 px-3 py-2 bg-background border-2 border-slate-900 rounded-xl text-base sm:text-xs font-bold text-text outline-none animate-none"
                   placeholder={intl.formatMessage({ id: `behaviourdiamond.level.${level.id}`, defaultMessage: 'Level Name' })}
                 />
               </div>
 
-              {/* Bottom Row: Compact Color Presets (Aligned with Input) */}
-              <div className="flex gap-1.5 items-center justify-between pl-[36px] pr-1 py-1">
+              {/* Bottom Row: Color Presets */}
+              <div className="flex flex-wrap gap-2 items-center pl-[34px] py-1">
                 {COLOR_PRESETS.map((color) => (
                   <button
                     key={color}
+                    type="button"
                     onClick={() => handleUpdateLevelColor(level.id, color)}
-                    className={`w-5 h-5 rounded-full border-2 transition-all ${level.color === color ? 'border-slate-900 scale-110' : 'border-transparent hover:scale-105'
+                    className={`w-8 h-8 rounded-full border-2 transition-all ${level.color === color ? 'border-slate-900 scale-110' : 'border-transparent hover:scale-105'
                       }`}
                     style={{ backgroundColor: color }}
+                    aria-label={`Set color ${color}`}
                   />
                 ))}
 
                 {/* Custom Color Selector Bubble */}
-                <div className="relative w-5 h-5 rounded-full overflow-hidden border-2 border-border flex items-center justify-center hover:scale-105 shrink-0">
+                <div className="relative w-8 h-8 rounded-full overflow-hidden border-2 border-border flex items-center justify-center hover:scale-105 shrink-0">
                   <input
                     type="color"
                     value={level.color.startsWith('var(') ? '#cbd5e1' : level.color}
@@ -407,9 +400,11 @@ export const BehaviourDiamond = () => {
           RIGHT: MAIN CONTENT AREA (Behaviour Diamond Flex Row Stack)
           ======================================================== */}
       <ToolPanel
-        className={`${isConfigOpen && isMobile ? 'hidden' : 'flex-1'} p-6 relative overflow-hidden`}
+        baseWidth={isMobile ? 440 : 1200}
+        alignTop
         fluid={true}
       >
+        <div className="flex-1 w-full h-full min-h-0 flex flex-col p-3 sm:p-6 overflow-y-auto custom-scrollbar">
         {selectedClassId === 'blank' || studentsList.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
             <div className="w-16 h-16 bg-surface-muted border-4 border-slate-900 rounded-full flex items-center justify-center text-3xl mb-4">💎</div>
@@ -421,11 +416,12 @@ export const BehaviourDiamond = () => {
             </p>
           </div>
         ) : (
-          <div className="flex-1 w-full flex flex-col gap-2 items-center overflow-y-auto pr-1">
+          <div className="flex-1 w-full flex flex-col gap-2.5 items-center">
             {levelSettings.map((level) => {
               const slotsInLevel = studentsByLevel[level.id] || [];
               
               const getLevelLayout = (id: string) => {
+                if (isMobile) return { width: '100%' };
                 if (id === 'ready_to_learn') return { flex: '2.6 2.6 0%', minHeight: '140px', width: '100%' };
                 if (id === 'great_job' || id === 'warning') return { flex: '1.26 1.26 0%', minHeight: '81px', width: '90%' };
                 return { flex: '0.8 0.8 0%', minHeight: '45px', width: '80%' };
@@ -435,7 +431,7 @@ export const BehaviourDiamond = () => {
               return (
                 <div
                   key={level.id}
-                  className="flex-1 flex flex-col md:flex-row md:items-center gap-2 md:gap-4 py-1.5 px-3 md:px-4 rounded-2xl border-[3px] border-slate-900 transition-all select-none"
+                  className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 py-2 px-3 md:px-4 rounded-2xl border-[3px] border-slate-900 transition-all select-none"
                   style={{
                     backgroundColor: `${level.color}15`,
                     borderColor: level.color,
@@ -445,23 +441,23 @@ export const BehaviourDiamond = () => {
                   {/* Level Label Badge */}
                   <div className="flex items-center gap-2 shrink-0 md:w-40">
                     <span
-                      className="px-6 py-2 lg:px-4 lg:py-1.5 text-[30px] lg:text-xs font-black text-white uppercase tracking-widest rounded-full border-2 border-slate-900"
+                      className="px-3.5 py-1 text-xs font-black text-white uppercase tracking-widest rounded-full border-2 border-slate-900"
                       style={{ backgroundColor: level.color }}
                     >
                       {getLevelLabel(level)}
                     </span>
-                    <span className="text-[24px] lg:text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    <span className="text-xs font-black text-slate-400 uppercase tracking-widest">
                       ({slotsInLevel.filter(Boolean).length})
                     </span>
                   </div>
 
                   {/* Student Cards Flex-Wrap Container */}
-                  <div className="flex-1 flex flex-wrap gap-x-2.5 gap-y-0.5 items-center">
+                  <div className="flex-1 flex flex-wrap gap-2 items-center">
                     {slotsInLevel.map((slotItem, slotIndex) => {
                       return (
                         <div
                           key={`slot-${level.id}-${slotIndex}`}
-                          className="inline-flex items-center shrink-0 h-[60px] lg:h-[30px] relative"
+                          className="inline-flex items-center shrink-0 h-[44px] lg:h-[32px] relative"
                           style={{ width: cardWidth }}
                         >
                           <AnimatePresence>
@@ -485,6 +481,7 @@ export const BehaviourDiamond = () => {
             })}
           </div>
         )}
+        </div>
       </ToolPanel>
 
     </div>
@@ -518,7 +515,7 @@ const StudentCard: React.FC<StudentCardProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.8 }}
       transition={{ type: "spring", damping: 25, stiffness: 300 }}
-      className="absolute inset-0 flex items-center bg-surface border-[3px] border-slate-900 rounded-xl text-[30px] lg:text-[10px] font-black text-text transition-all select-none p-1.5 lg:p-1 justify-between gap-1 hover:scale-105 active:scale-95"
+      className="absolute inset-0 flex items-center bg-surface border-[3px] border-slate-900 rounded-xl text-xs lg:text-[11px] font-black text-text transition-all select-none p-0.5 lg:p-1 justify-between gap-0.5"
       style={{
         borderColor: color
       }}
@@ -527,14 +524,14 @@ const StudentCard: React.FC<StudentCardProps> = ({
       <button
         onClick={() => onShift('up')}
         disabled={isAtTop}
-        className="text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 p-0.5 rounded transition-all disabled:opacity-20 disabled:pointer-events-none flex items-center justify-center shrink-0 active:scale-90"
+        className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 p-1 rounded-lg transition-all disabled:opacity-20 disabled:pointer-events-none flex items-center justify-center shrink-0 active:scale-90"
         title="Move Up"
       >
-        <ChevronUp size={isMobile ? 24 : 13} strokeWidth={4} />
+        <ChevronUp size={isMobile ? 20 : 13} strokeWidth={4} />
       </button>
 
       {/* Name in the Center */}
-      <span className="truncate min-w-0 font-black text-center px-1 flex-1 uppercase tracking-wider">
+      <span className="truncate min-w-0 font-black text-center px-0.5 flex-1 uppercase tracking-wider">
         {name}
       </span>
 
@@ -542,10 +539,10 @@ const StudentCard: React.FC<StudentCardProps> = ({
       <button
         onClick={() => onShift('down')}
         disabled={isAtBottom}
-        className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-0.5 rounded transition-all disabled:opacity-20 disabled:pointer-events-none flex items-center justify-center shrink-0 active:scale-90"
+        className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1 rounded-lg transition-all disabled:opacity-20 disabled:pointer-events-none flex items-center justify-center shrink-0 active:scale-90"
         title="Move Down"
       >
-        <ChevronDown size={isMobile ? 24 : 13} strokeWidth={4} />
+        <ChevronDown size={isMobile ? 20 : 13} strokeWidth={4} />
       </button>
     </motion.div>
   );

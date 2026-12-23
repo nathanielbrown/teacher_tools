@@ -63,7 +63,7 @@ export const getInputPinPosition = (
   if (count <= 1) {
     return { x, y: node.y };
   }
-  return { x, y: pinIndex === 0 ? node.y - 14 : node.y + 14 };
+  return { x, y: pinIndex === 0 ? node.y - 18 : node.y + 18 };
 };
 
 export const getOutputPinPosition = (node: CircuitNode): { x: number; y: number } => {

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Download, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
+import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel, SettingsSection } from '@shared';
 import { useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -19,28 +19,7 @@ import {
 import type { OrganizerState, OrganizerTemplateId } from './GraphicOrganizer/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="graphicorganizer.help.title"
-    titleDefault="How to Use Graphic Organizer"
-    steps={[
-      {
-        id: 'graphicorganizer.help.step1',
-        defaultMessage: 'Pick a layout like <b>Venn</b>, <b>T-Chart</b>, <b>KWL</b>, or <b>Mind Map</b>.',
-      },
-      {
-        id: 'graphicorganizer.help.step2',
-        defaultMessage: 'Type an idea, pick a color, and click <b>Add</b>.',
-      },
-      {
-        id: 'graphicorganizer.help.step3',
-        defaultMessage: '<b>Drag</b> cards into any group and tap any heading to rename it.',
-      },
-      {
-        id: 'graphicorganizer.help.step4',
-        defaultMessage: 'Open <b>Settings</b> for starter examples or to export a CSV list.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="graphicorganizer" stepCount={4} />
 );
 
 const TEMPLATE_LABELS: Record<OrganizerTemplateId, { id: string; defaultMessage: string }> = {
@@ -242,10 +221,12 @@ export const GraphicOrganizer: React.FC = () => {
         <button
           type="button"
           onClick={handleClearNotes}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-rose-300 hover:text-rose-500 transition-all active:scale-95"
+          className="min-h-[36px] min-w-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-rose-300 hover:text-rose-500 transition-all active:scale-95"
         >
           <Trash2 size={14} />
-          <FormattedMessage id="graphicorganizer.action.clear" defaultMessage="Clear Cards" />
+          <span className="hidden sm:inline">
+            <FormattedMessage id="graphicorganizer.action.clear" defaultMessage="Clear Cards" />
+          </span>
         </button>
       ) : null,
     [hasNotes, handleClearNotes]
@@ -266,10 +247,9 @@ export const GraphicOrganizer: React.FC = () => {
         title={intl.formatMessage({ id: 'graphicorganizer.settings.title', defaultMessage: 'Settings' })}
       >
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="graphicorganizer.settings.layout" defaultMessage="Layout" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="graphicorganizer.settings.layout" defaultMessage="Layout" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {TEMPLATE_ORDER.map((tpl) => {
                 const active = activeTemplate === tpl;
@@ -289,7 +269,7 @@ export const GraphicOrganizer: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           <div className="space-y-3">
             <SettingsToggle
@@ -318,13 +298,12 @@ export const GraphicOrganizer: React.FC = () => {
             />
           </div>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage
+          <SettingsSection
+            label={<FormattedMessage
                 id="graphicorganizer.settings.examples"
                 defaultMessage="Starter Examples"
-              />
-            </span>
+              />}
+          >
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
@@ -349,7 +328,7 @@ export const GraphicOrganizer: React.FC = () => {
                 />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
           <button
             type="button"
@@ -368,7 +347,6 @@ export const GraphicOrganizer: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1140}
         padding={isMobile ? 12 : 24}
-        className="p-3 sm:p-5 bg-surface text-text border-border"
       >
         <div className="w-full h-full flex flex-col gap-3 min-h-0">
           {/* Top Bar: Template Tabs + Add Idea Form */}
@@ -407,9 +385,9 @@ export const GraphicOrganizer: React.FC = () => {
                   id: 'graphicorganizer.input.placeholder',
                   defaultMessage: 'Add idea...',
                 })}
-                className="flex-1 min-w-[140px] sm:w-52 px-3 py-2 rounded-xl bg-surface-muted border-2 border-border focus:border-primary text-sm font-bold text-text outline-none"
+                className="flex-1 min-w-[140px] sm:w-52 px-3 py-2 rounded-xl bg-surface-muted border-2 border-border focus:border-primary text-base sm:text-xs font-bold text-text outline-none"
               />
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 {NOTE_COLORS.map((color) => {
                   const isSelected = selectedColor === color;
                   return (
@@ -419,7 +397,7 @@ export const GraphicOrganizer: React.FC = () => {
                       onClick={() => setSelectedColor(color)}
                       aria-label={`Color ${color}`}
                       style={{ backgroundColor: color }}
-                      className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                      className={`w-8 h-8 rounded-full border-2 transition-transform ${
                         isSelected ? 'border-text scale-110' : 'border-transparent opacity-80 hover:opacity-100'
                       }`}
                     />

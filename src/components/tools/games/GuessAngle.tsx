@@ -3,9 +3,8 @@ import { motion } from 'framer-motion';
 import { Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, SettingsToggle, HelpSteps } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { HelpSteps, SettingsSection, SettingsToggle, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import { AngleDisplay } from './GuessAngle/AngleDisplay';
@@ -20,7 +19,6 @@ import {
 export const GuessAngle: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile();
 
   const [maxDegrees, setMaxDegrees] = useLocalStorage<GuessAngleMax>(
     'guessangle_max_degrees',
@@ -58,13 +56,6 @@ export const GuessAngle: React.FC = () => {
     startNewAngle(maxDegrees, randomRotation);
     audioEngine.playTick(settings.soundTheme);
   }, [maxDegrees, randomRotation, settings.soundTheme, startNewAngle]);
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: null,
-  });
 
   const handleAddGuess = (value: number) => {
     const order = nextOrderRef.current;
@@ -109,12 +100,19 @@ export const GuessAngle: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage id="guessangle.settings.max_angle" defaultMessage="Max Angle" />
-          </label>
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={null}
+      mobileBaseWidth={440}
+      desktopBaseWidth={1200}
+      mobileBaseHeight={900}
+      desktopBaseHeight={800}
+      settings={
+        <>
+          <SettingsSection
+          label={<FormattedMessage id="guessangle.settings.max_angle" defaultMessage="Max Angle" />} className="space-y-3"
+        >
           <div className="grid grid-cols-3 gap-2">
             {ANGLE_RANGE_OPTIONS.map((deg) => {
               const isActive = maxDegrees === deg;
@@ -135,7 +133,7 @@ export const GuessAngle: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         <SettingsToggle
           label={
@@ -147,14 +145,10 @@ export const GuessAngle: React.FC = () => {
           isOn={randomRotation}
           onToggle={handleToggleRotation}
         />
-      </SettingsPanel>
-
-      <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 1000 : 800}
-        fluid={true}
-      >
-        <div className="w-full h-full flex flex-col lg:flex-row gap-4 md:gap-6 p-4 sm:p-5 md:p-6 min-h-0 overflow-hidden">
+        </>
+      }
+    >
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col lg:flex-row gap-4 md:gap-6 p-3 sm:p-5 md:p-6 overflow-y-auto">
           {/* Angle Visual Stage */}
           <div className="flex flex-col items-center justify-center gap-3 shrink-0 lg:w-[340px] xl:w-[380px]">
             <AngleDisplay
@@ -211,8 +205,7 @@ export const GuessAngle: React.FC = () => {
             />
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };
 
@@ -224,26 +217,5 @@ const pickRotation = (rotate: boolean): number =>
 const ANGLE_RANGE_OPTIONS: readonly GuessAngleMax[] = [90, 180, 360];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="guessangle.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'guessangle.help.step1',
-        defaultMessage: 'Look at the angle between the two lines.',
-      },
-      {
-        id: 'guessangle.help.step2',
-        defaultMessage: 'Type one or more guesses in degrees and add them to the list.',
-      },
-      {
-        id: 'guessangle.help.step3',
-        defaultMessage: 'Click <b>Show Answer</b> to see the exact angle and closest guess.',
-      },
-      {
-        id: 'guessangle.help.step4',
-        defaultMessage: 'Open <b>Settings</b> to change max degrees (90°, 180°, or 360°).',
-      },
-    ]}
-  />
+  <HelpSteps prefix="guessangle" stepCount={4} />
 );

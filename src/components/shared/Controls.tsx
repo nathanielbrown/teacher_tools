@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Pause, Play, X, LucideIcon } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
@@ -37,7 +38,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
       <button
         onClick={() => onPageChange(Math.max(1, safeCurrent - 1))}
         disabled={safeCurrent === 1}
-        className="p-2 rounded-xl bg-surface border border-border text-slate-400 disabled:opacity-30 transition-all hover:bg-slate-50 active:scale-95"
+        className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-xl bg-surface border border-border text-slate-400 disabled:opacity-30 transition-all hover:bg-slate-50 active:scale-95"
         aria-label="Previous page"
       >
         <ChevronLeft size={16} />
@@ -54,7 +55,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
       <button
         onClick={() => onPageChange(Math.min(totalPages, safeCurrent + 1))}
         disabled={safeCurrent >= totalPages}
-        className="p-2 rounded-xl bg-surface border border-border text-slate-400 disabled:opacity-30 transition-all hover:bg-slate-50 active:scale-95"
+        className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 rounded-xl bg-surface border border-border text-slate-400 disabled:opacity-30 transition-all hover:bg-slate-50 active:scale-95"
         aria-label="Next page"
       >
         <ChevronRight size={16} />
@@ -113,15 +114,17 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
           </span>
         )}
       </div>
-      <div
-        className={`relative h-3 rounded-full overflow-hidden ${
-          dark ? 'bg-white/10' : 'bg-surface-muted'
-        }`}
-      >
+      <div className="relative h-10 flex items-center">
         <div
-          className={`h-full rounded-full transition-all duration-100 ${accentColorClass}`}
-          style={{ width: `${percent}%` }}
-        />
+          className={`relative w-full h-3 rounded-full overflow-hidden ${
+            dark ? 'bg-white/10' : 'bg-surface-muted'
+          }`}
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-100 ${accentColorClass}`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
         <input
           type="range"
           min={min}
@@ -129,7 +132,7 @@ export const RangeSlider: React.FC<RangeSliderProps> = ({
           step={step}
           value={value}
           onChange={(e) => onChange(parseFloat(e.target.value))}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer touch-pan-y"
         />
       </div>
     </div>
@@ -263,44 +266,51 @@ export const ModalDialog: React.FC<ModalDialogProps> = ({
   title,
   children,
   maxWidthClass = 'max-w-lg',
-}) => (
-  <AnimatePresence>
-    {isOpen && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[120] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4"
-        onClick={onClose}
-      >
+}) => {
+  const modal = (
+    <AnimatePresence>
+      {isOpen && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 12 }}
-          className={`w-full ${maxWidthClass} bg-surface rounded-[2.5rem] border-4 border-white p-6 md:p-8 max-h-[90vh] overflow-y-auto custom-scrollbar`}
-          onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[120] bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={onClose}
         >
-          {title && (
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
-              <h3 className="text-lg font-black text-text uppercase tracking-tight">{title}</h3>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-xl bg-surface-muted hover:bg-slate-200 text-slate-500 transition-all active:scale-90"
-                aria-label="Close"
-              >
-                <X size={16} strokeWidth={2.5} />
-              </button>
-            </div>
-          )}
-          {children}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            className={`w-full ${maxWidthClass} bg-surface rounded-main border-card border-white p-6 md:p-8 max-h-[90vh] overflow-y-auto custom-scrollbar`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {title && (
+              <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
+                <h3 className="text-lg font-black text-text uppercase tracking-tight">{title}</h3>
+                <button
+                  onClick={onClose}
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2.5 rounded-xl bg-surface-muted hover:bg-slate-200 text-slate-500 transition-all active:scale-90"
+                  aria-label="Close"
+                >
+                  <X size={16} strokeWidth={2.5} />
+                </button>
+              </div>
+            )}
+            {children}
+          </motion.div>
         </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+      )}
+    </AnimatePresence>
+  );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modal, document.body);
+  }
+  return modal;
+};
 
 interface ThemeIconProps {
-  isEarlyYears: boolean;
+  useEmoji: boolean;
   emoji?: string;
   icon: LucideIcon;
   iconSize?: number;
@@ -311,10 +321,10 @@ interface ThemeIconProps {
 }
 
 /**
- * Renders an emoji in Early Years theme and a Lucide icon in other themes.
+ * Renders an emoji when `useEmoji` is true (Primary theme) and a Lucide icon otherwise.
  */
 export const ThemeIcon: React.FC<ThemeIconProps> = ({
-  isEarlyYears,
+  useEmoji,
   emoji = '🛠️',
   icon: Icon,
   iconSize = 20,
@@ -323,10 +333,92 @@ export const ThemeIcon: React.FC<ThemeIconProps> = ({
   strokeWidth = 2.5,
   style,
 }) =>
-  isEarlyYears ? (
+  useEmoji ? (
     <span className={emojiClassName} aria-hidden="true">
       {emoji}
     </span>
   ) : (
     <Icon size={iconSize} className={iconClassName} strokeWidth={strokeWidth} style={style} aria-hidden="true" />
   );
+
+export interface SettingsSectionProps {
+  label: ReactNode;
+  children: ReactNode;
+  className?: string;
+  labelClassName?: string;
+}
+
+/**
+ * Standardized labeled section wrapper for tool settings sidebars.
+ */
+export const SettingsSection: React.FC<SettingsSectionProps> = ({
+  label,
+  children,
+  className = '',
+  labelClassName = '',
+}) => (
+  <div className={`space-y-2 ${className}`}>
+    <label
+      className={`text-[10px] font-black uppercase tracking-widest text-text/50 block ${labelClassName}`}
+    >
+      {label}
+    </label>
+    {children}
+  </div>
+);
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  icon?: ReactNode;
+  ariaLabel?: string;
+}
+
+export interface SegmentedControlProps<T extends string> {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly SegmentedOption<T>[];
+  size?: 'sm' | 'md';
+  className?: string;
+  buttonClassName?: string;
+}
+
+/**
+ * Compact segmented pill toggle for switching between mutually exclusive modes or tabs.
+ */
+export function SegmentedControl<T extends string>({
+  value,
+  onChange,
+  options,
+  size = 'sm',
+  className = '',
+  buttonClassName = '',
+}: SegmentedControlProps<T>) {
+  const sizeClass = size === 'md' ? 'px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider' : 'px-3 py-1 rounded-lg text-xs font-bold';
+
+  return (
+    <div
+      className={`flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-border ${className}`}
+    >
+      {options.map((option) => {
+        const isActive = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-label={option.ariaLabel}
+            onClick={() => onChange(option.value)}
+            className={`${sizeClass} flex items-center justify-center gap-1 transition-colors ${
+              isActive
+                ? 'bg-primary text-white'
+                : 'text-text/70 hover:text-text'
+            } ${buttonClassName}`}
+          >
+            {option.icon}
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

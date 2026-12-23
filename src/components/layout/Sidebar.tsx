@@ -4,6 +4,10 @@ import { ChevronRight, ChevronDown, ChevronLeft, Home, LucideIcon } from 'lucide
 import { useIntl } from 'react-intl';
 import { ThemeIcon } from '@shared';
 import { Tool, sectionKeyMap } from '@data/tools';
+import { VALID_TABS_REVERSE_MAP, buildLocalizedPathname } from '@hooks/useAppRoute';
+import { handleSpaLinkClick } from '@utils';
+import { useSettings } from '@contexts/SettingsContext';
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '../../i18n';
 import logo from '../../assets/ClassRex_logo.png';
 
 export interface ToolGroup {
@@ -16,7 +20,7 @@ export interface ToolGroup {
 
 interface SidebarProps {
   isMobile: boolean;
-  isEarlyYears: boolean;
+  isPrimary: boolean;
   sidebarMode: 'hidden' | 'full';
   setSidebarMode: (mode: 'hidden' | 'full') => void;
   themeColor: string;
@@ -29,7 +33,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isMobile,
-  isEarlyYears,
+  isPrimary,
   sidebarMode,
   setSidebarMode,
   themeColor,
@@ -40,18 +44,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
 }) => {
   const intl = useIntl();
+  const { settings } = useSettings();
+  const locale: Locale = isSupportedLocale(settings.language) ? settings.language : DEFAULT_LOCALE;
+  const homeHref = buildLocalizedPathname('/', locale);
 
   return (
     <aside
       className={`fixed ${
-        isMobile ? 'top-24 bottom-6' : 'inset-y-4'
-      } left-4 z-50 glass-card rounded-[3rem] transition-all duration-700 cubic-bezier(0.4, 0, 0.2, 1) flex flex-col ${
+        isMobile
+          ? 'top-20 md:top-32 bottom-2 md:bottom-4 left-2 md:left-10'
+          : 'inset-y-4 left-4'
+      } z-50 glass-card rounded-main border-card border-white transition-all duration-700 cubic-bezier(0.4, 0, 0.2, 1) flex flex-col ${
         sidebarMode === 'hidden' ? '-translate-x-[120%]' : 'translate-x-0'
-      } w-80`}
+      } w-80 max-w-[calc(100vw-2rem)]`}
     >
-      <div className="flex items-center p-4 justify-between">
-        <button
-          onClick={() => onNavigate('home')}
+      <div className="h-16 md:h-24 px-5 flex items-center justify-between shrink-0">
+        <a
+          href={homeHref}
+          onClick={(e) => handleSpaLinkClick(e, () => onNavigate('home'))}
           className="flex items-center transition-all active:scale-95 group gap-3"
           title="Go to Dashboard"
         >
@@ -64,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="h-10 w-auto object-contain"
           />
           <span className="text-2xl font-medium text-text tracking-tighter">ClassRex</span>
-        </button>
+        </a>
 
         <button
           onClick={() => setSidebarMode('hidden')}
@@ -73,7 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-label="Hide Sidebar"
         >
           <ThemeIcon
-            isEarlyYears={isEarlyYears}
+            useEmoji={isPrimary}
             emoji="👈"
             emojiClassName="text-2xl"
             icon={ChevronLeft}
@@ -102,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <div className="flex items-center gap-2">
                       <ThemeIcon
-                        isEarlyYears={isEarlyYears}
+                        useEmoji={isPrimary}
                         emoji={group.emoji || '🛠️'}
                         emojiClassName="text-sm"
                         icon={group.icon}
@@ -135,17 +145,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       {group.items.map((tool) => {
                         const isActive = tool.id === currentTool;
+                        const itemMainSection = 'mainSection' in tool ? tool.mainSection : '';
+                        const itemHref =
+                          tool.id === 'home'
+                            ? homeHref
+                            : buildLocalizedPathname(
+                                `/${VALID_TABS_REVERSE_MAP[itemMainSection] || 'TeacherTools'}/${tool.id}`,
+                                locale
+                              );
                         return (
-                          <button
-                            key={`${tool.id}-${'mainSection' in tool ? tool.mainSection : ''}-${
+                          <a
+                            key={`${tool.id}-${itemMainSection}-${
                               'section' in tool ? tool.section : ''
                             }`}
-                            onClick={() => onNavigate(tool.id)}
-                            className={`group relative flex items-center transition-all duration-300 w-full px-4 py-1.5 space-x-3 rounded-2xl ${
+                            href={itemHref}
+                            onClick={(e) => handleSpaLinkClick(e, () => onNavigate(tool.id))}
+                            className={`group relative flex items-center transition-all duration-300 w-full px-4 py-2.5 lg:py-1.5 space-x-3 rounded-2xl ${
                               isActive
                                 ? `bg-${themeColor} text-white scale-[1.02] z-10`
                                 : `hover:bg-surface/60 text-text/70 ${
-                                    isEarlyYears ? '' : `hover:text-${themeColor}`
+                                    isPrimary ? '' : `hover:text-${themeColor}`
                                   }`
                             }`}
                             aria-current={isActive ? 'page' : undefined}
@@ -156,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               }`}
                             >
                               <ThemeIcon
-                                isEarlyYears={isEarlyYears}
+                                useEmoji={isPrimary}
                                 emoji={tool.emoji || '🛠️'}
                                 emojiClassName="text-2xl leading-none"
                                 icon={tool.icon}
@@ -170,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 defaultMessage: tool.name,
                               })}
                             </span>
-                          </button>
+                          </a>
                         );
                       })}
                     </motion.div>
@@ -183,13 +202,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       <div className="p-4 border-t border-border flex justify-center">
-        <button
-          onClick={() => onNavigate('home')}
+        <a
+          href={homeHref}
+          onClick={(e) => handleSpaLinkClick(e, () => onNavigate('home'))}
           className="p-3 text-text/40 hover:text-indigo-500 transition-all rounded-2xl hover:bg-background active:scale-90"
           title="Go to Dashboard"
+          aria-label="Go to Dashboard"
         >
           <Home size={24} strokeWidth={3} />
-        </button>
+        </a>
       </div>
     </aside>
   );

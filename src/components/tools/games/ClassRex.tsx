@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { ArrowDown, ArrowUp, Gamepad2, Trophy, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { FormattedMessage } from 'react-intl';
-import { HelpSteps } from '@shared';
+import { HelpSteps, ToolPanel } from '@shared';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
@@ -31,6 +31,7 @@ export const ClassRex: React.FC = () => {
   const canvasSizeRef = useRef<{ width: number; height: number }>({ width: 900, height: 360 });
   const highScoreRef = useRef(highScore);
   const soundThemeRef = useRef(settings.soundTheme);
+  const gameOverAtRef = useRef<number>(0);
 
   useEffect(() => {
     highScoreRef.current = highScore;
@@ -64,6 +65,9 @@ export const ClassRex: React.FC = () => {
         audioEngine.playTick(soundThemeRef.current);
       }
     } else if (world.phase === 'START' || world.phase === 'GAMEOVER') {
+      if (world.phase === 'GAMEOVER' && Date.now() - gameOverAtRef.current < 400) {
+        return;
+      }
       startGame();
     }
   }, [startGame]);
@@ -106,6 +110,7 @@ export const ClassRex: React.FC = () => {
         audioEngine.playSuccess(soundThemeRef.current);
       }
       if (outcome.didCrash) {
+        gameOverAtRef.current = Date.now();
         setGameState('GAMEOVER');
         if (outcome.score > highScoreRef.current) {
           setHighScore(outcome.score);
@@ -152,7 +157,7 @@ export const ClassRex: React.FC = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-warning-bg border-2 border-warning-border">
+      <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-warning-bg border-2 border-warning-border">
         <Trophy size={14} className="text-warning" aria-hidden="true" />
         <span className="text-[11px] font-black uppercase tracking-wider text-warning">
           <FormattedMessage id="classrex.hud.best" defaultMessage="Best" />
@@ -170,7 +175,7 @@ export const ClassRex: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 flex flex-col gap-3 sm:gap-4 h-full w-full min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface p-3 sm:p-5 lg:p-6 overflow-hidden">
+    <ToolPanel scalable={false} contentClassName="gap-3 sm:gap-4 p-3 sm:p-5 lg:p-6 overflow-hidden">
       {/* Compact HUD Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -305,11 +310,16 @@ export const ClassRex: React.FC = () => {
             type="button"
             onPointerDown={(e) => {
               e.preventDefault();
+              e.currentTarget.setPointerCapture?.(e.pointerId);
               handleDuckChange(true);
             }}
-            onPointerUp={() => handleDuckChange(false)}
+            onPointerUp={(e) => {
+              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+              handleDuckChange(false);
+            }}
             onPointerCancel={() => handleDuckChange(false)}
-            onPointerLeave={() => handleDuckChange(false)}
             disabled={gameState !== 'PLAYING'}
             className="flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-2xl bg-surface-muted border-2 border-border text-text font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40 touch-none"
           >
@@ -330,31 +340,10 @@ export const ClassRex: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </ToolPanel>
   );
 };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="classrex.help.title"
-    titleDefault="How to Play ClassRex"
-    steps={[
-      {
-        id: 'classrex.help.step1',
-        defaultMessage: 'Press Space, Up Arrow, or tap Jump to leap over cacti.',
-      },
-      {
-        id: 'classrex.help.step2',
-        defaultMessage: 'Hold Down Arrow or Duck to dodge flying dinosaurs.',
-      },
-      {
-        id: 'classrex.help.step3',
-        defaultMessage: 'The game speeds up as your score grows.',
-      },
-      {
-        id: 'classrex.help.step4',
-        defaultMessage: 'Try to beat your Best Score!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="classrex" stepCount={4} />
 );

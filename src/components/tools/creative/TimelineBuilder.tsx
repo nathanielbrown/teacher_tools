@@ -21,9 +21,9 @@ import * as htmlToImage from 'html-to-image';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
-import { useLocalStorage, useIsMobile } from '@hooks';
-import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
-import { audioEngine, downloadBlob, downloadDataUrl } from '@utils';
+import { useLocalStorage, useIsMobile, useResizeObserver } from '@hooks';
+import { ToolPanel, SettingsPanel, SegmentedControl, HelpSteps } from '@shared';
+import { audioEngine, downloadBlob, downloadDataUrl, readFileAsText } from '@utils';
 import {
   DEFAULT_EVENTS,
   DEFAULT_TITLE,
@@ -55,40 +55,7 @@ import { QuizView } from './TimelineBuilder/QuizView';
 export type { TimelineEvent };
 
 const TIMELINE_HELP = (
-  <HelpSteps
-    titleId="timeline.help.title"
-    titleDefault="How to Use Timeline Builder"
-    steps={[
-      {
-        id: 'timeline.help.step1',
-        defaultMessage: 'Click <b>Add</b> to add an event with a date, color, emoji, and note.',
-        badgeClassName: 'bg-primary/10 text-primary',
-      },
-      {
-        id: 'timeline.help.step2',
-        defaultMessage:
-          'Switch between <b>Even</b> (equal steps) and <b>Scale</b> (true time spacing).',
-        badgeClassName: 'bg-info-bg text-info',
-      },
-      {
-        id: 'timeline.help.step3',
-        defaultMessage:
-          'Open the <b>CSV</b> tab to type or edit lines directly — bad lines turn red and are ignored.',
-        badgeClassName: 'bg-success-bg text-success',
-      },
-      {
-        id: 'timeline.help.step4',
-        defaultMessage:
-          'Use <b>Present</b> for big-screen slides or <b>Quiz</b> to put events in order.',
-        badgeClassName: 'bg-warning-bg text-warning',
-      },
-      {
-        id: 'timeline.help.step5',
-        defaultMessage: 'Click <b>PNG</b> or <b>CSV</b> to save and share your timeline!',
-        badgeClassName: 'bg-primary/10 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="timeline" stepCount={5} />
 );
 
 const slugifyFilename = (name: string): string => {
@@ -177,23 +144,17 @@ export const TimelineBuilder: React.FC = () => {
   });
 
   // Measure scroll container for responsive proportional track width/height
-  useEffect(() => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-
-    const updateSize = () => {
+  useResizeObserver(
+    scrollContainerRef,
+    (el) => {
       const w = el.clientWidth || 800;
       const h = el.clientHeight || 500;
       setContainerSize((prev) =>
         prev.width === w && prev.height === h ? prev : { width: w, height: h }
       );
-    };
-
-    updateSize();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [viewMode, spacing, orientation, isMobile, isConfigOpen]);
+    },
+    [viewMode, spacing, orientation, isMobile, isConfigOpen]
+  );
 
   const sortedEvents = useMemo(
     () => [...events].sort((a, b) => getEventSortValue(a) - getEventSortValue(b)),
@@ -429,13 +390,7 @@ export const TimelineBuilder: React.FC = () => {
   const handleSettingsFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleImportCsvText(reader.result);
-      }
-    };
-    reader.readAsText(file);
+    void readFileAsText(file).then(handleImportCsvText).catch(console.error);
     e.target.value = '';
   };
 
@@ -707,14 +662,12 @@ export const TimelineBuilder: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Tool Board */}
-      {(!isMobile || !isConfigOpen) && (
-        <ToolPanel
-          className="flex-1"
-          baseWidth={isMobile ? 420 : 1180}
-          baseHeight={780}
-          fluid
-          padding={isMobile ? 12 : 20}
-        >
+      <ToolPanel
+        baseWidth={isMobile ? 480 : 1180}
+        baseHeight={780}
+        fluid
+        padding={isMobile ? 12 : 20}
+      >
           <div className="w-full h-full flex flex-col gap-2.5 overflow-hidden p-1 sm:p-2">
             {/* Primary Toolbar: Editable Title + View Tabs + Add Button */}
             <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -731,76 +684,46 @@ export const TimelineBuilder: React.FC = () => {
               />
 
               {/* Mode Tabs */}
-              <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-2xl border border-border">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSoundTheme();
-                    setViewMode('timeline');
-                  }}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors ${
-                    viewMode === 'timeline'
-                      ? 'bg-primary text-white'
-                      : 'text-text/70 hover:text-text'
-                  }`}
-                >
-                  <Columns3 size={13} />
-                  <span>
-                    <FormattedMessage id="timeline.tab.timeline" defaultMessage="Timeline" />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSoundTheme();
-                    setViewMode('csv');
-                  }}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors ${
-                    viewMode === 'csv'
-                      ? 'bg-primary text-white'
-                      : 'text-text/70 hover:text-text'
-                  }`}
-                >
-                  <FileSpreadsheet size={13} />
-                  <span>
-                    <FormattedMessage id="timeline.tab.csv" defaultMessage="CSV" />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSoundTheme();
-                    setViewMode('present');
-                  }}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors ${
-                    viewMode === 'present'
-                      ? 'bg-primary text-white'
-                      : 'text-text/70 hover:text-text'
-                  }`}
-                >
-                  <Presentation size={13} />
-                  <span className="hidden sm:inline">
-                    <FormattedMessage id="timeline.tab.present" defaultMessage="Present" />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSoundTheme();
-                    setViewMode('quiz');
-                  }}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors ${
-                    viewMode === 'quiz'
-                      ? 'bg-primary text-white'
-                      : 'text-text/70 hover:text-text'
-                  }`}
-                >
-                  <ListOrdered size={13} />
-                  <span className="hidden sm:inline">
-                    <FormattedMessage id="timeline.tab.quiz" defaultMessage="Quiz" />
-                  </span>
-                </button>
-              </div>
+              <SegmentedControl
+                value={viewMode}
+                onChange={(nextMode) => {
+                  playSoundTheme();
+                  setViewMode(nextMode);
+                }}
+                size="md"
+                className="rounded-2xl"
+                buttonClassName="px-2.5 text-[11px]"
+                options={[
+                  {
+                    value: 'timeline',
+                    icon: <Columns3 size={13} />,
+                    label: <FormattedMessage id="timeline.tab.timeline" defaultMessage="Timeline" />,
+                  },
+                  {
+                    value: 'csv',
+                    icon: <FileSpreadsheet size={13} />,
+                    label: <FormattedMessage id="timeline.tab.csv" defaultMessage="CSV" />,
+                  },
+                  {
+                    value: 'present',
+                    icon: <Presentation size={13} />,
+                    label: (
+                      <span className="hidden sm:inline">
+                        <FormattedMessage id="timeline.tab.present" defaultMessage="Present" />
+                      </span>
+                    ),
+                  },
+                  {
+                    value: 'quiz',
+                    icon: <ListOrdered size={13} />,
+                    label: (
+                      <span className="hidden sm:inline">
+                        <FormattedMessage id="timeline.tab.quiz" defaultMessage="Quiz" />
+                      </span>
+                    ),
+                  },
+                ]}
+              />
 
               <button
                 type="button"
@@ -897,7 +820,7 @@ export const TimelineBuilder: React.FC = () => {
                 </div>
 
                 {/* Quick Export Buttons */}
-                <div className="flex items-center gap-1.5">
+                <div className="hidden sm:flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={handleExportPNG}
@@ -986,22 +909,21 @@ export const TimelineBuilder: React.FC = () => {
             {viewMode === 'quiz' && (
               <QuizView sortedEvents={sortedEvents} soundTheme={settings.soundTheme} />
             )}
-
-            {/* Single-Event Modal */}
-            <EventFormModal
-              isOpen={isFormOpen}
-              initialEvent={editingEvent}
-              onSave={handleSaveModal}
-              onDelete={(id) => handleDeleteEvent(id)}
-              onClose={() => {
-                playSoundTheme();
-                setIsFormOpen(false);
-              }}
-              onPlayTick={playSoundTheme}
-            />
           </div>
         </ToolPanel>
-      )}
+
+      {/* Single-Event Modal (outside ToolPanel) */}
+      <EventFormModal
+        isOpen={isFormOpen}
+        initialEvent={editingEvent}
+        onSave={handleSaveModal}
+        onDelete={(id) => handleDeleteEvent(id)}
+        onClose={() => {
+          playSoundTheme();
+          setIsFormOpen(false);
+        }}
+        onPlayTick={playSoundTheme}
+      />
     </div>
   );
 };

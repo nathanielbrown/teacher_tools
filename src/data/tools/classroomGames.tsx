@@ -1,26 +1,28 @@
-import { Palette, Users, Eye, HelpCircle, Image as ImageIcon, TrendingUp, Flame, EyeOff, Calculator, ArrowLeftRight, Clock, Compass } from 'lucide-react';
+import { Eye, HelpCircle, Image as ImageIcon, Flame, EyeOff, ArrowLeftRight, ArrowUpDown, SwatchBook, Split, Megaphone, Target, ClockFading, DraftingCompass } from 'lucide-react';
 import type { Tool } from './types';
-import { HigherOrLower } from '../../components/tools/games/HigherOrLower';
-import { RevealWord } from '../../components/tools/literacy/RevealWord';
-import { ImageReveal } from '../../components/tools/games/ImageReveal';
-import { ColourHunt } from '../../components/tools/games/ColourHunt';
-import { WouldYouRather } from '../../components/tools/games/WouldYouRather';
-import { SimonSays } from '../../components/tools/games/SimonSays';
-import { GuessingGame } from '../../components/tools/games/GuessingGame';
-import { HotSeat } from '../../components/tools/games/HotSeat';
-import { WhatsMissing } from '../../components/tools/games/WhatsMissing';
-import { TargetNumber } from '../../components/tools/games/TargetNumber';
-import { MathTugOfWar } from '../../components/tools/games/MathTugOfWar';
-import { GuessTime } from '../../components/tools/games/GuessTime';
-import { GuessAngle } from '../../components/tools/games/GuessAngle';
+import { lazyTool } from './lazyTool';
+
+const HigherOrLower = lazyTool(() => import('../../components/tools/games/HigherOrLower'), 'HigherOrLower');
+const RevealWord = lazyTool(() => import('../../components/tools/literacy/RevealWord'), 'RevealWord');
+const ImageReveal = lazyTool(() => import('../../components/tools/games/ImageReveal'), 'ImageReveal');
+const ColourHunt = lazyTool(() => import('../../components/tools/games/ColourHunt'), 'ColourHunt');
+const WouldYouRather = lazyTool(() => import('../../components/tools/games/WouldYouRather'), 'WouldYouRather');
+const SimonSays = lazyTool(() => import('../../components/tools/games/SimonSays'), 'SimonSays');
+const GuessingGame = lazyTool(() => import('../../components/tools/games/GuessingGame'), 'GuessingGame');
+const HotSeat = lazyTool(() => import('../../components/tools/games/HotSeat'), 'HotSeat');
+const WhatsMissing = lazyTool(() => import('../../components/tools/games/WhatsMissing'), 'WhatsMissing');
+const TargetNumber = lazyTool(() => import('../../components/tools/games/TargetNumber'), 'TargetNumber');
+const MathTugOfWar = lazyTool(() => import('../../components/tools/games/MathTugOfWar'), 'MathTugOfWar');
+const GuessTime = lazyTool(() => import('../../components/tools/games/GuessTime'), 'GuessTime');
+const GuessAngle = lazyTool(() => import('../../components/tools/games/GuessAngle'), 'GuessAngle');
 
 export const classroomGames: Tool[] = [
 // Classroom Games
   { 
     id: 'higherorlower', 
     name: 'Higher Or Lower', 
-    icon: TrendingUp, 
-    emoji: '⬆️', 
+    icon: ArrowUpDown, 
+    emoji: '↕️', 
     mainSection: 'Classroom Games', 
     section: 'Interactive Games', 
     color: '#1e90ff', 
@@ -55,8 +57,8 @@ export const classroomGames: Tool[] = [
   { 
     id: 'colourhunt', 
     name: 'Colour Hunt', 
-    icon: Palette, 
-    emoji: '🔍', 
+    icon: SwatchBook, 
+    emoji: '🌈', 
     mainSection: 'Classroom Games', 
     section: 'Interactive Games', 
     color: '#ff6b81', 
@@ -67,7 +69,7 @@ export const classroomGames: Tool[] = [
   { 
     id: 'wouldyourather', 
     name: 'Would You Rather', 
-    icon: HelpCircle, 
+    icon: Split, 
     emoji: '🤔', 
     mainSection: 'Classroom Games', 
     section: 'Interactive Games', 
@@ -79,7 +81,7 @@ export const classroomGames: Tool[] = [
   { 
     id: 'simonsays', 
     name: 'Simon Says (Classroom)', 
-    icon: Users, 
+    icon: Megaphone, 
     emoji: '🙋', 
     mainSection: 'Classroom Games', 
     section: 'Interactive Games', 
@@ -127,7 +129,7 @@ export const classroomGames: Tool[] = [
   { 
     id: 'targetnumber', 
     name: 'Target Number', 
-    icon: Calculator, 
+    icon: Target, 
     emoji: '🎯', 
     mainSection: 'Classroom Games', 
     section: 'Interactive Games', 
@@ -151,8 +153,8 @@ export const classroomGames: Tool[] = [
   {
     id: 'guesstime',
     name: 'Guess Time',
-    icon: Clock,
-    emoji: '⏱️',
+    icon: ClockFading,
+    emoji: '⌛',
     mainSection: 'Classroom Games',
     section: 'Interactive Games',
     color: '#8b5cf6',
@@ -163,7 +165,7 @@ export const classroomGames: Tool[] = [
   {
     id: 'guessangle',
     name: 'Guess Angle',
-    icon: Compass,
+    icon: DraftingCompass,
     emoji: '📐',
     mainSection: 'Classroom Games',
     section: 'Interactive Games',

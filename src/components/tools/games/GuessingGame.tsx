@@ -169,7 +169,8 @@ export const GuessingGame = () => {
   );
 
   return (
-    <ToolPanel baseWidth={isMobile ? 600 : 1000} baseHeight={isMobile ? 800 : 650} fluid={!isMobile}>
+    <ToolPanel alignTop fluid={true} baseWidth={isMobile ? 440 : 1000} baseHeight={isMobile ? 800 : 650}>
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col items-center justify-center">
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (
           <motion.div
@@ -193,7 +194,7 @@ export const GuessingGame = () => {
                 <button
                   key={key}
                   onClick={() => initGame(key)}
-                  className={`group relative p-6 bg-surface border-4 border-border rounded-[2.5rem] transition-all flex items-center justify-between hover:border-primary/20 active:scale-95 overflow-hidden ${
+                  className={`group relative p-6 bg-surface border-4 border-border rounded-card transition-all flex items-center justify-between hover:border-primary/20 active:scale-95 overflow-hidden ${
                     isMobile ? 'h-32' : 'h-40'
                   }`}
                 >
@@ -236,7 +237,7 @@ export const GuessingGame = () => {
           >
             <div
               className={`flex justify-between items-center w-full bg-surface border-4 border-border ${
-                isMobile ? 'rounded-none px-6 py-4' : 'rounded-[2.5rem] px-10 py-4'
+                isMobile ? 'rounded-none px-6 py-4' : 'rounded-card px-10 py-4'
               }`}
             >
               <div className="flex items-center gap-4">
@@ -266,14 +267,14 @@ export const GuessingGame = () => {
 
             <div
               className={`w-full bg-background border-4 border-white flex flex-col items-center gap-6 relative overflow-hidden ${
-                isMobile ? 'rounded-none p-6' : 'rounded-[2.5rem] p-6 lg:p-8'
+                isMobile ? 'rounded-none p-6' : 'rounded-card p-6 lg:p-8'
               }`}
             >
               <motion.div
                 key={currentIndex}
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="w-48 h-48 lg:w-56 lg:h-56 bg-surface rounded-[3rem] border-4 border-border flex items-center justify-center relative"
+                className="w-48 h-48 lg:w-56 lg:h-56 bg-surface rounded-card border-4 border-border flex items-center justify-center relative"
               >
                 <span className="text-[5rem] lg:text-[6rem] relative z-10 not-italic">
                   {currentQuestion.correctItem.emoji}
@@ -329,6 +330,7 @@ export const GuessingGame = () => {
           />
         )}
       </AnimatePresence>
+      </div>
     </ToolPanel>
   );
 };
@@ -349,25 +351,7 @@ const QUESTIONS_PER_GAME = 10;
 const TIME_PER_QUESTION = 10;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="guessingGame.help.title"
-    titleDefault="How to Play the Guessing Game"
-    steps={[
-      {
-        id: 'guessingGame.help.step1',
-        defaultMessage: 'Select a Topic to start.',
-      },
-      {
-        id: 'guessingGame.help.step2',
-        defaultMessage: 'Look at the Emoji and pick the correct name.',
-      },
-      {
-        id: 'guessingGame.help.step3',
-        defaultMessage: 'Be quick! You only have 10 seconds per question.',
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-    ]}
-  />
+  <HelpSteps prefix="guessingGame" stepCount={3} />
 );
 
 const TOPIC_ITEMS: Record<TopicKey, EmojiItem[]> = {

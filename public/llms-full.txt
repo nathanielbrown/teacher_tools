@@ -1,0 +1,1493 @@
+# ClassRex — Full Tool Reference
+
+> Complete structured guide to all 106 free, offline-ready, privacy-first classroom tools on ClassRex (https://classrex.com/).
+
+## Core Differentiators
+- Free and ad-free for schools, teachers, and students.
+- No student accounts, emails, cookies, or cloud tracking.
+- 100% local browser storage — inherently compliant with COPPA, GDPR, FERPA, and APPs.
+- Works offline as a Progressive Web App (PWA) on interactive whiteboards, Chromebooks, iPads, desktops, and phones.
+- Available in 6 languages: English (`/`), French (`/fr/`), Japanese (`/ja/`), Thai (`/th/`), Vietnamese (`/vi/`), Chinese (`/zh/`).
+- Clean iframe embed mode supported via `?embed=1`.
+
+## Teacher Tools — Time & Scheduling
+
+### Analogue Digital Clock
+- **URL:** https://classrex.com/TeacherTools/clock
+- **Embed URL:** https://classrex.com/TeacherTools/clock?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** teaching clock, analog clock, telling time, analogue clock
+- **Overview:** Analogue Digital Clock is an interactive teaching clock that displays analogue hands, digital time, and natural-language phrases side by side. Teachers can switch between real-time mode and manual edit mode, dragging the hour, minute, and second hands to model telling time, elapsed intervals, and 12- or 24-hour reading.
+- **How to Use:**
+  1. Click Time Now to see the real time, or Set Time to change it.
+  2. Move the clock hands or use the arrows on the numbers.
+  3. The black hand is for hours, the blue hand is for minutes, and the red hand is for seconds.
+- **Localized URLs:** https://classrex.com/TeacherTools/clock | https://classrex.com/fr/TeacherTools/clock | https://classrex.com/ja/TeacherTools/clock | https://classrex.com/th/TeacherTools/clock | https://classrex.com/vi/TeacherTools/clock | https://classrex.com/zh/TeacherTools/clock
+
+### Stopwatch
+- **URL:** https://classrex.com/TeacherTools/stopwatch
+- **Embed URL:** https://classrex.com/TeacherTools/stopwatch?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** lap timer, chronometer, elapsed time
+- **Overview:** Stopwatch is a precision digital lap timer for classroom experiments, PE drills, and timed speaking tasks. Start, pause, and record unlimited split laps with millisecond accuracy, review elapsed history in a clean panel, and export lap times as a CSV file for graphing and data analysis.
+- **How to Use:**
+  1. Click the Main Button to start or pause the stopwatch.
+  2. Use the Flag Icon to record a lap point.
+  3. The History on the right shows your lap times.
+- **Localized URLs:** https://classrex.com/TeacherTools/stopwatch | https://classrex.com/fr/TeacherTools/stopwatch | https://classrex.com/ja/TeacherTools/stopwatch | https://classrex.com/th/TeacherTools/stopwatch | https://classrex.com/vi/TeacherTools/stopwatch | https://classrex.com/zh/TeacherTools/stopwatch
+
+### Countdown
+- **URL:** https://classrex.com/TeacherTools/countdown
+- **Embed URL:** https://classrex.com/TeacherTools/countdown?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** classroom timer, sand timer, visual timer, hourglass, egg timer
+- **Overview:** Countdown is a visual classroom timer built to keep lessons, transitions, and group tasks on track. Choose classic circular, progress bar, sand timer, or flip-clock views, set audible end alarms, and run the built-in wait-time spinner without ads or logins.
+- **How to Use:**
+  1. Use the arrows above and below the numbers to set your time.
+  2. Click the visualization or the main digits to start and pause.
+  3. Open Config to change the Visual Mode (Circle, Sand, Grid, or Rainbow).
+  4. Pick an Alarm Sound to play when the time reaches zero.
+- **Localized URLs:** https://classrex.com/TeacherTools/countdown | https://classrex.com/fr/TeacherTools/countdown | https://classrex.com/ja/TeacherTools/countdown | https://classrex.com/th/TeacherTools/countdown | https://classrex.com/vi/TeacherTools/countdown | https://classrex.com/zh/TeacherTools/countdown
+
+### Exam Clock
+- **URL:** https://classrex.com/TeacherTools/examclock
+- **Embed URL:** https://classrex.com/TeacherTools/examclock?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Year 7–Year 12 (Grades 7–12, Ages 12–18)
+- **Also Known As:** test timer, assessment clock, exam countdown
+- **Overview:** Exam Clock is a structured assessment timer designed for tests, quizzes, and formal school exams. Configure dedicated reading time that transitions automatically into writing time, display multiple simultaneous exams, and trigger subtle warning pulses as finish time approaches.
+- **How to Use:**
+  1. Choose 1 to 4 Exams, edit each Exam Name, and set reading, exam, and warning times.
+  2. Tick Auto-start exam after reading to move straight into the exam when reading ends.
+  3. The single timer shows the next exam to finish, then moves straight into the following exam.
+  4. All exam times appear below the timer and are crossed off as each finishes.
+- **Localized URLs:** https://classrex.com/TeacherTools/examclock | https://classrex.com/fr/TeacherTools/examclock | https://classrex.com/ja/TeacherTools/examclock | https://classrex.com/th/TeacherTools/examclock | https://classrex.com/vi/TeacherTools/examclock | https://classrex.com/zh/TeacherTools/examclock
+
+### Daily Schedule
+- **URL:** https://classrex.com/TeacherTools/dailyschedule
+- **Embed URL:** https://classrex.com/TeacherTools/dailyschedule?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** visual timetable, day plan, agenda, routine
+- **Overview:** Daily Schedule is an interactive visual timetable that helps primary classes follow classroom routines with clarity. Add lessons and transitions for each day of the week, highlight live elapsed progress across the current activity, and store schedules locally in the browser.
+- **How to Use:**
+  1. Switch between Days of the week at the top to manage different schedules.
+  2. Click Add Activity to insert a new lesson. You can set the start and end times manually.
+  3. Tap the Emoji icon to change the visual representation of the activity.
+  4. The schedule highlights the current activity based on your local system clock.
+- **Localized URLs:** https://classrex.com/TeacherTools/dailyschedule | https://classrex.com/fr/TeacherTools/dailyschedule | https://classrex.com/ja/TeacherTools/dailyschedule | https://classrex.com/th/TeacherTools/dailyschedule | https://classrex.com/vi/TeacherTools/dailyschedule | https://classrex.com/zh/TeacherTools/dailyschedule
+
+### Event Calendar
+- **URL:** https://classrex.com/TeacherTools/eventcalendar
+- **Embed URL:** https://classrex.com/TeacherTools/eventcalendar?embed=1
+- **Category:** Teacher Tools > Time & Scheduling
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** school calendar, milestone tracker, term countdown, class calendar
+- **Overview:** Event Calendar is a classroom planning calendar and live milestone countdown tracker in one tool. Switch between a monthly calendar view for school events and real-time countdown cards for excursions, assessments, performances, and end-of-term celebrations.
+- **How to Use:**
+  1. Switch between Calendar View and Countdowns using the buttons.
+  2. Click Add Event to set a name and date for something important coming up.
+  3. In Countdown mode, watch the timers tick down to your events.
+  4. Use the Trash icon to remove events, or the Reset button to clear everything.
+- **Localized URLs:** https://classrex.com/TeacherTools/eventcalendar | https://classrex.com/fr/TeacherTools/eventcalendar | https://classrex.com/ja/TeacherTools/eventcalendar | https://classrex.com/th/TeacherTools/eventcalendar | https://classrex.com/vi/TeacherTools/eventcalendar | https://classrex.com/zh/TeacherTools/eventcalendar
+
+## Teacher Tools — Classroom Management
+
+### Random Group Maker
+- **URL:** https://classrex.com/TeacherTools/groupmaker
+- **Embed URL:** https://classrex.com/TeacherTools/groupmaker?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** random group generator, team maker, pair students, group generator
+- **Overview:** Group Maker is a random student group generator that builds fair pairs, teams, and cooperative groups in seconds. Load saved class lists, choose either a target number of groups or students per group, and reshuffle effortlessly on interactive whiteboards.
+- **How to Use:**
+  1. Select a Class from the menu to see your students.
+  2. Choose Total Groups or Size Limit for your groups.
+  3. Change the number to decide how many groups or students.
+  4. Click Make Groups to shuffle students!
+- **Localized URLs:** https://classrex.com/TeacherTools/groupmaker | https://classrex.com/fr/TeacherTools/groupmaker | https://classrex.com/ja/TeacherTools/groupmaker | https://classrex.com/th/TeacherTools/groupmaker | https://classrex.com/vi/TeacherTools/groupmaker | https://classrex.com/zh/TeacherTools/groupmaker
+
+### Group Score Board
+- **URL:** https://classrex.com/TeacherTools/groupscoreboard
+- **Embed URL:** https://classrex.com/TeacherTools/groupscoreboard?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** team points, house points, class scoreboard, tally board
+- **Overview:** Group Scoreboard is a team points tracker for classroom competitions, house points, and collaborative challenges. Add, rename, or remove groups on the fly, award or subtract points with one tap, and keep scores saved automatically for ongoing lessons.
+- **How to Use:**
+  1. Click the Plus (+) button to add a new group.
+  2. Click a Group Name to change it.
+  3. Use the Plus and Minus buttons to change scores.
+  4. The leader will show a Trophy (🏆) next to their name.
+- **Localized URLs:** https://classrex.com/TeacherTools/groupscoreboard | https://classrex.com/fr/TeacherTools/groupscoreboard | https://classrex.com/ja/TeacherTools/groupscoreboard | https://classrex.com/th/TeacherTools/groupscoreboard | https://classrex.com/vi/TeacherTools/groupscoreboard | https://classrex.com/zh/TeacherTools/groupscoreboard
+
+### Marble Jar Reward
+- **URL:** https://classrex.com/TeacherTools/marblejar
+- **Embed URL:** https://classrex.com/TeacherTools/marblejar?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** reward jar, class rewards, behaviour jar, behavior jar, token jar
+- **Overview:** Marble Jar is a physics-based classroom reward jar for positive reinforcement and whole-class goals. Tap inside the jar to drop marbles, click a marble to remove it, choose different jar styles, and celebrate with a reward moment when the target is reached.
+- **How to Use:**
+  1. Click anywhere inside the jar to drop a marble.
+  2. Click on a single marble to remove it if you made a mistake.
+  3. Set a goal in the settings. When the jar is full, you get a reward!
+  4. You can change the jar style in the settings panel.
+- **Localized URLs:** https://classrex.com/TeacherTools/marblejar | https://classrex.com/fr/TeacherTools/marblejar | https://classrex.com/ja/TeacherTools/marblejar | https://classrex.com/th/TeacherTools/marblejar | https://classrex.com/vi/TeacherTools/marblejar | https://classrex.com/zh/TeacherTools/marblejar
+
+### Emotion Picker
+- **URL:** https://classrex.com/TeacherTools/emotionpicker
+- **Embed URL:** https://classrex.com/TeacherTools/emotionpicker?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** check in, feelings wheel, mood meter
+- **Overview:** Emotion Picker is a quick feelings check-in tool that builds emotional literacy, self-awareness, and empathy. Students tap an emoji that reflects how they feel to display a calm, supportive check-in prompt during morning meetings or restorative chats.
+- **How to Use:**
+  1. Look at the different emojis and choose the one that best matches how you feel right now.
+  2. Click on an Emoji to see it full screen and read the emotion name.
+  3. If you want to pick a different one, click the Reset button in the header or the Change button.
+- **Localized URLs:** https://classrex.com/TeacherTools/emotionpicker | https://classrex.com/fr/TeacherTools/emotionpicker | https://classrex.com/ja/TeacherTools/emotionpicker | https://classrex.com/th/TeacherTools/emotionpicker | https://classrex.com/vi/TeacherTools/emotionpicker | https://classrex.com/zh/TeacherTools/emotionpicker
+
+### Sound Level
+- **URL:** https://classrex.com/TeacherTools/soundlevel
+- **Embed URL:** https://classrex.com/TeacherTools/soundlevel?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** noise meter, classroom volume, decibel meter, bouncy balls, quiet monitor
+- **Overview:** Sound Level is a visual classroom noise meter that uses your device microphone to monitor volume locally with zero recording. Compare the live volume ring with a smooth 2-second rolling average and drag the threshold marker to set clear quiet, partner, or group-work targets.
+- **How to Use:**
+  1. Click Start Monitor to turn on the microphone.
+  2. Drag the Blue Dot on the circle to set the noise limit.
+  3. Pick Alarm to hear a warning sound, Child Alarm for a high sound only kids can hear, or Mute for no sound.
+  4. Try to keep the sound level in the Green!
+- **Localized URLs:** https://classrex.com/TeacherTools/soundlevel | https://classrex.com/fr/TeacherTools/soundlevel | https://classrex.com/ja/TeacherTools/soundlevel | https://classrex.com/th/TeacherTools/soundlevel | https://classrex.com/vi/TeacherTools/soundlevel | https://classrex.com/zh/TeacherTools/soundlevel
+
+### Tournaments
+- **URL:** https://classrex.com/TeacherTools/tournaments
+- **Embed URL:** https://classrex.com/TeacherTools/tournaments?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** bracket generator, knockout bracket, round robin
+- **Overview:** Tournaments is a classroom bracket generator and Elo ranking engine for sports days, spelling bees, debates, and game competitions. Run single-elimination or double-elimination brackets from saved class lists and advance winners automatically with live standings.
+- **How to Use:**
+  1. Choose a Single Elimination, Double Elimination, or Elo Ranking format in setup.
+  2. Load a saved Class List or enter player and team names to seed the bracket.
+  3. Click the winner of each match to advance them automatically through the bracket or update Elo scores.
+  4. Manage multiple brackets from your saved tournaments list and reset whenever you start a new round.
+- **Localized URLs:** https://classrex.com/TeacherTools/tournaments | https://classrex.com/fr/TeacherTools/tournaments | https://classrex.com/ja/TeacherTools/tournaments | https://classrex.com/th/TeacherTools/tournaments | https://classrex.com/vi/TeacherTools/tournaments | https://classrex.com/zh/TeacherTools/tournaments
+
+### Behaviour Diamond
+- **URL:** https://classrex.com/TeacherTools/behaviourdiamond
+- **Embed URL:** https://classrex.com/TeacherTools/behaviourdiamond?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** behavior chart, positive behaviour tracker, choices chart, clip chart
+- **Overview:** Behaviour Diamond is a visual positive behaviour chart that helps students reflect on daily choices and classroom expectations. Move student cards smoothly between custom levels, celebrate progress toward the top tier, and tailor level labels and colors for your class.
+- **How to Use:**
+  1. Select a Class from the menu in the top bar to load your student cards.
+  2. Click the Up or Down arrow on a student card to move them between behaviour levels.
+  3. Review daily choices together and celebrate students who reach the top Amazing level.
+  4. Open Settings to customize level names, colors, or reset the board for a fresh day.
+- **Localized URLs:** https://classrex.com/TeacherTools/behaviourdiamond | https://classrex.com/fr/TeacherTools/behaviourdiamond | https://classrex.com/ja/TeacherTools/behaviourdiamond | https://classrex.com/th/TeacherTools/behaviourdiamond | https://classrex.com/vi/TeacherTools/behaviourdiamond | https://classrex.com/zh/TeacherTools/behaviourdiamond
+
+### Star Chart
+- **URL:** https://classrex.com/TeacherTools/starchart
+- **Embed URL:** https://classrex.com/TeacherTools/starchart?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** sticker chart, reward chart, class points, behaviour chart
+- **Overview:** Star Chart is a classroom reward chart and star shop linked to your saved class rosters. Award stars for positive habits and effort, then let students redeem them to customize their personal card with badges, gradients, and borders.
+- **How to Use:**
+  1. Award Stars: Click the small plus (+ ⭐) or minus (- ⭐) buttons on any student card to award stars.
+  2. Select a Student: Click on a student's name card to select them for shopping. Their card will highlight.
+  3. Preview Items: Tap any affordable item in the shop at the bottom. It temporarily applies to the student's card.
+  4. Confirm Buy: Tap the same item a second time to purchase it! Stars will be deducted immediately. There are no refunds.
+- **Localized URLs:** https://classrex.com/TeacherTools/starchart | https://classrex.com/fr/TeacherTools/starchart | https://classrex.com/ja/TeacherTools/starchart | https://classrex.com/th/TeacherTools/starchart | https://classrex.com/vi/TeacherTools/starchart | https://classrex.com/zh/TeacherTools/starchart
+
+### Seating Plan
+- **URL:** https://classrex.com/TeacherTools/seatingplan
+- **Embed URL:** https://classrex.com/TeacherTools/seatingplan?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** seating chart, desk arrangement, classroom layout, table plan
+- **Overview:** Seating Plan is an interactive classroom seating chart builder for arranging desks, tables, and student pairs. Start from Rows, Pairs, or Groups presets, drag desks to match your room, lock fixed seats, and shuffle students while honoring keep-apart or sit-together rules.
+- **How to Use:**
+  1. Pick a Class in the top bar and a room layout like Rows, Pairs, or Groups.
+  2. Tap two seats to swap students, or lock a seat to keep a student in place.
+  3. Click Edit Desks to drag tables or add 1-seat, 2-seat, and 4-seat tables.
+  4. Open Settings to add keep-apart or sit-together rules before shuffling.
+- **Localized URLs:** https://classrex.com/TeacherTools/seatingplan | https://classrex.com/fr/TeacherTools/seatingplan | https://classrex.com/ja/TeacherTools/seatingplan | https://classrex.com/th/TeacherTools/seatingplan | https://classrex.com/vi/TeacherTools/seatingplan | https://classrex.com/zh/TeacherTools/seatingplan
+
+### Class Jobs
+- **URL:** https://classrex.com/TeacherTools/classjobs
+- **Embed URL:** https://classrex.com/TeacherTools/classjobs?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** classroom helpers, student jobs, roster jobs
+- **Overview:** Class Jobs is a classroom helper roster tool that assigns daily student responsibilities fairly across your class. Connect saved class lists, rotate every job forward in one click, and swap individual roles easily whenever a student is away.
+- **How to Use:**
+  1. Select a Class from the top bar.
+  2. Click Rotate Jobs to move every helper fairly to the next students.
+  3. Use the menu on any card to swap a student if someone is away.
+  4. Open Settings to add or remove classroom jobs.
+- **Localized URLs:** https://classrex.com/TeacherTools/classjobs | https://classrex.com/fr/TeacherTools/classjobs | https://classrex.com/ja/TeacherTools/classjobs | https://classrex.com/th/TeacherTools/classjobs | https://classrex.com/vi/TeacherTools/classjobs | https://classrex.com/zh/TeacherTools/classjobs
+
+### Live Class Poll
+- **URL:** https://classrex.com/TeacherTools/classpoll
+- **Embed URL:** https://classrex.com/TeacherTools/classpoll?embed=1
+- **Category:** Teacher Tools > Classroom Management
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** live poll, quick vote, classroom voting, survey
+- **Overview:** Class Poll is a live classroom voting and data-handling tool for quick opinions, predictions, and exit checks. Tally student votes with one tap and switch instantaneously between Bar Chart, Tally marks, and Pictograph views, with optional secret voting before reveal.
+- **How to Use:**
+  1. Type a question at the top or pick a quick template in Settings.
+  2. Click +1 under any choice as students vote.
+  3. Switch between Bar Chart, Tally, and Pictograph views.
+  4. Use Hide to vote secretly, then reveal the chart together!
+- **Localized URLs:** https://classrex.com/TeacherTools/classpoll | https://classrex.com/fr/TeacherTools/classpoll | https://classrex.com/ja/TeacherTools/classpoll | https://classrex.com/th/TeacherTools/classpoll | https://classrex.com/vi/TeacherTools/classpoll | https://classrex.com/zh/TeacherTools/classpoll
+
+## Teacher Tools — Teaching Aids
+
+### Fraction Tool
+- **URL:** https://classrex.com/TeacherTools/fractiontool
+- **Embed URL:** https://classrex.com/TeacherTools/fractiontool?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Year 2–Year 8 (Grades 2–8, Ages 7–14)
+- **Also Known As:** pie fractions, fraction circle, parts of a whole
+- **Overview:** Fraction Tool is an interactive part-whole fraction visualizer pairing circle area models with linear number line models. Adjust numerators and denominators or click directly on segments to explore proper fractions, unit fractions, and benchmark values together.
+- **How to Use:**
+  1. Use the arrows to change the top number (numerator) and bottom number (denominator).
+  2. Watch the circle and number line change to show your fraction.
+  3. Click on pieces of the circle to select how many you have.
+  4. Open the Colors menu to change the color of your fraction.
+- **Localized URLs:** https://classrex.com/TeacherTools/fractiontool | https://classrex.com/fr/TeacherTools/fractiontool | https://classrex.com/ja/TeacherTools/fractiontool | https://classrex.com/th/TeacherTools/fractiontool | https://classrex.com/vi/TeacherTools/fractiontool | https://classrex.com/zh/TeacherTools/fractiontool
+
+### Hundreds Chart
+- **URL:** https://classrex.com/TeacherTools/hundredschart
+- **Embed URL:** https://classrex.com/TeacherTools/hundredschart?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** 100 chart, hundred square, skip counting, prime numbers
+- **Overview:** Hundreds Chart is an interactive 100 square for number sense, skip counting, and pattern discovery. Hide numbers for whole-class guessing games, color-code multiples of 2, 3, 5, and 10, and demonstrate addition or subtraction jumps across rows and columns.
+- **How to Use:**
+  1. Pick a color and click any number to highlight it.
+  2. Use the Black color to hide numbers for a guessing game!
+  3. Click the Quick Highlight buttons to see patterns of multiples (like 2, 5, or 10).
+  4. Adjust the Animation Speed to see patterns appear at different speeds.
+- **Localized URLs:** https://classrex.com/TeacherTools/hundredschart | https://classrex.com/fr/TeacherTools/hundredschart | https://classrex.com/ja/TeacherTools/hundredschart | https://classrex.com/th/TeacherTools/hundredschart | https://classrex.com/vi/TeacherTools/hundredschart | https://classrex.com/zh/TeacherTools/hundredschart
+
+### MAB Blocks
+- **URL:** https://classrex.com/TeacherTools/mabblocks
+- **Embed URL:** https://classrex.com/TeacherTools/mabblocks?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** base 10 blocks, place value blocks, dienes blocks, tens and ones, hundreds
+- **Overview:** MAB Blocks is an interactive base-10 place value blocks manipulative (also known as Dienes blocks) for modeling hundreds, tens, and ones. Drag blocks onto the workspace, regroup or remove pieces easily, and auto-sort blocks into labeled place-value columns.
+- **How to Use:**
+  1. Click or drag a hundreds, tens, or ones block from the bank onto the workspace.
+  2. Move blocks into place-value columns or use the sort button to organize them automatically.
+  3. Use the break apart (cut) tool to regroup tens into ones or hundreds into tens, and drag off-screen to remove.
+- **Localized URLs:** https://classrex.com/TeacherTools/mabblocks | https://classrex.com/fr/TeacherTools/mabblocks | https://classrex.com/ja/TeacherTools/mabblocks | https://classrex.com/th/TeacherTools/mabblocks | https://classrex.com/vi/TeacherTools/mabblocks | https://classrex.com/zh/TeacherTools/mabblocks
+
+### Story Starters
+- **URL:** https://classrex.com/TeacherTools/storystarters
+- **Embed URL:** https://classrex.com/TeacherTools/storystarters?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** writing prompts, creative writing ideas, narrative prompts
+- **Overview:** Story Starters is a creative writing prompt generator that sparks narrative ideas across primary and secondary year levels. Select a year level to display age-appropriate opening sentences, spin for fresh prompts, and review previous story hooks with your class.
+- **How to Use:**
+  1. Choose your level in settings.
+  2. Click the button to get a story idea.
+  3. Look at your old ideas in the list.
+  4. Start writing your amazing story!
+- **Localized URLs:** https://classrex.com/TeacherTools/storystarters | https://classrex.com/fr/TeacherTools/storystarters | https://classrex.com/ja/TeacherTools/storystarters | https://classrex.com/th/TeacherTools/storystarters | https://classrex.com/vi/TeacherTools/storystarters | https://classrex.com/zh/TeacherTools/storystarters
+
+### Number Line
+- **URL:** https://classrex.com/TeacherTools/numberline
+- **Embed URL:** https://classrex.com/TeacherTools/numberline?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** jump strategy, number line, skip counting, addition subtraction
+- **Overview:** Number Line is an interactive jump-strategy visualizer for counting, addition, subtraction, and integer scales. Customize minimum, maximum, and step intervals, drop pins on key values, and drag curved jumps between numbers to model mental math reasoning.
+- **How to Use:**
+  1. Click any number to add a pin.
+  2. Drag between numbers to make a jump.
+  3. Click a pin or jump to remove it.
+  4. Change the range and steps in settings.
+- **Localized URLs:** https://classrex.com/TeacherTools/numberline | https://classrex.com/fr/TeacherTools/numberline | https://classrex.com/ja/TeacherTools/numberline | https://classrex.com/th/TeacherTools/numberline | https://classrex.com/vi/TeacherTools/numberline | https://classrex.com/zh/TeacherTools/numberline
+
+### Abacus
+- **URL:** https://classrex.com/TeacherTools/abacus
+- **Embed URL:** https://classrex.com/TeacherTools/abacus?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** bead frame, rekenrek, place value, soroban
+- **Overview:** Abacus is a virtual Soroban-style bead frame for exploring base-10 place value, grouping, and mental arithmetic. Slide heaven beads (worth 5) and earth beads (worth 1) toward the center bar across columns spanning ones through billions.
+- **How to Use:**
+  1. Click beads to move them towards the center bar to count.
+  2. Heaven Beads (top) are worth 5 each.
+  3. Earth Beads (bottom) are worth 1 each.
+  4. Each column represents a different value, starting from 1s on the left up to 1,000,000,000s!
+- **Localized URLs:** https://classrex.com/TeacherTools/abacus | https://classrex.com/fr/TeacherTools/abacus | https://classrex.com/ja/TeacherTools/abacus | https://classrex.com/th/TeacherTools/abacus | https://classrex.com/vi/TeacherTools/abacus | https://classrex.com/zh/TeacherTools/abacus
+
+### Fraction Wall
+- **URL:** https://classrex.com/TeacherTools/fractionwall
+- **Embed URL:** https://classrex.com/TeacherTools/fractionwall?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Year 2–Year 10 (Grades 2–10, Ages 7–16)
+- **Also Known As:** fraction strips, fraction tiles, equivalent fractions, fraction bars
+- **Overview:** Fraction Wall is a visual fraction strips tool for comparing unit fractions and discovering equivalent fractions. Click any bar segment to highlight it and align halves, thirds, quarters, sixths, eighths, tenths, and twelfths side by side.
+- **How to Use:**
+  1. Compare the horizontal rows—each row represents one whole divided into equal fraction strips.
+  2. Click any fraction block to highlight it and test alignment across other rows.
+  3. Use the controls to toggle denominators and explore equivalent fractions like 1/2 = 2/4 = 4/8.
+- **Localized URLs:** https://classrex.com/TeacherTools/fractionwall | https://classrex.com/fr/TeacherTools/fractionwall | https://classrex.com/ja/TeacherTools/fractionwall | https://classrex.com/th/TeacherTools/fractionwall | https://classrex.com/vi/TeacherTools/fractionwall | https://classrex.com/zh/TeacherTools/fractionwall
+
+### Graph
+- **URL:** https://classrex.com/TeacherTools/graph
+- **Embed URL:** https://classrex.com/TeacherTools/graph?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** cartesian plane, coordinate grid, graphing calculator, plot equations
+- **Overview:** Interactive Graph is a digital Cartesian plane and coordinate grid for plotting points and linear or curved equations. Click the grid to drop labeled coordinates or type formulas such as y = 2x + 1 to visualize slopes, intercepts, and intersections instantly.
+- **How to Use:**
+  1. Enter points like (2, 3) or formulas like y=x in the sidebar.
+  2. Click anywhere on the grid to add a point at that location.
+  3. Use the slider at the bottom to change the Grid Size.
+  4. The grid automatically shuffles colors for each new element.
+- **Localized URLs:** https://classrex.com/TeacherTools/graph | https://classrex.com/fr/TeacherTools/graph | https://classrex.com/ja/TeacherTools/graph | https://classrex.com/th/TeacherTools/graph | https://classrex.com/vi/TeacherTools/graph | https://classrex.com/zh/TeacherTools/graph
+
+### Word Builder
+- **URL:** https://classrex.com/TeacherTools/wordbuilder
+- **Embed URL:** https://classrex.com/TeacherTools/wordbuilder?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 4 (Grades K–4, Ages 5–10)
+- **Also Known As:** phonics tiles, letter tiles, spelling builder, cvc words
+- **Overview:** Word Builder is an interactive phonics and letter tiles workspace for early reading, blending, and CVC word building. Drag vowels, consonants, and digraphs into word slots and play audio prompts to hear sounds as students construct and decode words.
+- **How to Use:**
+  1. Click a Sound to add it to your word.
+  2. Vowels are red and consonants are blue.
+  3. Click Listen to hear your word.
+  4. Click a sound on the board to remove it.
+- **Localized URLs:** https://classrex.com/TeacherTools/wordbuilder | https://classrex.com/fr/TeacherTools/wordbuilder | https://classrex.com/ja/TeacherTools/wordbuilder | https://classrex.com/th/TeacherTools/wordbuilder | https://classrex.com/vi/TeacherTools/wordbuilder | https://classrex.com/zh/TeacherTools/wordbuilder
+
+### Graphic Organizer
+- **URL:** https://classrex.com/TeacherTools/graphicorganizer
+- **Embed URL:** https://classrex.com/TeacherTools/graphicorganizer?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** venn diagram, t-chart, kwl chart, mind map, thinking map
+- **Overview:** Graphic Organizer is a visual thinking-maps workspace that helps students plan writing, compare concepts, and organize research. Switch cleanly between Venn diagrams, T-Charts, KWL charts, and Mind Maps during whole-class brainstorming or independent study.
+- **How to Use:**
+  1. Pick a layout like Venn, T-Chart, KWL, or Mind Map.
+  2. Type an idea, pick a color, and click Add.
+  3. Drag cards into any group and tap any heading to rename it.
+  4. Open Settings for starter examples or to export a CSV list.
+- **Localized URLs:** https://classrex.com/TeacherTools/graphicorganizer | https://classrex.com/fr/TeacherTools/graphicorganizer | https://classrex.com/ja/TeacherTools/graphicorganizer | https://classrex.com/th/TeacherTools/graphicorganizer | https://classrex.com/vi/TeacherTools/graphicorganizer | https://classrex.com/zh/TeacherTools/graphicorganizer
+
+### Geoboard
+- **URL:** https://classrex.com/TeacherTools/geoboard
+- **Embed URL:** https://classrex.com/TeacherTools/geoboard?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Year 1–Year 8 (Grades 1–8, Ages 6–14)
+- **Also Known As:** pegboard, rubber bands, shapes geometry, area perimeter
+- **Overview:** Geoboard is a virtual pegboard with elastic rubber bands for exploring 2D geometry, symmetry, angles, area, and perimeter. Switch between square grids and circular boards to construct polygons, compare shapes, and model fractional regions visually.
+- **How to Use:**
+  1. Drag from one peg to another to add a new rubber band.
+  2. Drag the middle of a band onto a peg to stretch a new corner.
+  3. Drag a white corner handle to reshape it, or double-tap to remove it.
+  4. Open Settings for grid size, circle board, symmetry, and area.
+- **Localized URLs:** https://classrex.com/TeacherTools/geoboard | https://classrex.com/fr/TeacherTools/geoboard | https://classrex.com/ja/TeacherTools/geoboard | https://classrex.com/th/TeacherTools/geoboard | https://classrex.com/vi/TeacherTools/geoboard | https://classrex.com/zh/TeacherTools/geoboard
+
+### Flashcard Presenter
+- **URL:** https://classrex.com/TeacherTools/flashcards
+- **Embed URL:** https://classrex.com/TeacherTools/flashcards?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** flashcard presenter, sight words, spaced repetition, vocab cards
+- **Overview:** Flashcard Presenter transforms any saved word list into high-contrast digital flashcards for whole-class drills and spaced review. Present single sight words and phonics cues or use 'front | back' entries for definitions, translations, and math facts.
+- **How to Use:**
+  1. Click Word Lists to pick a list or add your own cards.
+  2. Listen to the word, then tap the card or press Space to flip and see it.
+  3. Use Prev, Next, Shuffle, or Play to move through the deck.
+  4. Open Settings for starter decks, text case, speed, and voice.
+- **Localized URLs:** https://classrex.com/TeacherTools/flashcards | https://classrex.com/fr/TeacherTools/flashcards | https://classrex.com/ja/TeacherTools/flashcards | https://classrex.com/th/TeacherTools/flashcards | https://classrex.com/vi/TeacherTools/flashcards | https://classrex.com/zh/TeacherTools/flashcards
+
+### Interactive Whiteboard
+- **URL:** https://classrex.com/TeacherTools/whiteboard
+- **Embed URL:** https://classrex.com/TeacherTools/whiteboard?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** digital whiteboard, interactive whiteboard, drawing board, sketch pad
+- **Overview:** Whiteboard is an interactive digital drawing board for live explanations, handwriting modeling, math diagrams, and quick class sketches. Switch between blank, lined, grid, and music-stave backgrounds, undo or redo steps freely, and export boards as PNG images.
+- **How to Use:**
+  1. Pick Pen, Highlight, Line, or Eraser and choose a color.
+  2. Draw directly on the board with a mouse, stylus, or finger.
+  3. Use Undo, Redo, or Clear anytime.
+  4. Open Settings for grid, lined, dot, or music backgrounds and PNG save.
+- **Localized URLs:** https://classrex.com/TeacherTools/whiteboard | https://classrex.com/fr/TeacherTools/whiteboard | https://classrex.com/ja/TeacherTools/whiteboard | https://classrex.com/th/TeacherTools/whiteboard | https://classrex.com/vi/TeacherTools/whiteboard | https://classrex.com/zh/TeacherTools/whiteboard
+
+### Ten Frame & Rekenrek
+- **URL:** https://classrex.com/TeacherTools/tenframe
+- **Embed URL:** https://classrex.com/TeacherTools/tenframe?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 3 (Grades K–3, Ages 5–9)
+- **Also Known As:** ten frame, subitizing, number bonds, dot cards, rekenrek
+- **Overview:** Ten Frame is an interactive ten-frame and Rekenrek bead rack manipulative built for early number sense. Model subitizing, part-part-whole relationships, friends of 10, and bridging strategies for numbers up to 20 with hands-on visual counters.
+- **How to Use:**
+  1. Pick Ten Frame or Rekenrek, and choose 10 or 20.
+  2. Tap squares to add or remove red and yellow counters.
+  3. In Rekenrek mode, tap any bead to slide beads left or right.
+  4. Use Hide Total and Random for quick counting challenges!
+- **Localized URLs:** https://classrex.com/TeacherTools/tenframe | https://classrex.com/fr/TeacherTools/tenframe | https://classrex.com/ja/TeacherTools/tenframe | https://classrex.com/th/TeacherTools/tenframe | https://classrex.com/vi/TeacherTools/tenframe | https://classrex.com/zh/TeacherTools/tenframe
+
+### Word Cloud
+- **URL:** https://classrex.com/TeacherTools/wordcloud
+- **Embed URL:** https://classrex.com/TeacherTools/wordcloud?embed=1
+- **Category:** Teacher Tools > Teaching Aids
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** word art, brainstorm cloud, tag cloud, word frequency
+- **Overview:** Word Cloud is an interactive word frequency visualizer for vocabulary study, reading analysis, and class brainstorming. Paste text to scale words by frequency, filter common stop words, sketch custom shape masks, click words to hear them spoken, and export images or CSV tables.
+- **How to Use:**
+  1. Open Settings to paste text or load words from a web page URL.
+  2. Turn on Remove common words to hide words like a, an, I, and the.
+  3. Pick a shape or click Draw Shape to sketch your own outline.
+  4. Click any word to hear it or hide it, then Save PNG or export CSV.
+- **Localized URLs:** https://classrex.com/TeacherTools/wordcloud | https://classrex.com/fr/TeacherTools/wordcloud | https://classrex.com/ja/TeacherTools/wordcloud | https://classrex.com/th/TeacherTools/wordcloud | https://classrex.com/vi/TeacherTools/wordcloud | https://classrex.com/zh/TeacherTools/wordcloud
+
+## Teacher Tools — Randomizers
+
+### Dice Roller
+- **URL:** https://classrex.com/TeacherTools/diceroller
+- **Embed URL:** https://classrex.com/TeacherTools/diceroller?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** virtual dice, 3d dice, online dice, dice simulator, roll dice
+- **Overview:** Dice Roller is a virtual 3D dice simulator supporting d4, d6, d8, d10, d12, and d20 dice for probability, board games, and math warm-ups. Combine up to 24 dice in one pool, roll them together, view the instant sum total, and track roll history.
+- **How to Use:**
+  1. Click any die type (d4 to d20) to add up to 24 virtual dice to the table.
+  2. Press Roll to roll all active dice at once with animated results.
+  3. Check the live sum total and review past rolls in the History panel.
+  4. Use the Reset button in the top bar to clear your dice pool and start fresh.
+- **Localized URLs:** https://classrex.com/TeacherTools/diceroller | https://classrex.com/fr/TeacherTools/diceroller | https://classrex.com/ja/TeacherTools/diceroller | https://classrex.com/th/TeacherTools/diceroller | https://classrex.com/vi/TeacherTools/diceroller | https://classrex.com/zh/TeacherTools/diceroller
+
+### Flip Coin
+- **URL:** https://classrex.com/TeacherTools/flipcoin
+- **Embed URL:** https://classrex.com/TeacherTools/flipcoin?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** coin toss, heads or tails, random coin
+- **Overview:** Flip Coin is a virtual coin toss simulator for teaching chance, probability, and fair decision-making. Flip the animated coin to compare experimental results against theoretical 50/50 expectations, inspect live heads-and-tails charts, and export data as CSV.
+- **How to Use:**
+  1. Click the coin to flip it.
+  2. Wait for it to land on Heads or Tails.
+  3. Check the stats to see your results.
+  4. You can save your flips as a file in settings.
+- **Localized URLs:** https://classrex.com/TeacherTools/flipcoin | https://classrex.com/fr/TeacherTools/flipcoin | https://classrex.com/ja/TeacherTools/flipcoin | https://classrex.com/th/TeacherTools/flipcoin | https://classrex.com/vi/TeacherTools/flipcoin | https://classrex.com/zh/TeacherTools/flipcoin
+
+### Number Spinner
+- **URL:** https://classrex.com/TeacherTools/numberspinner
+- **Embed URL:** https://classrex.com/TeacherTools/numberspinner?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** random number wheel, math spinner, number wheel
+- **Overview:** Number Spinner is a customizable random number wheel for math games, probability trials, and quick classroom picks. Set any minimum and maximum range to generate equal segments automatically, record every spin in history, and download CSV reports.
+- **How to Use:**
+  1. Set the minimum and maximum numbers in the sidebar.
+  2. Click the Spin button or the wheel itself to pick a number.
+  3. The results will be tracked in the history list.
+  4. You can download your results as a CSV file for math activities.
+- **Localized URLs:** https://classrex.com/TeacherTools/numberspinner | https://classrex.com/fr/TeacherTools/numberspinner | https://classrex.com/ja/TeacherTools/numberspinner | https://classrex.com/th/TeacherTools/numberspinner | https://classrex.com/vi/TeacherTools/numberspinner | https://classrex.com/zh/TeacherTools/numberspinner
+
+### Group Name Generator
+- **URL:** https://classrex.com/TeacherTools/groupnamegenerator
+- **Embed URL:** https://classrex.com/TeacherTools/groupnamegenerator?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** team name generator, random team names, house name generator
+- **Overview:** Group Name Generator creates fun, school-appropriate team names for projects, house groups, and classroom competitions. Generate five fresh adjective-noun team names in one click to give student groups instant identity and energy.
+- **How to Use:**
+  1. Click Go to make team names.
+  2. Fun team names appear in the list.
+  3. Use these for your teams.
+  4. Click Go again for new names.
+- **Localized URLs:** https://classrex.com/TeacherTools/groupnamegenerator | https://classrex.com/fr/TeacherTools/groupnamegenerator | https://classrex.com/ja/TeacherTools/groupnamegenerator | https://classrex.com/th/TeacherTools/groupnamegenerator | https://classrex.com/vi/TeacherTools/groupnamegenerator | https://classrex.com/zh/TeacherTools/groupnamegenerator
+
+### Name Picker
+- **URL:** https://classrex.com/TeacherTools/namepicker
+- **Embed URL:** https://classrex.com/TeacherTools/namepicker?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** wheel of names, random student picker, lucky dip, popsicle sticks, name wheel
+- **Overview:** Name Picker is a random student picker (wheel of names) that turns cold-calling and turn-taking into a fair, engaging routine. Load saved class rosters, switch between a spinning wheel and scrolling list, and optionally remove picked names until everyone has had a turn.
+- **How to Use:**
+  1. Select a saved Class or type student names into the side panel.
+  2. Switch between the Spin Wheel and Scrolling List display modes.
+  3. Press Pick to select a random student with sound and celebration effects.
+  4. Optionally remove picked names until everyone has had a fair turn, then reset the list.
+- **Localized URLs:** https://classrex.com/TeacherTools/namepicker | https://classrex.com/fr/TeacherTools/namepicker | https://classrex.com/ja/TeacherTools/namepicker | https://classrex.com/th/TeacherTools/namepicker | https://classrex.com/vi/TeacherTools/namepicker | https://classrex.com/zh/TeacherTools/namepicker
+
+### Custom Text Spinner
+- **URL:** https://classrex.com/TeacherTools/customspinner
+- **Embed URL:** https://classrex.com/TeacherTools/customspinner?embed=1
+- **Category:** Teacher Tools > Randomizers
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** prize wheel, spin the wheel, spinner, decision wheel
+- **Overview:** Custom Spinner is an editable prize wheel and decision spinner for classroom prompts, brain breaks, rewards, and review questions. Paste or type any list of options to build a vibrant spinning wheel that runs smoothly on interactive whiteboards.
+- **How to Use:**
+  1. Type one choice per line in the box on the right.
+  2. Tap the wheel or Spin button to pick a winner.
+  3. Pick a quick preset like Brain Breaks or Rewards.
+  4. Open Settings to hide winners after each spin.
+- **Localized URLs:** https://classrex.com/TeacherTools/customspinner | https://classrex.com/fr/TeacherTools/customspinner | https://classrex.com/ja/TeacherTools/customspinner | https://classrex.com/th/TeacherTools/customspinner | https://classrex.com/vi/TeacherTools/customspinner | https://classrex.com/zh/TeacherTools/customspinner
+
+## Teacher Tools — Utilities
+
+### Colour Picker
+- **URL:** https://classrex.com/TeacherTools/colourpicker
+- **Embed URL:** https://classrex.com/TeacherTools/colourpicker?embed=1
+- **Category:** Teacher Tools > Utilities
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** color wheel, hex picker, rgb palette
+- **Overview:** Colour Picker is an interactive color wheel and palette explorer for art, design, and digital technologies lessons. Inspect live HEX, RGB, and HSL codes, copy values in one click, and generate complementary or analogous color schemes automatically.
+- **How to Use:**
+  1. Look at the grid of colors and click one to see its details.
+  2. Use the Pick Random button to shuffle the palette.
+  3. Click the Copy icon to save Name, HEX, or RGB values.
+  4. The palette automatically shuffles every time you spin.
+- **Localized URLs:** https://classrex.com/TeacherTools/colourpicker | https://classrex.com/fr/TeacherTools/colourpicker | https://classrex.com/ja/TeacherTools/colourpicker | https://classrex.com/th/TeacherTools/colourpicker | https://classrex.com/vi/TeacherTools/colourpicker | https://classrex.com/zh/TeacherTools/colourpicker
+
+### Metronome
+- **URL:** https://classrex.com/TeacherTools/metronome
+- **Embed URL:** https://classrex.com/TeacherTools/metronome?embed=1
+- **Category:** Teacher Tools > Utilities
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** bpm, tempo, rhythm, beat
+- **Overview:** Metronome is a precision classroom tempo and rhythm tool for music practice, ensemble work, and movement warm-ups. Adjust BPM and time signatures, switch between classic tempo presets such as Adagio, Moderato, and Allegro, and follow clear visual and audible beats.
+- **How to Use:**
+  1. Adjust the BPM (Beats Per Minute) using the slider or the plus/minus buttons.
+  2. Click the large Start button to begin the steady beat.
+- **Localized URLs:** https://classrex.com/TeacherTools/metronome | https://classrex.com/fr/TeacherTools/metronome | https://classrex.com/ja/TeacherTools/metronome | https://classrex.com/th/TeacherTools/metronome | https://classrex.com/vi/TeacherTools/metronome | https://classrex.com/zh/TeacherTools/metronome
+
+### QR Code Generator
+- **URL:** https://classrex.com/TeacherTools/qrcodegenerator
+- **Embed URL:** https://classrex.com/TeacherTools/qrcodegenerator?embed=1
+- **Category:** Teacher Tools > Utilities
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** qr code maker, classroom qr, link qr
+- **Overview:** QR Code Generator is a fast, privacy-safe classroom QR code maker that encodes any URL or short text directly in your browser. Customize colors and size for clear whiteboard scanning or printed handouts, and download crisp images with zero cloud uploads.
+- **How to Use:**
+  1. Type or paste a link or message in the box.
+  2. Point a tablet or phone camera at the QR code to scan it.
+  3. Open Settings to change the size or colors.
+  4. Click Download to save the QR code as an image.
+- **Localized URLs:** https://classrex.com/TeacherTools/qrcodegenerator | https://classrex.com/fr/TeacherTools/qrcodegenerator | https://classrex.com/ja/TeacherTools/qrcodegenerator | https://classrex.com/th/TeacherTools/qrcodegenerator | https://classrex.com/vi/TeacherTools/qrcodegenerator | https://classrex.com/zh/TeacherTools/qrcodegenerator
+
+### Lesson Instructions Board
+- **URL:** https://classrex.com/TeacherTools/lessonboard
+- **Embed URL:** https://classrex.com/TeacherTools/lessonboard?embed=1
+- **Category:** Teacher Tools > Utilities
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** classroomscreen, classroom screen, morning board, lesson widgets, daily board
+- **Overview:** Lesson Board is a clean, high-contrast morning and lesson instructions display inspired by classroom screen dashboards. Choose ready-made templates for WALT/WILF learning goals, Morning Welcome checklists, Must Do / Finished Early tasks, Now & Next, and Big Messages.
+- **How to Use:**
+  1. Pick a layout like WALT / WILF, Morning, Must Do, or Now & Next.
+  2. Click any heading, message, or checklist step to type your own instructions.
+  3. Tap checkboxes to tick off steps live with your class.
+  4. Click Present in the top bar for a clean display mode.
+- **Localized URLs:** https://classrex.com/TeacherTools/lessonboard | https://classrex.com/fr/TeacherTools/lessonboard | https://classrex.com/ja/TeacherTools/lessonboard | https://classrex.com/th/TeacherTools/lessonboard | https://classrex.com/vi/TeacherTools/lessonboard | https://classrex.com/zh/TeacherTools/lessonboard
+
+## Classroom Games — Interactive Games
+
+### Higher Or Lower
+- **URL:** https://classrex.com/ClassroomGames/higherorlower
+- **Embed URL:** https://classrex.com/ClassroomGames/higherorlower?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** card probability game, number guessing, hi-lo game
+- **Overview:** Higher or Lower is an interactive card and number guessing game that reinforces probability, comparison, and number sense. Students predict whether the next drawn value will be higher or lower, track winning streaks, and adjust number ranges to differentiate play.
+- **How to Use:**
+  1. Choose a number range in the settings.
+  2. Guess the secret number.
+  3. See if the number is higher or lower.
+  4. Check your guesses in the history.
+- **Localized URLs:** https://classrex.com/ClassroomGames/higherorlower | https://classrex.com/fr/ClassroomGames/higherorlower | https://classrex.com/ja/ClassroomGames/higherorlower | https://classrex.com/th/ClassroomGames/higherorlower | https://classrex.com/vi/ClassroomGames/higherorlower | https://classrex.com/zh/ClassroomGames/higherorlower
+
+### Reveal Word
+- **URL:** https://classrex.com/ClassroomGames/revealword
+- **Embed URL:** https://classrex.com/ClassroomGames/revealword?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** hangman alternative, mystery word game, letter reveal
+- **Overview:** Reveal Word is a classroom mystery-word game and Hangman alternative for introducing and reviewing vocabulary. Hide a target word or custom phrase and uncover letters one by one as students deduce spelling patterns, context clues, and meaning.
+- **How to Use:**
+  1. Choose a word list or create your own.
+  2. Click Start Game to begin.
+  3. Click Reveal to show a random letter, or use Auto to reveal over time.
+  4. Try to guess the word as quickly as possible!
+- **Localized URLs:** https://classrex.com/ClassroomGames/revealword | https://classrex.com/fr/ClassroomGames/revealword | https://classrex.com/ja/ClassroomGames/revealword | https://classrex.com/th/ClassroomGames/revealword | https://classrex.com/vi/ClassroomGames/revealword | https://classrex.com/zh/ClassroomGames/revealword
+
+### Image Reveal
+- **URL:** https://classrex.com/ClassroomGames/imagereveal
+- **Embed URL:** https://classrex.com/ClassroomGames/imagereveal?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** mystery picture, picture reveal game, slow reveal
+- **Overview:** Image Reveal is a slow-reveal mystery picture game that builds observation, inference, and descriptive vocabulary. Upload or choose an image, then uncover tiles manually or progressively over time while students justify predictions about what is hidden.
+- **How to Use:**
+  1. Upload one or more images using the add button.
+  2. Choose between Reveal mode or Flashlight mode at the top.
+  3. In Reveal mode, click play to start revealing the image slowly.
+  4. Try to guess the image before it's fully revealed!
+- **Localized URLs:** https://classrex.com/ClassroomGames/imagereveal | https://classrex.com/fr/ClassroomGames/imagereveal | https://classrex.com/ja/ClassroomGames/imagereveal | https://classrex.com/th/ClassroomGames/imagereveal | https://classrex.com/vi/ClassroomGames/imagereveal | https://classrex.com/zh/ClassroomGames/imagereveal
+
+### Colour Hunt
+- **URL:** https://classrex.com/ClassroomGames/colourhunt
+- **Embed URL:** https://classrex.com/ClassroomGames/colourhunt?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 4 (Grades K–4, Ages 5–10)
+- **Also Known As:** color scavenger hunt, find the color, early years brain break
+- **Overview:** Colour Hunt is a timed classroom scavenger hunt that gets young learners moving while reinforcing color names and shades. Choose a 30-second, 1-minute, or 2-minute round, reveal a random target color, and challenge students to find matching classroom objects.
+- **How to Use:**
+  1. Pick a Time Limit (30s, 1m, or 2m) for the hunt.
+  2. Click Start Hunt to reveal a random target color.
+  3. Students must find an object of that color in the classroom before the timer runs out!
+  4. You can stop the timer early or click Play Again to find a new color.
+- **Localized URLs:** https://classrex.com/ClassroomGames/colourhunt | https://classrex.com/fr/ClassroomGames/colourhunt | https://classrex.com/ja/ClassroomGames/colourhunt | https://classrex.com/th/ClassroomGames/colourhunt | https://classrex.com/vi/ClassroomGames/colourhunt | https://classrex.com/zh/ClassroomGames/colourhunt
+
+### Would You Rather
+- **URL:** https://classrex.com/ClassroomGames/wouldyourather
+- **Embed URL:** https://classrex.com/ClassroomGames/wouldyourather?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** icebreaker, morning meeting, brain break, discussion prompt
+- **Overview:** Would You Rather is an age-appropriate classroom icebreaker and debate prompt generator for morning meetings and brain breaks. Display two choices for students to vote by moving across the room or raising hands, sparking persuasive speaking and listening skills.
+- **How to Use:**
+  1. Choose your year level to get started.
+  2. Choose between two different options.
+  3. Discuss your choices with the class!
+- **Localized URLs:** https://classrex.com/ClassroomGames/wouldyourather | https://classrex.com/fr/ClassroomGames/wouldyourather | https://classrex.com/ja/ClassroomGames/wouldyourather | https://classrex.com/th/ClassroomGames/wouldyourather | https://classrex.com/vi/ClassroomGames/wouldyourather | https://classrex.com/zh/ClassroomGames/wouldyourather
+
+### Simon Says (Classroom)
+- **URL:** https://classrex.com/ClassroomGames/simonsays
+- **Embed URL:** https://classrex.com/ClassroomGames/simonsays?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** listening game, movement brain break, follow instructions
+- **Overview:** Simon Says is an interactive listening and movement brain-break game for early primary learners. Call out spoken and visual prompts manually or in auto mode so students practice careful listening, impulse control, and following multi-step instructions.
+- **How to Use:**
+  1. Choose a category to start the game.
+  2. When Simon says a command, everyone must follow it.
+  3. If Simon does not say it, do not move!
+  4. Use the timer at the top for automatic mode.
+- **Localized URLs:** https://classrex.com/ClassroomGames/simonsays | https://classrex.com/fr/ClassroomGames/simonsays | https://classrex.com/ja/ClassroomGames/simonsays | https://classrex.com/th/ClassroomGames/simonsays | https://classrex.com/vi/ClassroomGames/simonsays | https://classrex.com/zh/ClassroomGames/simonsays
+
+### Guessing Game
+- **URL:** https://classrex.com/ClassroomGames/guessinggame
+- **Embed URL:** https://classrex.com/ClassroomGames/guessinggame?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** emoji quiz, emoji guessing game, vocabulary quiz
+- **Overview:** Guessing Game is a fast-paced emoji quiz game that strengthens vocabulary, association, and quick recall across classroom topics. Pick a category, interpret the emoji clue before the 10-second timer runs out, and score bonus points for speedy answers.
+- **How to Use:**
+  1. Select a Topic to start.
+  2. Look at the Emoji and pick the correct name.
+  3. Be quick! You only have 10 seconds per question.
+- **Localized URLs:** https://classrex.com/ClassroomGames/guessinggame | https://classrex.com/fr/ClassroomGames/guessinggame | https://classrex.com/ja/ClassroomGames/guessinggame | https://classrex.com/th/ClassroomGames/guessinggame | https://classrex.com/vi/ClassroomGames/guessinggame | https://classrex.com/zh/ClassroomGames/guessinggame
+
+### Hot Seat
+- **URL:** https://classrex.com/ClassroomGames/hotseat
+- **Embed URL:** https://classrex.com/ClassroomGames/hotseat?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Year 1–Year 12 (Grades 1–12, Ages 6–18)
+- **Also Known As:** back to the board, taboo, vocabulary game, guessing game
+- **Overview:** Hot Seat is a whole-class 'back to the board' vocabulary game that energizes speaking and active listening. One student sits facing away from the screen while classmates offer clear verbal clues without saying the target word, reinforcing definitions and synonyms.
+- **How to Use:**
+  1. Pick a word list and a timer.
+  2. One student sits facing away from the screen.
+  3. The class gives clues without saying the word.
+  4. Tap Got It! for each right answer or Skip to move on.
+- **Localized URLs:** https://classrex.com/ClassroomGames/hotseat | https://classrex.com/fr/ClassroomGames/hotseat | https://classrex.com/ja/ClassroomGames/hotseat | https://classrex.com/th/ClassroomGames/hotseat | https://classrex.com/vi/ClassroomGames/hotseat | https://classrex.com/zh/ClassroomGames/hotseat
+
+### What's Missing?
+- **URL:** https://classrex.com/ClassroomGames/whatsmissing
+- **Embed URL:** https://classrex.com/ClassroomGames/whatsmissing?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** memory tray game, kims game, observation game
+- **Overview:** What's Missing? is a digital Kim's Game that strengthens visual memory, focused observation, and descriptive speaking. Students memorize items on the tray before the cover hides one or more objects, then recall what disappeared when the tray reopens.
+- **How to Use:**
+  1. Press Start to show the items on the screen.
+  2. Look closely before the tray hides.
+  3. Ask the class which item vanished!
+  4. Tap Reveal to check the answer.
+- **Localized URLs:** https://classrex.com/ClassroomGames/whatsmissing | https://classrex.com/fr/ClassroomGames/whatsmissing | https://classrex.com/ja/ClassroomGames/whatsmissing | https://classrex.com/th/ClassroomGames/whatsmissing | https://classrex.com/vi/ClassroomGames/whatsmissing | https://classrex.com/zh/ClassroomGames/whatsmissing
+
+### Target Number
+- **URL:** https://classrex.com/ClassroomGames/targetnumber
+- **Embed URL:** https://classrex.com/ClassroomGames/targetnumber?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** countdown numbers game, number target challenge, mental math puzzle
+- **Overview:** Target Number is a whole-class mental math puzzle inspired by the Countdown numbers game. Combine random number tiles with +, −, ×, and ÷ to hit the target value exactly or get as close as possible, then compare creative solution strategies on screen.
+- **How to Use:**
+  1. Look at the target number at the top.
+  2. Tap a number, pick +, −, ×, or ÷, then tap a second number.
+  3. Use each tile once to make the target number.
+  4. Tap Undo to go back or Show Answer to see one way.
+- **Localized URLs:** https://classrex.com/ClassroomGames/targetnumber | https://classrex.com/fr/ClassroomGames/targetnumber | https://classrex.com/ja/ClassroomGames/targetnumber | https://classrex.com/th/ClassroomGames/targetnumber | https://classrex.com/vi/ClassroomGames/targetnumber | https://classrex.com/zh/ClassroomGames/targetnumber
+
+### Math Tug of War
+- **URL:** https://classrex.com/ClassroomGames/mathtugofwar
+- **Embed URL:** https://classrex.com/ClassroomGames/mathtugofwar?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** math race, two player math game, arithmetic tug of war
+- **Overview:** Math Tug of War is a two-team touch-screen math race that develops mental arithmetic speed and missing-number fluency. Configure Easy (1–10) or Hard (1–100) difficulty with any mix of +, −, ×, and ÷ as teams solve side by side to pull the rope across.
+- **How to Use:**
+  1. Split into Blue Team and Red Team on each side of the screen.
+  2. Find the missing number ? and tap your numbers to answer.
+  3. Tap the check button to pull the bar to your side.
+  4. Open Settings to pick Easy or Hard and choose math types.
+- **Localized URLs:** https://classrex.com/ClassroomGames/mathtugofwar | https://classrex.com/fr/ClassroomGames/mathtugofwar | https://classrex.com/ja/ClassroomGames/mathtugofwar | https://classrex.com/th/ClassroomGames/mathtugofwar | https://classrex.com/vi/ClassroomGames/mathtugofwar | https://classrex.com/zh/ClassroomGames/mathtugofwar
+
+### Guess Time
+- **URL:** https://classrex.com/ClassroomGames/guesstime
+- **Embed URL:** https://classrex.com/ClassroomGames/guesstime?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** time estimation game, internal clock challenge, seconds game
+- **Overview:** Guess Time is an interactive time-estimation challenge that builds students' internal clock and sense of elapsed seconds. Count silently while the screen shifts colors, submit class or individual guesses, and compare estimates against the true measured duration.
+- **How to Use:**
+  1. Open Settings to pick a max time (10s, 30s, or 60s).
+  2. Click Start and count quietly until it says Stop!
+  3. Type one or more guesses and add them to the list.
+  4. Click Show Answer to highlight the closest guess!
+- **Localized URLs:** https://classrex.com/ClassroomGames/guesstime | https://classrex.com/fr/ClassroomGames/guesstime | https://classrex.com/ja/ClassroomGames/guesstime | https://classrex.com/th/ClassroomGames/guesstime | https://classrex.com/vi/ClassroomGames/guesstime | https://classrex.com/zh/ClassroomGames/guesstime
+
+### Guess Angle
+- **URL:** https://classrex.com/ClassroomGames/guessangle
+- **Embed URL:** https://classrex.com/ClassroomGames/guessangle?embed=1
+- **Category:** Classroom Games > Interactive Games
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** angle estimation, protractor practice, estimate angles
+- **Overview:** Guess Angle is a visual angle estimation game for mastering acute, right, obtuse, straight, and reflex benchmark angles. Submit single or multiple class guesses before revealing the protractor scale to inspect accuracy and strengthen geometric reasoning.
+- **How to Use:**
+  1. Look at the angle between the two lines.
+  2. Type one or more guesses in degrees and add them to the list.
+  3. Click Show Answer to see the exact angle and closest guess.
+  4. Open Settings to change max degrees (90°, 180°, or 360°).
+- **Localized URLs:** https://classrex.com/ClassroomGames/guessangle | https://classrex.com/fr/ClassroomGames/guessangle | https://classrex.com/ja/ClassroomGames/guessangle | https://classrex.com/th/ClassroomGames/guessangle | https://classrex.com/vi/ClassroomGames/guessangle | https://classrex.com/zh/ClassroomGames/guessangle
+
+## Student Tools — Literacy
+
+### Spelling
+- **URL:** https://classrex.com/StudentTools/spelling
+- **Embed URL:** https://classrex.com/StudentTools/spelling?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 1–Year 8 (Grades 1–8, Ages 6–14)
+- **Also Known As:** spelling test, dictation, phonics practice
+- **Overview:** Spelling is an interactive spelling practice and dictation tool powered by browser speech synthesis. Choose built-in curriculum lists or import custom word banks, switch between guided Practice mode and assessment Test mode, and review instant letter-by-letter feedback.
+- **How to Use:**
+  1. Select a spelling list from the settings.
+  2. Listen to the word by clicking the speaker.
+- **Localized URLs:** https://classrex.com/StudentTools/spelling | https://classrex.com/fr/StudentTools/spelling | https://classrex.com/ja/StudentTools/spelling | https://classrex.com/th/StudentTools/spelling | https://classrex.com/vi/StudentTools/spelling | https://classrex.com/zh/StudentTools/spelling
+
+### Letter Tracing
+- **URL:** https://classrex.com/StudentTools/lettertracing
+- **Embed URL:** https://classrex.com/StudentTools/lettertracing?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Prep–Year 2 (Grades K–2, Ages 5–8)
+- **Also Known As:** handwriting, alphabet tracing, formation
+- **Overview:** Letter Tracing is an interactive handwriting and alphabet formation tool for early learners mastering letter strokes. Follow guided directional arrows across uppercase and lowercase letters while receiving immediate visual feedback to stay on the line.
+- **How to Use:**
+  1. Pick ABC, abc, or 123 in the settings.
+  2. Use your finger or mouse to trace the letter.
+  3. Click Check to see how you did.
+  4. Practice to get a high score!
+- **Localized URLs:** https://classrex.com/StudentTools/lettertracing | https://classrex.com/fr/StudentTools/lettertracing | https://classrex.com/ja/StudentTools/lettertracing | https://classrex.com/th/StudentTools/lettertracing | https://classrex.com/vi/StudentTools/lettertracing | https://classrex.com/zh/StudentTools/lettertracing
+
+### Find The Word
+- **URL:** https://classrex.com/StudentTools/findtheword
+- **Embed URL:** https://classrex.com/StudentTools/findtheword?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 1–Year 6 (Grades 1–6, Ages 6–12)
+- **Also Known As:** word search, word find, word puzzle
+- **Overview:** Find The Word is a classroom word search generator that turns any vocabulary or spelling list into an interactive puzzle. Drag across horizontal, vertical, or diagonal letter grids to highlight hidden words using themed packs or your own custom word lists.
+- **How to Use:**
+  1. Look at the Word Bank to see which words you need to find.
+  2. Click and drag across letters to highlight a word.
+- **Localized URLs:** https://classrex.com/StudentTools/findtheword | https://classrex.com/fr/StudentTools/findtheword | https://classrex.com/ja/StudentTools/findtheword | https://classrex.com/th/StudentTools/findtheword | https://classrex.com/vi/StudentTools/findtheword | https://classrex.com/zh/StudentTools/findtheword
+
+### Crossword
+- **URL:** https://classrex.com/StudentTools/crossword
+- **Embed URL:** https://classrex.com/StudentTools/crossword?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** crossword maker, vocabulary puzzle
+- **Overview:** Crossword is an interactive vocabulary crossword puzzle built from themed word banks or custom classroom word lists. Read clues to type answers directly into intersecting grid squares and reveal single-letter or whole-word hints when scaffolding is needed.
+- **How to Use:**
+  1. Pick a Word List or create your own in the sidebar.
+  2. Click Make Puzzle to generate a crossword from your words.
+- **Localized URLs:** https://classrex.com/StudentTools/crossword | https://classrex.com/fr/StudentTools/crossword | https://classrex.com/ja/StudentTools/crossword | https://classrex.com/th/StudentTools/crossword | https://classrex.com/vi/StudentTools/crossword | https://classrex.com/zh/StudentTools/crossword
+
+### Typing Game
+- **URL:** https://classrex.com/StudentTools/typinggame
+- **Embed URL:** https://classrex.com/StudentTools/typinggame?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** touch typing, keyboard practice, wpm
+- **Overview:** Typing Game is an engaging touch-typing and keyboard fluency game where students type swimming fish words before they escape. Track live words per minute (WPM), accuracy, and streak scores to motivate accurate spelling and faster keyboarding.
+- **How to Use:**
+  1. Pick a Word List and speed in Settings.
+  2. Type the first letter of a fish to hook it!
+  3. Type the rest of the word to catch the fish. A wrong letter lets it swim away!
+- **Localized URLs:** https://classrex.com/StudentTools/typinggame | https://classrex.com/fr/StudentTools/typinggame | https://classrex.com/ja/StudentTools/typinggame | https://classrex.com/th/StudentTools/typinggame | https://classrex.com/vi/StudentTools/typinggame | https://classrex.com/zh/StudentTools/typinggame
+
+### Learn Lines
+- **URL:** https://classrex.com/StudentTools/learnlines
+- **Embed URL:** https://classrex.com/StudentTools/learnlines?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** script memorizer, drama lines, shakespeare practice
+- **Overview:** Learn Lines is a script memorization and drama rehearsal tool powered by spoken cue flashcards, active recall, and spaced repetition. Students practice character cues, hear natural playback, and track confidence while preparing plays, monologues, and speeches.
+- **How to Use:**
+  1. Pick a Shakespeare play or Import your own script.
+  2. Choose the Character you are playing.
+  3. Listen to the line before yours, say your line, then tap Show My Line.
+  4. Tap Correct or Incorrect. Reach 100% and repeat for 200%, 300%, and more!
+- **Localized URLs:** https://classrex.com/StudentTools/learnlines | https://classrex.com/fr/StudentTools/learnlines | https://classrex.com/ja/StudentTools/learnlines | https://classrex.com/th/StudentTools/learnlines | https://classrex.com/vi/StudentTools/learnlines | https://classrex.com/zh/StudentTools/learnlines
+
+### Sentence Builder
+- **URL:** https://classrex.com/StudentTools/sentencebuilder
+- **Embed URL:** https://classrex.com/StudentTools/sentencebuilder?embed=1
+- **Category:** Student Tools > Literacy
+- **Target Year Levels:** Year 1–Year 8 (Grades 1–8, Ages 6–14)
+- **Also Known As:** syntax practice, parts of speech, grammar builder
+- **Overview:** Sentence Builder is a color-coded grammar and syntax lab for mastering sentence structure, punctuation, and parts of speech. Compose and listen to sentences with a live checklist, solve 12 scrambled-sentence puzzles, and complete a 10-question Part-of-Speech quiz.
+- **How to Use:**
+  1. Tap words from the colour-coded Word Bank to build a complete sentence.
+  2. Tap any tile in your sentence to move it left/right or remove it.
+  3. Try Scramble to put mixed-up sentences in order, or Grammar Quiz.
+  4. Open Settings to hide grammar labels, turn off colours, or disable auto-capitals.
+- **Localized URLs:** https://classrex.com/StudentTools/sentencebuilder | https://classrex.com/fr/StudentTools/sentencebuilder | https://classrex.com/ja/StudentTools/sentencebuilder | https://classrex.com/th/StudentTools/sentencebuilder | https://classrex.com/vi/StudentTools/sentencebuilder | https://classrex.com/zh/StudentTools/sentencebuilder
+
+## Student Tools — Science
+
+### Reaction Time
+- **URL:** https://classrex.com/StudentTools/reactiontime
+- **Embed URL:** https://classrex.com/StudentTools/reactiontime?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** reflex test, response speed, millisecond timer
+- **Overview:** Reaction Time is a millisecond reflex test for science investigations, PE warm-ups, and fair-testing data lessons. Wait for the screen to turn green before clicking, repeat multiple trials, and analyze average, fastest, and slowest times in the live history panel.
+- **How to Use:**
+  1. Click the large Start Test area to begin the sequence.
+  2. The screen will turn Red—this means WAIT. Don't click yet!
+  3. When the screen turns Green, click as fast as you possibly can!
+  4. Check your Stats in the sidebar to see your average and best reaction times.
+- **Localized URLs:** https://classrex.com/StudentTools/reactiontime | https://classrex.com/fr/StudentTools/reactiontime | https://classrex.com/ja/StudentTools/reactiontime | https://classrex.com/th/StudentTools/reactiontime | https://classrex.com/vi/StudentTools/reactiontime | https://classrex.com/zh/StudentTools/reactiontime
+
+### Chemical Fireworks
+- **URL:** https://classrex.com/StudentTools/chemicalfireworks
+- **Embed URL:** https://classrex.com/StudentTools/chemicalfireworks?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** flame test, emission spectra, element colors
+- **Overview:** Chemical Fireworks is a virtual flame-test lab that shows how different chemical elements emit signature colors when heated. Drag elements into the flame to trigger fireworks and examine their matching bright-line atomic emission spectra.
+- **How to Use:**
+  1. Pick a chemical from the list.
+  2. Tap the dark sky or drag the chemical into the flame!
+  3. Watch the firework color and the bright lines on the spectrum bar.
+- **Localized URLs:** https://classrex.com/StudentTools/chemicalfireworks | https://classrex.com/fr/StudentTools/chemicalfireworks | https://classrex.com/ja/StudentTools/chemicalfireworks | https://classrex.com/th/StudentTools/chemicalfireworks | https://classrex.com/vi/StudentTools/chemicalfireworks | https://classrex.com/zh/StudentTools/chemicalfireworks
+
+### Molecular Models
+- **URL:** https://classrex.com/StudentTools/molecularmodels
+- **Embed URL:** https://classrex.com/StudentTools/molecularmodels?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 4–Year 12 (Grades 4–12, Ages 9–18)
+- **Also Known As:** 3d molecules, chemistry models, atoms bonds, vsepr
+- **Overview:** Molecular Models is an interactive 3D and 2D chemistry builder for covalent and ionic compounds including common salts, acids, and bases. Switch between Ball & Stick, Space-Filling, Stick, Structural, and Lewis Dot views, inspect VSEPR geometry, and complete guided molecule challenges.
+- **How to Use:**
+  1. Tap an element button at the bottom (including Na and Mg for salts and bases) to add atoms.
+  2. Drag from one atom to another to bond them, or tap a bond to switch single, double, and triple.
+  3. Switch between 3D (rotate freely) and 2D (flat, auto-fitted so every atom stays visible).
+  4. Watch the color glows: amber means unstable open bonds; red = acid, blue = base, cyan = salt, green = neutral.
+- **Localized URLs:** https://classrex.com/StudentTools/molecularmodels | https://classrex.com/fr/StudentTools/molecularmodels | https://classrex.com/ja/StudentTools/molecularmodels | https://classrex.com/th/StudentTools/molecularmodels | https://classrex.com/vi/StudentTools/molecularmodels | https://classrex.com/zh/StudentTools/molecularmodels
+
+### Thermal Conduction
+- **URL:** https://classrex.com/StudentTools/thermalconduction
+- **Embed URL:** https://classrex.com/StudentTools/thermalconduction?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** heat transfer, conductors insulators, particle simulation
+- **Overview:** Thermal Conduction is an interactive particle simulation showing how heat energy transfers between hot and cold blocks. Compare thermal conductivity across metal, glass, and wood while observing vibrating atoms pass kinetic energy from warm to cool regions.
+- **How to Use:**
+  1. Drag shapes together or tap Touch Blocks.
+  2. Open Settings to add squares, rods, circles, L-shapes, or rings.
+  3. Select any item and tap Remove (or ×) to delete it.
+- **Localized URLs:** https://classrex.com/StudentTools/thermalconduction | https://classrex.com/fr/StudentTools/thermalconduction | https://classrex.com/ja/StudentTools/thermalconduction | https://classrex.com/th/StudentTools/thermalconduction | https://classrex.com/vi/StudentTools/thermalconduction | https://classrex.com/zh/StudentTools/thermalconduction
+
+### Room Convection
+- **URL:** https://classrex.com/StudentTools/roomconvection
+- **Embed URL:** https://classrex.com/StudentTools/roomconvection?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** convection currents, heat circulation, thermal airflow
+- **Overview:** Room Convection is a thermal airflow simulation illustrating how convection currents circulate warm and cool air indoors. Reposition a stove and an air conditioner high or low in the room to discover which placement heats or cools the entire space most efficiently.
+- **How to Use:**
+  1. Drag the AC and Stove anywhere inside the room.
+  2. Tap AC or Stove to turn them on or off.
+  3. Watch warm air rise and cool air sink on the thermometers.
+- **Localized URLs:** https://classrex.com/StudentTools/roomconvection | https://classrex.com/fr/StudentTools/roomconvection | https://classrex.com/ja/StudentTools/roomconvection | https://classrex.com/th/StudentTools/roomconvection | https://classrex.com/vi/StudentTools/roomconvection | https://classrex.com/zh/StudentTools/roomconvection
+
+### Ecosystem
+- **URL:** https://classrex.com/StudentTools/ecosystem
+- **Embed URL:** https://classrex.com/StudentTools/ecosystem?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** predator prey, food web simulation, population dynamics
+- **Overview:** Ecosystem Simulation is an interactive predator-prey and food-web model for investigating population dynamics over time. Adjust species populations and environmental settings to observe live graphs showing how producers, consumers, and decomposers stay balanced.
+- **How to Use:**
+  1. Rabbits eat grass. Wolves hunt rabbits.
+  2. Tap the meadow to add more plants, rabbits, or wolves.
+  3. Watch the population chart and change settings to keep nature in balance!
+- **Localized URLs:** https://classrex.com/StudentTools/ecosystem | https://classrex.com/fr/StudentTools/ecosystem | https://classrex.com/ja/StudentTools/ecosystem | https://classrex.com/th/StudentTools/ecosystem | https://classrex.com/vi/StudentTools/ecosystem | https://classrex.com/zh/StudentTools/ecosystem
+
+### Spring Scales
+- **URL:** https://classrex.com/StudentTools/springscales
+- **Embed URL:** https://classrex.com/StudentTools/springscales?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 10 (Grades 3–10, Ages 8–16)
+- **Also Known As:** hookes law, force meter, newton scale, weight measurement
+- **Overview:** Spring Scales is a virtual Hooke's Law force meter for measuring mass, weight, and spring extension across gravitational conditions. Hang different objects on the scale to verify that spring stretch is directly proportional to applied force in newtons.
+- **How to Use:**
+  1. Pick a Newton Scale and planet gravity in Settings.
+  2. Tap weights at the bottom to hang them on the hook and watch the spring stretch!
+  3. Tap a hanging weight to take it off, or toggle Show Forces to see gravity and spring pull.
+  4. Be careful: hanging too much weight will snap the spring!
+- **Localized URLs:** https://classrex.com/StudentTools/springscales | https://classrex.com/fr/StudentTools/springscales | https://classrex.com/ja/StudentTools/springscales | https://classrex.com/th/StudentTools/springscales | https://classrex.com/vi/StudentTools/springscales | https://classrex.com/zh/StudentTools/springscales
+
+### Ink Diffusion
+- **URL:** https://classrex.com/StudentTools/inkdiffusion
+- **Embed URL:** https://classrex.com/StudentTools/inkdiffusion?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 10 (Grades 3–10, Ages 8–16)
+- **Also Known As:** brownian motion, particle diffusion, temperature simulation
+- **Overview:** Ink Diffusion is a molecular particle simulation demonstrating diffusion and Brownian motion as ink spreads through water. Vary temperature and particle concentration to investigate how thermal energy accelerates random motion toward uniform equilibrium.
+- **How to Use:**
+  1. Adjust the Temperature sliders to change the water speed.
+  2. Click or tap inside the beakers to add a drop of ink.
+  3. Notice how the ink spreads faster in hot water!
+- **Localized URLs:** https://classrex.com/StudentTools/inkdiffusion | https://classrex.com/fr/StudentTools/inkdiffusion | https://classrex.com/ja/StudentTools/inkdiffusion | https://classrex.com/th/StudentTools/inkdiffusion | https://classrex.com/vi/StudentTools/inkdiffusion | https://classrex.com/zh/StudentTools/inkdiffusion
+
+### Standing Wave
+- **URL:** https://classrex.com/StudentTools/standingwave
+- **Embed URL:** https://classrex.com/StudentTools/standingwave?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 7–Year 12 (Grades 7–12, Ages 12–18)
+- **Also Known As:** wave interference, harmonics, fourier synthesis, sound waves
+- **Overview:** Standing Wave Synthesis is an interactive wave-physics lab for exploring harmonics, superposition, and sound interference. Adjust frequency and amplitude to generate resonant standing-wave patterns and identify fixed nodes and oscillating antinodes in real time.
+- **How to Use:**
+  1. Tap n=1, n=2, or n=3 to jump straight to clean wave loops.
+  2. Drag the blue clamp on the right to change the string length.
+  3. Open Settings to adjust frequency, height, speed, and component waves.
+- **Localized URLs:** https://classrex.com/StudentTools/standingwave | https://classrex.com/fr/StudentTools/standingwave | https://classrex.com/ja/StudentTools/standingwave | https://classrex.com/th/StudentTools/standingwave | https://classrex.com/vi/StudentTools/standingwave | https://classrex.com/zh/StudentTools/standingwave
+
+### Pool Game
+- **URL:** https://classrex.com/StudentTools/poolgame
+- **Embed URL:** https://classrex.com/StudentTools/poolgame?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** billiards physics, elastic collisions, momentum simulation
+- **Overview:** Pool Game is a 2D physics billiards simulator for exploring momentum, elastic collisions, and reflection angles. Aim from the cue ball using live trajectory prediction lines and degree readouts to visualize how kinetic energy transfers between colliding balls.
+- **How to Use:**
+  1. Click and drag back from the white cue ball to aim—pull farther for more shot power.
+  2. Use the live prediction lines and angle readout to plan elastic collision trajectories.
+  3. Release to shoot; potted object balls leave the table while a potted cue ball resets automatically.
+  4. Observe how momentum and kinetic energy transfer between balls during collisions and bank shots.
+- **Localized URLs:** https://classrex.com/StudentTools/poolgame | https://classrex.com/fr/StudentTools/poolgame | https://classrex.com/ja/StudentTools/poolgame | https://classrex.com/th/StudentTools/poolgame | https://classrex.com/vi/StudentTools/poolgame | https://classrex.com/zh/StudentTools/poolgame
+
+### Gear Simulator
+- **URL:** https://classrex.com/StudentTools/gearsimulator
+- **Embed URL:** https://classrex.com/StudentTools/gearsimulator?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 1–Year 10 (Grades 1–10, Ages 6–16)
+- **Also Known As:** gear ratio, simple machines, torque, cogs
+- **Overview:** Gear Simulator is an interactive simple-machines sandbox for investigating meshed gears, spin direction, and gear ratios. Connect gears of different tooth counts to calculate mechanical advantage, observe torque-speed trade-offs, and test why odd gear loops lock.
+- **How to Use:**
+  1. Tap a gear at the bottom to add it to the board.
+  2. Drag a gear next to another gear until it snaps into place.
+  3. Press Play to run the motor, or drag the motor handle to spin by hand.
+  4. Try Challenges mode to solve speed and direction puzzles!
+- **Localized URLs:** https://classrex.com/StudentTools/gearsimulator | https://classrex.com/fr/StudentTools/gearsimulator | https://classrex.com/ja/StudentTools/gearsimulator | https://classrex.com/th/StudentTools/gearsimulator | https://classrex.com/vi/StudentTools/gearsimulator | https://classrex.com/zh/StudentTools/gearsimulator
+
+### Pulley Simulator
+- **URL:** https://classrex.com/StudentTools/pulleysimulator
+- **Embed URL:** https://classrex.com/StudentTools/pulleysimulator?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 2–Year 10 (Grades 2–10, Ages 7–16)
+- **Also Known As:** simple machines, mechanical advantage, forces
+- **Overview:** Pulley Simulator is an interactive simple-machines lab demonstrating how fixed and movable pulleys redirect force and multiply effort. Compare supporting rope strands to calculate mechanical advantage and observe the trade-off between reduced force and extra pulling distance.
+- **How to Use:**
+  1. Pick a pulley setup at the top to add more supporting ropes.
+  2. Drag the pull handle down to lift the load and read the force.
+  3. Tap Add Weight buttons to hang weights and find the balance point.
+  4. Try Challenges mode to test your pulley skills!
+- **Localized URLs:** https://classrex.com/StudentTools/pulleysimulator | https://classrex.com/fr/StudentTools/pulleysimulator | https://classrex.com/ja/StudentTools/pulleysimulator | https://classrex.com/th/StudentTools/pulleysimulator | https://classrex.com/vi/StudentTools/pulleysimulator | https://classrex.com/zh/StudentTools/pulleysimulator
+
+### Logic Gates
+- **URL:** https://classrex.com/StudentTools/logicgates
+- **Embed URL:** https://classrex.com/StudentTools/logicgates?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 4–Year 12 (Grades 4–12, Ages 9–18)
+- **Also Known As:** boolean logic, and or not, truth table
+- **Overview:** Logic Gates Simulator is an interactive Boolean logic lab where students wire AND, OR, NOT, NAND, NOR, XOR, and XNOR gates between switches and bulbs. Build live truth tables, trace binary signals, and assemble circuits such as a working half adder.
+- **How to Use:**
+  1. Add switches, logic gates, and lights from the tray at the bottom.
+  2. Drag or click from an output dot to an input dot to connect a wire.
+  3. Click an input switch (or a row in the truth table) to flip 0 and 1.
+  4. Click a wire or gate and press Delete to remove it, or try the Challenges!
+- **Localized URLs:** https://classrex.com/StudentTools/logicgates | https://classrex.com/fr/StudentTools/logicgates | https://classrex.com/ja/StudentTools/logicgates | https://classrex.com/th/StudentTools/logicgates | https://classrex.com/vi/StudentTools/logicgates | https://classrex.com/zh/StudentTools/logicgates
+
+### Sink or Float
+- **URL:** https://classrex.com/StudentTools/sinkorfloat
+- **Embed URL:** https://classrex.com/StudentTools/sinkorfloat?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Prep–Year 6 (Grades K–6, Ages 5–12)
+- **Also Known As:** buoyancy, density, water experiment
+- **Overview:** Sink or Float is a hands-on buoyancy and density lab designed for early and primary science predictions. Test everyday objects in Fresh Water, Salt Water, Cooking Oil, and Honey—seeing eggs float in salt water and ice sink in oil—or craft custom blocks in the Density Lab.
+- **How to Use:**
+  1. Pick an object from the shelf, then predict if it will Float or Sink.
+  2. Switch liquids (Fresh Water, Salt Water, Oil, Honey) to watch objects move.
+  3. Tap an object inside the tank to take it out, or use Empty Tank.
+  4. Open Settings to show density numbers, force arrows, or turn predictions off.
+- **Localized URLs:** https://classrex.com/StudentTools/sinkorfloat | https://classrex.com/fr/StudentTools/sinkorfloat | https://classrex.com/ja/StudentTools/sinkorfloat | https://classrex.com/th/StudentTools/sinkorfloat | https://classrex.com/vi/StudentTools/sinkorfloat | https://classrex.com/zh/StudentTools/sinkorfloat
+
+### Circuits Builder
+- **URL:** https://classrex.com/StudentTools/circuits
+- **Embed URL:** https://classrex.com/StudentTools/circuits?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 3–Year 12 (Grades 3–12, Ages 8–18)
+- **Also Known As:** electric circuits, circuit simulator, ohms law, series parallel
+- **Overview:** Circuits Builder is a live DC electric circuit simulator powered by real nodal analysis so series and parallel bulbs behave authentically and obey Ohm's Law (V = IR). Switch between Simple and Advanced modes with switches, resistors, ammeters, fuses, and schematic symbols.
+- **How to Use:**
+  1. Pick a part from the toolbar, then tap any dotted grid line to place it.
+  2. Tap a Switch to open or close the loop and watch bulbs light up.
+  3. Switch to Advanced for Resistors, Ammeters, Fuses, and Ohm’s Law values.
+  4. Open Settings for Schematic Symbols, Electron Flow, and numeric readouts.
+- **Localized URLs:** https://classrex.com/StudentTools/circuits | https://classrex.com/fr/StudentTools/circuits | https://classrex.com/ja/StudentTools/circuits | https://classrex.com/th/StudentTools/circuits | https://classrex.com/vi/StudentTools/circuits | https://classrex.com/zh/StudentTools/circuits
+
+### Interactive Periodic Table
+- **URL:** https://classrex.com/StudentTools/periodictable
+- **Embed URL:** https://classrex.com/StudentTools/periodictable?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** elements table, chemistry elements, atomic number
+- **Overview:** Interactive Periodic Table explores all 118 chemical elements with family filters, instant search, and property heatmaps for electronegativity, atomic radius, and ionization energy. Slide temperature from 0 to 6000 K for states of matter, compare elements side by side, preview Bohr shells, and take quizzes.
+- **How to Use:**
+  1. Tap any element to inspect its electron shells, properties, and real-world uses.
+  2. Use Search or click a family chip to spotlight groups of elements.
+  3. Switch to State and drag the temperature slider to melt or boil elements live.
+  4. Tap Compare to pin one element side-by-side with another, or try the Quiz.
+- **Localized URLs:** https://classrex.com/StudentTools/periodictable | https://classrex.com/fr/StudentTools/periodictable | https://classrex.com/ja/StudentTools/periodictable | https://classrex.com/th/StudentTools/periodictable | https://classrex.com/vi/StudentTools/periodictable | https://classrex.com/zh/StudentTools/periodictable
+
+### Bohr Atom Builder
+- **URL:** https://classrex.com/StudentTools/bohratom
+- **Embed URL:** https://classrex.com/StudentTools/bohratom?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** atom builder, electron shells, protons neutrons
+- **Overview:** Bohr Atom Builder is an interactive atomic structure tool for assembling neutral atoms, isotopes, and ions from protons, neutrons, and electrons. Watch element symbols, mass numbers, net charge, stability, and electron shell configurations update live as you build.
+- **How to Use:**
+  1. Use the + and − buttons to add or remove protons, neutrons, and electrons.
+  2. Click any shell ring (K, L, M, N) to place an electron there, or click an electron to remove it.
+  3. Watch the element symbol, mass number, net charge (ion), isotope stability, and electron configuration update live.
+  4. Switch to Challenge mode to build target neutral atoms, isotopes, and ions.
+- **Localized URLs:** https://classrex.com/StudentTools/bohratom | https://classrex.com/fr/StudentTools/bohratom | https://classrex.com/ja/StudentTools/bohratom | https://classrex.com/th/StudentTools/bohratom | https://classrex.com/vi/StudentTools/bohratom | https://classrex.com/zh/StudentTools/bohratom
+
+### Kinematics Lab
+- **URL:** https://classrex.com/StudentTools/kinematics
+- **Embed URL:** https://classrex.com/StudentTools/kinematics?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 8–Year 12 (Grades 8–12, Ages 13–18)
+- **Also Known As:** projectile motion, physics lab, velocity acceleration
+- **Overview:** Kinematics Lab is a dual-mode physics simulator for projectile motion and 1D SUVAT equations. Compare parabolic trajectories across Earth, Moon, Mars, and Jupiter gravity with velocity vectors and ghost trails, or inspect synchronized position, velocity, and acceleration graphs.
+- **How to Use:**
+  1. In Projectile mode, adjust launch speed, angle, height, and planet gravity, then press Launch.
+  2. Compare ghost trails across angles (for example 30°, 45°, and 60°) to see how range and height change.
+  3. Enable Target Challenge in Settings or the toolbar to practice hitting a target bucket.
+  4. Switch to 1D SUVAT to explore synchronized s-t, v-t (shaded displacement), and a-t graphs.
+- **Localized URLs:** https://classrex.com/StudentTools/kinematics | https://classrex.com/fr/StudentTools/kinematics | https://classrex.com/ja/StudentTools/kinematics | https://classrex.com/th/StudentTools/kinematics | https://classrex.com/vi/StudentTools/kinematics | https://classrex.com/zh/StudentTools/kinematics
+
+### Ray Optics Bench
+- **URL:** https://classrex.com/StudentTools/rayoptics
+- **Embed URL:** https://classrex.com/StudentTools/rayoptics?embed=1
+- **Category:** Student Tools > Science
+- **Target Year Levels:** Year 7–Year 12 (Grades 7–12, Ages 12–18)
+- **Also Known As:** lenses and mirrors, light refraction, ray diagram, optics
+- **Overview:** Ray Optics Bench is an interactive light and optics simulator featuring converging and diverging lenses, mirrors, and Snell's Law refraction. Drag objects to examine real versus virtual images using the thin-lens equation or explore critical angles and total internal reflection.
+- **How to Use:**
+  1. Choose a converging/diverging lens or concave/convex/plane mirror along the top bar.
+  2. Drag the blue object arrow left or right (or use sliders) to watch the 3 principal rays and image update live.
+  3. Read the thin-lens equation values (f, dₒ, dᵢ, M) and badges showing Real vs Virtual, Upright vs Inverted, and size.
+  4. Switch to Snell’s Law to test refraction between Air, Water, Glass, and Diamond and discover Total Internal Reflection.
+- **Localized URLs:** https://classrex.com/StudentTools/rayoptics | https://classrex.com/fr/StudentTools/rayoptics | https://classrex.com/ja/StudentTools/rayoptics | https://classrex.com/th/StudentTools/rayoptics | https://classrex.com/vi/StudentTools/rayoptics | https://classrex.com/zh/StudentTools/rayoptics
+
+## Student Tools — Math
+
+### Times Table
+- **URL:** https://classrex.com/StudentTools/timestable
+- **Embed URL:** https://classrex.com/StudentTools/timestable?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 2–Year 6 (Grades 2–6, Ages 7–12)
+- **Also Known As:** multiplication facts, times tables, math drill
+- **Overview:** Times Table is an interactive multiplication facts trainer with color-coded mastery tracking. Practice targeted tables or mixed challenges, enter answers for instant feedback, and turn every square dark green as recall becomes fast and automatic.
+- **How to Use:**
+  1. Select the multiplication tables you want to practice or choose mixed mode.
+  2. Type each answer into the box and press Enter for instant feedback.
+  3. Use the mastery grid to spot which facts are fast and accurate and which need review.
+  4. Aim to turn every square in the grid dark green by building consistent recall.
+- **Localized URLs:** https://classrex.com/StudentTools/timestable | https://classrex.com/fr/StudentTools/timestable | https://classrex.com/ja/StudentTools/timestable | https://classrex.com/th/StudentTools/timestable | https://classrex.com/vi/StudentTools/timestable | https://classrex.com/zh/StudentTools/timestable
+
+### Money Tool
+- **URL:** https://classrex.com/StudentTools/moneytool
+- **Embed URL:** https://classrex.com/StudentTools/moneytool?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 1–Year 6 (Grades 1–6, Ages 6–12)
+- **Also Known As:** counting money, coins and notes, making change
+- **Overview:** Money Tool is a virtual coins-and-notes workspace for practicing counting money, addition, and making change. Drag realistic currency onto the mat to match target amounts using selectable global currencies including AUD, USD, and GBP.
+- **How to Use:**
+  1. Pick your currency (AUD, USD, GBP, and more) from the top menu.
+  2. Click coins or notes in the Bank to add them onto the counting mat.
+  3. Combine amounts to match the target goal or practice giving the exact change.
+  4. Click any coin or note on the mat to remove it and try a different combination.
+- **Localized URLs:** https://classrex.com/StudentTools/moneytool | https://classrex.com/fr/StudentTools/moneytool | https://classrex.com/ja/StudentTools/moneytool | https://classrex.com/th/StudentTools/moneytool | https://classrex.com/vi/StudentTools/moneytool | https://classrex.com/zh/StudentTools/moneytool
+
+### Missing Addition
+- **URL:** https://classrex.com/StudentTools/missingaddition
+- **Embed URL:** https://classrex.com/StudentTools/missingaddition?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Prep–Year 4 (Grades K–4, Ages 5–10)
+- **Also Known As:** missing addend, addition quiz, number bonds
+- **Overview:** Missing Addition is an interactive missing-addend quiz strengthening number bonds, part-part-whole thinking, and inverse subtraction skills. Choose sums up to 10 or 100 and solve ten quick equations using the touch-friendly numpad with instant feedback.
+- **How to Use:**
+  1. Choose a Level to start.
+  2. Look at the sum and find the missing number "?".
+  3. Use the numbers to type your answer.
+  4. Click Check to see if you are right.
+- **Localized URLs:** https://classrex.com/StudentTools/missingaddition | https://classrex.com/fr/StudentTools/missingaddition | https://classrex.com/ja/StudentTools/missingaddition | https://classrex.com/th/StudentTools/missingaddition | https://classrex.com/vi/StudentTools/missingaddition | https://classrex.com/zh/StudentTools/missingaddition
+
+### Missing Subtraction
+- **URL:** https://classrex.com/StudentTools/missingsubtraction
+- **Embed URL:** https://classrex.com/StudentTools/missingsubtraction?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Prep–Year 4 (Grades K–4, Ages 5–10)
+- **Also Known As:** missing subtrahend, subtraction quiz, fact families
+- **Overview:** Missing Subtraction is an interactive arithmetic quiz building fluency with missing subtrahends, minuends, and fact families. Select number ranges up to 10 or 100 to reinforce mental subtraction strategies and inverse addition reasoning.
+- **How to Use:**
+  1. Choose a Level to start.
+  2. Look at the sum and find the missing number "?".
+  3. Use the numbers to type your answer.
+  4. Click Check to see if you are right.
+- **Localized URLs:** https://classrex.com/StudentTools/missingsubtraction | https://classrex.com/fr/StudentTools/missingsubtraction | https://classrex.com/ja/StudentTools/missingsubtraction | https://classrex.com/th/StudentTools/missingsubtraction | https://classrex.com/vi/StudentTools/missingsubtraction | https://classrex.com/zh/StudentTools/missingsubtraction
+
+### Missing Multiplication
+- **URL:** https://classrex.com/StudentTools/missingmultiplication
+- **Embed URL:** https://classrex.com/StudentTools/missingmultiplication?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 2–Year 6 (Grades 2–6, Ages 7–12)
+- **Also Known As:** missing factor, multiplication quiz, division link
+- **Overview:** Missing Multiplication is an interactive missing-factor quiz linking times tables directly to division and inverse operations. Choose products up to 10 or 100 and solve ten guided equations with immediate scoring and progress feedback.
+- **How to Use:**
+  1. Choose a Level to start.
+  2. Look at the sum and find the missing number "?".
+  3. Use the numbers to type your answer.
+  4. Click Check to see if you are right.
+- **Localized URLs:** https://classrex.com/StudentTools/missingmultiplication | https://classrex.com/fr/StudentTools/missingmultiplication | https://classrex.com/ja/StudentTools/missingmultiplication | https://classrex.com/th/StudentTools/missingmultiplication | https://classrex.com/vi/StudentTools/missingmultiplication | https://classrex.com/zh/StudentTools/missingmultiplication
+
+### Missing Division
+- **URL:** https://classrex.com/StudentTools/missingdivision
+- **Embed URL:** https://classrex.com/StudentTools/missingdivision?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 2–Year 6 (Grades 2–6, Ages 7–12)
+- **Also Known As:** missing divisor, division quiz, inverse operations
+- **Overview:** Missing Division is an interactive division-facts quiz focused on finding missing divisors, dividends, and quotients. Toggle between ranges up to 10 or 100 so students connect multiplication families to division fluency with instant feedback.
+- **How to Use:**
+  1. Choose a Level to start.
+  2. Look at the sum and find the missing number "?".
+  3. Use the numbers to type your answer.
+  4. Click Check to see if you are right.
+- **Localized URLs:** https://classrex.com/StudentTools/missingdivision | https://classrex.com/fr/StudentTools/missingdivision | https://classrex.com/ja/StudentTools/missingdivision | https://classrex.com/th/StudentTools/missingdivision | https://classrex.com/vi/StudentTools/missingdivision | https://classrex.com/zh/StudentTools/missingdivision
+
+### Marble Counting
+- **URL:** https://classrex.com/StudentTools/marblecounting
+- **Embed URL:** https://classrex.com/StudentTools/marblecounting?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Prep–Year 2 (Grades K–2, Ages 5–8)
+- **Also Known As:** subitizing game, early counting, number recognition
+- **Overview:** Marble Counting is a hands-on early counting and subitizing game inside an interactive glass jar. Students count marbles matching a target color, tap marbles to nudge and organize them into groups, and select the matching numeral to build one-to-one correspondence.
+- **How to Use:**
+  1. Pick a Level to set the marble count range and difficulty.
+  2. Count the marbles inside the jar that match the target color.
+  3. Tap individual marbles to nudge and organize them while you count.
+  4. Click the matching number button to check your answer and aim for 10/10.
+- **Localized URLs:** https://classrex.com/StudentTools/marblecounting | https://classrex.com/fr/StudentTools/marblecounting | https://classrex.com/ja/StudentTools/marblecounting | https://classrex.com/th/StudentTools/marblecounting | https://classrex.com/vi/StudentTools/marblecounting | https://classrex.com/zh/StudentTools/marblecounting
+
+### Binary Numbers
+- **URL:** https://classrex.com/StudentTools/binarynumbers
+- **Embed URL:** https://classrex.com/StudentTools/binarynumbers?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 5–Year 12 (Grades 5–12, Ages 10–18)
+- **Also Known As:** base 2, bits and bytes, computer science
+- **Overview:** Binary Numbers is an interactive base-2 place-value card explorer introducing how computers represent numbers with 0s and 1s. Flip cards valued 1, 2, 4, 8, 16, and beyond to watch the decimal total update instantaneously and practice target conversions.
+- **How to Use:**
+  1. Click each binary card to flip its bit between 0 (off) and 1 (on).
+  2. Check the small place value label on each card (1, 2, 4, 8, 16, and more).
+  3. Add the visible cards together and watch the decimal total update instantly at the top.
+  4. Practice matching target decimal numbers to build fluency with base-2 computer counting.
+- **Localized URLs:** https://classrex.com/StudentTools/binarynumbers | https://classrex.com/fr/StudentTools/binarynumbers | https://classrex.com/ja/StudentTools/binarynumbers | https://classrex.com/th/StudentTools/binarynumbers | https://classrex.com/vi/StudentTools/binarynumbers | https://classrex.com/zh/StudentTools/binarynumbers
+
+### Balance Equations
+- **URL:** https://classrex.com/StudentTools/balanceequations
+- **Embed URL:** https://classrex.com/StudentTools/balanceequations?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 4–Year 10 (Grades 4–10, Ages 9–16)
+- **Also Known As:** algebra balance, equivalent equations, scale
+- **Overview:** Balance Equations is an interactive algebra balance-scale quiz teaching equality and missing-number reasoning. Pick a year level, compare both sides of the equals sign, and enter the unknown value so the scale levels out cleanly.
+- **How to Use:**
+  1. Pick a Year Level to match the difficulty of your algebra equations.
+  2. Compare the left side and right side of the equals sign so both totals match.
+  3. Use the on-screen numpad to enter the missing value for the ? box.
+  4. Click Check to see the balance scale tip or level out, and aim for 10/10.
+- **Localized URLs:** https://classrex.com/StudentTools/balanceequations | https://classrex.com/fr/StudentTools/balanceequations | https://classrex.com/ja/StudentTools/balanceequations | https://classrex.com/th/StudentTools/balanceequations | https://classrex.com/vi/StudentTools/balanceequations | https://classrex.com/zh/StudentTools/balanceequations
+
+### Galton Board
+- **URL:** https://classrex.com/StudentTools/galtonboard
+- **Embed URL:** https://classrex.com/StudentTools/galtonboard?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 4–Year 12 (Grades 4–12, Ages 9–18)
+- **Also Known As:** bean machine, binomial distribution, pascal triangle, bell curve
+- **Overview:** Galton Board is an interactive probability simulator (bean machine) illustrating how random left-or-right bounces produce a Binomial Distribution. Adjust rows, bias probability, and drop speed while overlaying Pascal's triangle and the normal bell curve.
+- **How to Use:**
+  1. Press Play or tap +1, +10, or +100 to drop beads through the pegs.
+  2. Watch the bars grow and compare them with the Binomial Curve.
+  3. Open Settings to change rows, right chance, or Pascal numbers.
+- **Localized URLs:** https://classrex.com/StudentTools/galtonboard | https://classrex.com/fr/StudentTools/galtonboard | https://classrex.com/ja/StudentTools/galtonboard | https://classrex.com/th/StudentTools/galtonboard | https://classrex.com/vi/StudentTools/galtonboard | https://classrex.com/zh/StudentTools/galtonboard
+
+### Tangram Builder
+- **URL:** https://classrex.com/StudentTools/tangram
+- **Embed URL:** https://classrex.com/StudentTools/tangram?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** geometry puzzle, spatial reasoning, shape composition
+- **Overview:** Tangram Builder is a classic seven-piece geometry puzzle for developing spatial reasoning, shape vocabulary, and fraction sense. Rotate, flip, and snap polygons together to match silhouettes while discovering how all pieces compose one whole square.
+- **How to Use:**
+  1. Drag any of the 7 shapes onto the board to start building.
+  2. Drag the round handle, double-tap, or use the buttons to rotate and flip.
+  3. Tap Hint in Puzzle mode to highlight one piece outline.
+  4. Open Settings for grids, symmetry lines, guided lines, and colours.
+- **Localized URLs:** https://classrex.com/StudentTools/tangram | https://classrex.com/fr/StudentTools/tangram | https://classrex.com/ja/StudentTools/tangram | https://classrex.com/th/StudentTools/tangram | https://classrex.com/vi/StudentTools/tangram | https://classrex.com/zh/StudentTools/tangram
+
+### Telling Time Practice
+- **URL:** https://classrex.com/StudentTools/tellingtime
+- **Embed URL:** https://classrex.com/StudentTools/tellingtime?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Prep–Year 5 (Grades K–5, Ages 5–11)
+- **Also Known As:** read the clock, time quiz, clock practice
+- **Overview:** Telling Time Practice is an interactive analogue and digital clock quiz guiding learners from Prep through Year 5. Progress from o'clock and half hours to quarter hours, 5-minute intervals, exact minutes, 24-hour notation, and elapsed time with geared hands.
+- **How to Use:**
+  1. Pick Read the Clock, Set the Clock, or Elapsed Time and a level.
+  2. In Set and Elapsed modes, drag the red hour hand and blue minute hand.
+  3. Use the + / − buttons for quick, exact steps on a touch screen or keyboard.
+  4. Open Settings for minute helpers, past/to shading, 24-hour time, and geared hands.
+- **Localized URLs:** https://classrex.com/StudentTools/tellingtime | https://classrex.com/fr/StudentTools/tellingtime | https://classrex.com/ja/StudentTools/tellingtime | https://classrex.com/th/StudentTools/tellingtime | https://classrex.com/vi/StudentTools/tellingtime | https://classrex.com/zh/StudentTools/tellingtime
+
+### Area & Perimeter Grid
+- **URL:** https://classrex.com/StudentTools/areaperimeter
+- **Embed URL:** https://classrex.com/StudentTools/areaperimeter?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 2–Year 8 (Grades 2–8, Ages 7–14)
+- **Also Known As:** area perimeter grid, counting squares, distributive law
+- **Overview:** Area & Perimeter Grid is a square-grid geometry lab helping students distinguish inside area from outside border perimeter. Paint and compare two shapes side by side, solve 10 guided build challenges, and split arrays to visualize the distributive law.
+- **How to Use:**
+  1. Tap or drag squares on the grid to paint shapes with Shape A or Shape B.
+  2. Watch the bold border and live Area and Perimeter readouts update.
+  3. Switch to Challenges for guided goals, or Arrays to split multiplication facts.
+  4. Open Settings to change grid size, units, side lengths, or square numbers.
+- **Localized URLs:** https://classrex.com/StudentTools/areaperimeter | https://classrex.com/fr/StudentTools/areaperimeter | https://classrex.com/ja/StudentTools/areaperimeter | https://classrex.com/th/StudentTools/areaperimeter | https://classrex.com/vi/StudentTools/areaperimeter | https://classrex.com/zh/StudentTools/areaperimeter
+
+### 3D Shapes & Folding Nets
+- **URL:** https://classrex.com/StudentTools/foldingnets
+- **Embed URL:** https://classrex.com/StudentTools/foldingnets?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 3–Year 10 (Grades 3–10, Ages 8–16)
+- **Also Known As:** 3d nets, polyhedra, euler formula, cube net
+- **Overview:** 3D Shapes & Folding Nets is an interactive rigid-body geometry explorer for folding and unfolding 7 polyhedra including cubes, cuboids, pyramids, and prisms. Verify Euler's formula (F − E + V = 2) live and test which 6-square nets fold cleanly into a cube.
+- **How to Use:**
+  1. Pick a 3D shape, then drag the Fold Progress slider from 0% to 100%.
+  2. Drag across the canvas to orbit the shape in 3D and inspect every face.
+  3. Try Will It Fold? to predict if 6-square nets close into a cube.
+  4. Open Settings for X-ray faces, face numbers, vertices, and auto-rotate.
+- **Localized URLs:** https://classrex.com/StudentTools/foldingnets | https://classrex.com/fr/StudentTools/foldingnets | https://classrex.com/ja/StudentTools/foldingnets | https://classrex.com/th/StudentTools/foldingnets | https://classrex.com/vi/StudentTools/foldingnets | https://classrex.com/zh/StudentTools/foldingnets
+
+### Statistics Explorer
+- **URL:** https://classrex.com/StudentTools/statsexplorer
+- **Embed URL:** https://classrex.com/StudentTools/statsexplorer?embed=1
+- **Category:** Student Tools > Math
+- **Target Year Levels:** Year 6–Year 12 (Grades 6–12, Ages 11–18)
+- **Also Known As:** mean median mode, box plot, histogram, data
+- **Overview:** Statistics Explorer is a live data-analysis workspace connecting dot plots, histograms, box-and-whisker plots, and stem-and-leaf plots. Edit or drag data points and watch mean, median, mode, quartiles, IQR outliers, and standard deviation recalculate instantaneously.
+- **How to Use:**
+  1. Pick a preset dataset, add single numbers, or paste a comma- or space-separated list.
+  2. Drag dots left or right on the Dot Plot to see how outliers pull the Mean fulcrum away from the Median.
+  3. Switch between All, Dot, Box, Histogram, and Stem-and-Leaf views from the header bar.
+  4. Open Settings to adjust histogram bins, toggle 1.5×IQR outlier fences, switch Sample vs Population Std Dev, or enable Dataset B comparison.
+- **Localized URLs:** https://classrex.com/StudentTools/statsexplorer | https://classrex.com/fr/StudentTools/statsexplorer | https://classrex.com/ja/StudentTools/statsexplorer | https://classrex.com/th/StudentTools/statsexplorer | https://classrex.com/vi/StudentTools/statsexplorer | https://classrex.com/zh/StudentTools/statsexplorer
+
+## Student Tools — Memory & Games
+
+### Simon Game
+- **URL:** https://classrex.com/StudentTools/simongame
+- **Embed URL:** https://classrex.com/StudentTools/simongame?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** memory sequence, pattern game, brain training
+- **Overview:** Simon Game is a classic color-and-sound memory sequence challenge that builds working memory, sequencing, and sustained focus. Watch and listen to each growing pattern, repeat the pads in exact order, and chase a higher saved personal best score.
+- **How to Use:**
+  1. Watch the flashing colors closely and listen to each musical tone in the pattern.
+  2. Repeat the sequence by clicking or tapping the color pads in the exact same order.
+  3. Every correct round adds one new step to test your working memory and focus.
+  4. One mistake ends the run—restart anytime to beat your saved Best Score.
+- **Localized URLs:** https://classrex.com/StudentTools/simongame | https://classrex.com/fr/StudentTools/simongame | https://classrex.com/ja/StudentTools/simongame | https://classrex.com/th/StudentTools/simongame | https://classrex.com/vi/StudentTools/simongame | https://classrex.com/zh/StudentTools/simongame
+
+### Emoji Match
+- **URL:** https://classrex.com/StudentTools/emojimatch
+- **Embed URL:** https://classrex.com/StudentTools/emojimatch?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** concentration game, card matching, memory pairs
+- **Overview:** Emoji Match is a visual concentration and memory-pairs card game for brain breaks and early-years recall practice. Choose Easy, Medium, or Hard grids, flip two cards at a time to locate matching emoji twins, and clear the board in as few moves as possible.
+- **How to Use:**
+  1. Choose a grid level—Easy, Medium, or Hard—to begin the memory game.
+  2. Click one card to reveal its emoji, then flip a second card to search for its twin.
+  3. Matching pairs stay face up; non-matching cards flip back over so remember their positions.
+  4. Clear the entire board in as few moves as possible to improve visual memory.
+- **Localized URLs:** https://classrex.com/StudentTools/emojimatch | https://classrex.com/fr/StudentTools/emojimatch | https://classrex.com/ja/StudentTools/emojimatch | https://classrex.com/th/StudentTools/emojimatch | https://classrex.com/vi/StudentTools/emojimatch | https://classrex.com/zh/StudentTools/emojimatch
+
+### Math Match
+- **URL:** https://classrex.com/StudentTools/mathmatch
+- **Embed URL:** https://classrex.com/StudentTools/mathmatch?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Prep–Year 8 (Grades K–8, Ages 5–14)
+- **Also Known As:** mental math memory, equation matching, arithmetic pairs
+- **Overview:** Math Match is a mental-math memory game pairing arithmetic expressions with their matching numerical answers. Select any mix of operations across Easy, Medium, or Hard grids to strengthen working memory and fast fact retrieval together.
+- **How to Use:**
+  1. Pick a Level (Easy, Medium, or Hard) to start.
+  2. Flip two cards to match a sum with its answer.
+  3. Matching pairs stay face up. Non-matching cards flip back.
+  4. Open Settings to choose which math types appear.
+- **Localized URLs:** https://classrex.com/StudentTools/mathmatch | https://classrex.com/fr/StudentTools/mathmatch | https://classrex.com/ja/StudentTools/mathmatch | https://classrex.com/th/StudentTools/mathmatch | https://classrex.com/vi/StudentTools/mathmatch | https://classrex.com/zh/StudentTools/mathmatch
+
+### Towers of Hanoi
+- **URL:** https://classrex.com/StudentTools/towersofhanoi
+- **Embed URL:** https://classrex.com/StudentTools/towersofhanoi?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** recursive puzzle, logic disks, algorithm game
+- **Overview:** Towers of Hanoi is an interactive recursive logic puzzle where students move stacked disks across three pegs without placing a larger disk on a smaller one. Discover planning strategies, step counts, and why the optimal solution follows 2^n − 1 moves.
+- **How to Use:**
+  1. Tap a pole to lift its top ring, then tap another pole to place it.
+  2. You can only put a smaller ring on top of a bigger ring.
+  3. Move all rings to pole C in as few moves as possible!
+- **Localized URLs:** https://classrex.com/StudentTools/towersofhanoi | https://classrex.com/fr/StudentTools/towersofhanoi | https://classrex.com/ja/StudentTools/towersofhanoi | https://classrex.com/th/StudentTools/towersofhanoi | https://classrex.com/vi/StudentTools/towersofhanoi | https://classrex.com/zh/StudentTools/towersofhanoi
+
+### Bridge Crossing
+- **URL:** https://classrex.com/StudentTools/bridgecrossing
+- **Embed URL:** https://classrex.com/StudentTools/bridgecrossing?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Year 1–Year 10 (Grades 1–10, Ages 6–16)
+- **Also Known As:** fox chicken grain, river crossing puzzle, logic riddle
+- **Overview:** Bridge Crossing is a classic fox, chicken, and grain river-crossing riddle that builds logical deduction, planning, and cause-and-effect thinking. Carry one item at a time across the bridge while ensuring neither forbidden pair is ever left unsupervised.
+- **How to Use:**
+  1. Tap the Fox, Chicken, or Food on the farmer’s side to carry it.
+  2. Tap Cross Bridge to walk to the other side (alone or with one item).
+  3. Never leave the Fox with the Chicken, or the Chicken with the Food!
+- **Localized URLs:** https://classrex.com/StudentTools/bridgecrossing | https://classrex.com/fr/StudentTools/bridgecrossing | https://classrex.com/ja/StudentTools/bridgecrossing | https://classrex.com/th/StudentTools/bridgecrossing | https://classrex.com/vi/StudentTools/bridgecrossing | https://classrex.com/zh/StudentTools/bridgecrossing
+
+### Sudoku
+- **URL:** https://classrex.com/StudentTools/sudoku
+- **Embed URL:** https://classrex.com/StudentTools/sudoku?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Year 2–Year 12 (Grades 2–12, Ages 7–18)
+- **Also Known As:** number puzzle, logic grid, 4x4 6x6 9x9 sudoku
+- **Overview:** Sudoku is a tiered logic-grid puzzle offering 4×4, 6×6, and classic 9×9 boards for primary through secondary learners. Fill every row, column, and subgrid with unique digits, toggle mistake highlighting, and use gentle hints when building solving strategies.
+- **How to Use:**
+  1. Fill every row, column, and box with each number once (1–4, 1–6, or 1–9).
+  2. Tap an empty box to cycle through numbers, or type on your keyboard.
+  3. Red numbers show a mistake. Use Hint if you get stuck!
+  4. Fill the whole grid without mistakes to win!
+- **Localized URLs:** https://classrex.com/StudentTools/sudoku | https://classrex.com/fr/StudentTools/sudoku | https://classrex.com/ja/StudentTools/sudoku | https://classrex.com/th/StudentTools/sudoku | https://classrex.com/vi/StudentTools/sudoku | https://classrex.com/zh/StudentTools/sudoku
+
+### ClassRex
+- **URL:** https://classrex.com/StudentTools/classrex
+- **Embed URL:** https://classrex.com/StudentTools/classrex?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** dinosaur runner, dino jump game, brain break game
+- **Overview:** ClassRex is a classroom dinosaur runner brain-break game inspired by classic endless side-scrolling jumpers. Tap or press Space to leap over cacti and duck beneath flying pterosaurs as speed climbs, aiming to beat the saved high score.
+- **How to Use:**
+  1. Press Space, Up Arrow, or tap Jump to leap over cacti.
+  2. Hold Down Arrow or Duck to dodge flying dinosaurs.
+  3. The game speeds up as your score grows.
+  4. Try to beat your Best Score!
+- **Localized URLs:** https://classrex.com/StudentTools/classrex | https://classrex.com/fr/StudentTools/classrex | https://classrex.com/ja/StudentTools/classrex | https://classrex.com/th/StudentTools/classrex | https://classrex.com/vi/StudentTools/classrex | https://classrex.com/zh/StudentTools/classrex
+
+### Timeline Builder
+- **URL:** https://classrex.com/StudentTools/timeline
+- **Embed URL:** https://classrex.com/StudentTools/timeline?embed=1
+- **Category:** Student Tools > Memory & Games
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** history timeline, chronological order, event sequencing
+- **Overview:** Timeline Builder is an interactive chronological sequencing tool for history lessons, biographies, science milestones, and literature timelines. Add dated events with descriptions and visuals, toggle spacing modes, and present clean horizontal timelines to the class.
+- **How to Use:**
+  1. Click Add Event to add an event with a date, color, emoji, and note.
+  2. Switch between Even (equal steps) and Scale (true time spacing).
+  3. Open the CSV tab to type or edit lines directly — bad lines turn red and are ignored.
+  4. Use Present for big-screen slides or Quiz to put events in order.
+  5. Click PNG or CSV to save and share your timeline!
+- **Localized URLs:** https://classrex.com/StudentTools/timeline | https://classrex.com/fr/StudentTools/timeline | https://classrex.com/ja/StudentTools/timeline | https://classrex.com/th/StudentTools/timeline | https://classrex.com/vi/StudentTools/timeline | https://classrex.com/zh/StudentTools/timeline
+
+## Student Tools — Arts & Music
+
+### Song Maker
+- **URL:** https://classrex.com/StudentTools/songmaker
+- **Embed URL:** https://classrex.com/StudentTools/songmaker?embed=1
+- **Category:** Student Tools > Arts & Music
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** music sequencer, chrome music lab, beat maker, melody
+- **Overview:** Song Maker is an interactive step sequencer music lab for composing melodies, chords, and drum grooves directly in the browser. Choose instruments, scales, bars, and tempo (BPM), paint notes across the grid, and export finished tracks as WAV or MIDI files.
+- **How to Use:**
+  1. Select a melodic instrument sound from the side panel before composing.
+  2. Tap or drag across the note squares to paint melodies; higher rows play higher pitches.
+  3. Use the bottom rows to add steady drum and percussion beats under your melody.
+  4. Open Settings to adjust scale, bars, and tempo (BPM), then export your track as WAV or MIDI.
+- **Localized URLs:** https://classrex.com/StudentTools/songmaker | https://classrex.com/fr/StudentTools/songmaker | https://classrex.com/ja/StudentTools/songmaker | https://classrex.com/th/StudentTools/songmaker | https://classrex.com/vi/StudentTools/songmaker | https://classrex.com/zh/StudentTools/songmaker
+
+### Make a Snowflake
+- **URL:** https://classrex.com/StudentTools/snowflake
+- **Embed URL:** https://classrex.com/StudentTools/snowflake?embed=1
+- **Category:** Student Tools > Arts & Music
+- **Target Year Levels:** Prep–Year 12 (Grades K–12, Ages 5–18)
+- **Also Known As:** rotational symmetry, paper snowflake, mirror symmetry art
+- **Overview:** Make a Snowflake is a digital paper-folding symmetry craft exploring rotational and mirror symmetry. Snip geometric cuts from a folded wedge and unfold to reveal crisp repeating snowflake patterns that students can save and share.
+- **How to Use:**
+  1. Pick Scissors to drag and cut, or pick a shape stamp to punch holes.
+  2. Cut along the folded paper edges and watch your snowflake unfold live.
+  3. Try Surprise Me for ideas, or Save PNG to keep your snowflake!
+- **Localized URLs:** https://classrex.com/StudentTools/snowflake | https://classrex.com/fr/StudentTools/snowflake | https://classrex.com/ja/StudentTools/snowflake | https://classrex.com/th/StudentTools/snowflake | https://classrex.com/vi/StudentTools/snowflake | https://classrex.com/zh/StudentTools/snowflake
+

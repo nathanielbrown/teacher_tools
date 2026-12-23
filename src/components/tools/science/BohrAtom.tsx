@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   HelpSteps,
+  SegmentedControl,
   SettingsPanel,
   SettingsToggle,
   ToolPanel,
@@ -91,32 +92,7 @@ const DEFAULT_PROGRESS: BohrProgress = {
 const INITIAL_ATOM: AtomState = getPresetAtom(6); // Carbon-12
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="bohratom.help.title"
-    titleDefault="How to Use Bohr Atom Builder"
-    steps={[
-      {
-        id: 'bohratom.help.step1',
-        defaultMessage:
-          'Use the + and − buttons to add or remove protons, neutrons, and electrons.',
-      },
-      {
-        id: 'bohratom.help.step2',
-        defaultMessage:
-          'Click any shell ring (K, L, M, N) to place an electron there, or click an electron to remove it.',
-      },
-      {
-        id: 'bohratom.help.step3',
-        defaultMessage:
-          'Watch the element symbol, mass number, net charge (ion), isotope stability, and electron configuration update live.',
-      },
-      {
-        id: 'bohratom.help.step4',
-        defaultMessage:
-          'Switch to Challenge mode to build target neutral atoms, isotopes, and ions.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="bohratom" stepCount={4} />
 );
 
 export const BohrAtom: React.FC = () => {
@@ -354,25 +330,19 @@ export const BohrAtom: React.FC = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-border">
-        {(['build', 'challenge'] as AtomMode[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => handleSelectMode(m)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-              settings.mode === m
-                ? 'bg-primary text-white'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
+      <SegmentedControl<AtomMode>
+        value={settings.mode}
+        onChange={handleSelectMode}
+        options={(['build', 'challenge'] as AtomMode[]).map((m) => ({
+          value: m,
+          label: (
             <FormattedMessage
               id={`bohratom.mode.${m}`}
               defaultMessage={m === 'build' ? 'Build' : 'Challenge'}
             />
-          </button>
-        ))}
-      </div>
+          ),
+        }))}
+      />
     ),
     [handleSelectMode, settings.mode]
   );
@@ -397,7 +367,6 @@ export const BohrAtom: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto p-3 sm:p-5">
         <div className="w-full max-w-6xl mx-auto flex flex-col gap-4">
@@ -532,15 +501,15 @@ export const BohrAtom: React.FC = () => {
                         {atom.shells[idx]}/{SHELL_CAPACITIES[idx]}
                       </span>
                     </span>
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         aria-label={`Remove electron from ${name} shell`}
                         disabled={atom.shells[idx] <= 0}
                         onClick={() => handleRemoveFromShell(idx)}
-                        className="w-6 h-6 rounded-md bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35"
+                        className="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35 touch-manipulation"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
@@ -550,9 +519,9 @@ export const BohrAtom: React.FC = () => {
                           totalElectrons >= MAX_ELECTRONS
                         }
                         onClick={() => handleAddToShell(idx)}
-                        className="w-6 h-6 rounded-md bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35"
+                        className="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35 touch-manipulation"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -949,13 +918,13 @@ const ParticleStepper: React.FC<ParticleStepperProps> = ({
         {count} <span className="text-xs font-bold opacity-75">{badge}</span>
       </div>
     </div>
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1.5">
       <button
         type="button"
         aria-label={`Remove ${label}`}
         disabled={count <= 0}
         onClick={onDecrement}
-        className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35"
+        className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35 touch-manipulation"
       >
         <Minus className="w-4 h-4" />
       </button>
@@ -964,7 +933,7 @@ const ParticleStepper: React.FC<ParticleStepperProps> = ({
         aria-label={`Add ${label}`}
         disabled={count >= max}
         onClick={onIncrement}
-        className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35"
+        className="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-text hover:bg-background disabled:opacity-35 touch-manipulation"
       >
         <Plus className="w-4 h-4" />
       </button>

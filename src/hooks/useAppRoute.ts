@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { tools } from '@data/tools';
 import { STORAGE_KEYS } from '@data/storageKeys';
 import { storage, initSpeech } from '@utils';
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '../i18n';
 
 export const VALID_TABS_MAP: Record<string, string> = {
   TeacherTools: 'Teacher Tools',
@@ -15,10 +16,41 @@ export const VALID_TABS_REVERSE_MAP: Record<string, string> = {
   'Classroom Games': 'ClassroomGames',
 };
 
+export const stripLocaleFromPath = (
+  pathParts: string[]
+): { locale: Locale | null; rest: string[] } => {
+  if (pathParts.length > 0 && isSupportedLocale(pathParts[0])) {
+    return { locale: pathParts[0], rest: pathParts.slice(1) };
+  }
+  return { locale: null, rest: pathParts };
+};
+
+export const parseLocaleFromPath = (
+  pathname = window.location.pathname,
+  search = window.location.search
+): Locale | null => {
+  const pathParts = pathname.split('/').filter(Boolean);
+  const { locale } = stripLocaleFromPath(pathParts);
+  if (locale) return locale;
+  const langParam = new URLSearchParams(search).get('lang');
+  if (isSupportedLocale(langParam)) return langParam;
+  return null;
+};
+
+export const buildLocalizedPathname = (basePathname: string, locale: Locale): string => {
+  const normalized = basePathname.startsWith('/') ? basePathname : `/${basePathname}`;
+  if (locale === DEFAULT_LOCALE) return normalized;
+  return normalized === '/' ? `/${locale}` : `/${locale}${normalized}`;
+};
+
+export const isEmbedQuery = (search = window.location.search): boolean =>
+  new URLSearchParams(search).get('embed') === '1';
+
 export const parseToolFromPath = (pathParts: string[]): string | null => {
-  if (pathParts[0] === 'config') return 'config';
-  if (pathParts.length > 1) return pathParts[1];
-  if (pathParts.length === 1 && !VALID_TABS_MAP[pathParts[0]]) return pathParts[0];
+  const { rest } = stripLocaleFromPath(pathParts);
+  if (rest[0] === 'config') return 'config';
+  if (rest.length > 1) return rest[1];
+  if (rest.length === 1 && !VALID_TABS_MAP[rest[0]]) return rest[0];
   return null;
 };
 
@@ -27,10 +59,11 @@ export const resolveRouteState = (
   pathname = window.location.pathname,
   search = window.location.search
 ): { tool: string; tab: string | null } => {
-  const pathParts = pathname.split('/').filter(Boolean);
+  const rawParts = pathname.split('/').filter(Boolean);
+  const { rest: pathParts } = stripLocaleFromPath(rawParts);
   const params = new URLSearchParams(search);
 
-  let tool = parseToolFromPath(pathParts) || params.get('tool');
+  let tool = parseToolFromPath(rawParts) || params.get('tool');
   if (!tool) {
     tool = useStorageFallback ? storage.getItem(STORAGE_KEYS.CURRENT_TOOL) || 'home' : 'home';
   }
@@ -47,7 +80,7 @@ export const resolveRouteState = (
     tab = storage.getItem(STORAGE_KEYS.ACTIVE_TAB) || 'Teacher Tools';
   }
 
-  if (tool !== 'home' && tool !== 'privacy' && tool !== 'privacy-policy') {
+  if (tool !== 'home' && tool !== 'privacy' && tool !== 'privacy-policy' && tool !== 'about') {
     const matchingTools = tools.filter((t) => t.id === tool);
     if (matchingTools.length > 0 && !matchingTools.some((t) => t.mainSection === tab)) {
       tab = matchingTools[0].mainSection;
@@ -63,11 +96,17 @@ export const buildExpectedPathname = (
   currentPathname = window.location.pathname
 ): string => {
   const tabPath = VALID_TABS_REVERSE_MAP[activeTab] || 'TeacherTools';
+  if (currentTool === 'about') {
+    return '/about';
+  }
   if (currentTool === 'privacy' || currentTool === 'privacy-policy') {
     return `/${currentTool}`;
   }
   if (currentTool === 'config') {
-    return currentPathname.startsWith('/config/') ? currentPathname : '/config';
+    const rawParts = currentPathname.split('/').filter(Boolean);
+    const { rest } = stripLocaleFromPath(rawParts);
+    const unlocalized = `/${rest.join('/')}`;
+    return unlocalized.startsWith('/config/') ? unlocalized : '/config';
   }
   if (currentTool !== 'home') {
     return `/${tabPath}/${currentTool}`;
@@ -114,17 +153,19 @@ export const usePwaAndSpeech = (): void => {
   }, []);
 };
 
-export const useAppRoute = () => {
+export const useAppRoute = (locale: Locale = DEFAULT_LOCALE) => {
   const [currentTool, setCurrentTool] = useState<string>(() => resolveRouteState(true).tool);
   const [activeTab, setActiveTab] = useState<string>(
     () => resolveRouteState(true).tab || 'Teacher Tools'
   );
+  const [isEmbedMode, setIsEmbedMode] = useState<boolean>(() => isEmbedQuery());
 
   useEffect(() => {
     const handlePopState = () => {
       const { tool, tab } = resolveRouteState(false);
       setCurrentTool(tool);
       if (tab) setActiveTab(tab);
+      setIsEmbedMode(isEmbedQuery());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -137,14 +178,19 @@ export const useAppRoute = () => {
     const prevTool = parseToolFromPath(pathParts) || 'home';
 
     let hasChanged = false;
-    const expectedPathname = buildExpectedPathname(currentTool, activeTab, window.location.pathname);
+    const baseExpectedPathname = buildExpectedPathname(
+      currentTool,
+      activeTab,
+      window.location.pathname
+    );
+    const expectedPathname = buildLocalizedPathname(baseExpectedPathname, locale);
 
     if (url.pathname !== expectedPathname) {
       url.pathname = expectedPathname;
       hasChanged = true;
     }
 
-    ['tab', 'tool'].forEach((param) => {
+    ['tab', 'tool', 'lang'].forEach((param) => {
       if (url.searchParams.has(param)) {
         url.searchParams.delete(param);
         hasChanged = true;
@@ -161,7 +207,7 @@ export const useAppRoute = () => {
 
     storage.setItem(STORAGE_KEYS.CURRENT_TOOL, currentTool);
     storage.setItem(STORAGE_KEYS.ACTIVE_TAB, activeTab);
-  }, [currentTool, activeTab]);
+  }, [currentTool, activeTab, locale]);
 
   const handleTabChange = useCallback((tab: string) => {
     setActiveTab(tab);
@@ -174,5 +220,6 @@ export const useAppRoute = () => {
     activeTab,
     setActiveTab,
     handleTabChange,
+    isEmbedMode,
   };
 };

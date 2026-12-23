@@ -1,10 +1,18 @@
 export { audioEngine, SOUND_THEMES, SOUND_OPTIONS } from './audio';
 export type { SoundTheme } from './audio';
 export { storage } from './storage';
-export { downloadCSV, downloadJSON, downloadBlob, downloadDataUrl } from './export';
+export {
+  downloadCSV,
+  downloadJSON,
+  downloadBlob,
+  downloadDataUrl,
+  downloadCanvasPng,
+  readFileAsText,
+} from './export';
 export { formatCurrency, formatFormula, formatTime, formatStopwatchTime } from './format';
 export { exportMidi } from './midiExport';
-export { navigateTo } from './navigation';
+export { navigateTo, handleSpaLinkClick } from './navigation';
+export { getQueryParam, getNumericQueryParam } from './urlParams';
 export { shuffle } from './random';
 export { initSpeech, isLanguageSupported, speak, speakAsync } from './speech';
 export { getSvgPoint } from './svg';
@@ -31,12 +39,10 @@ export type {
   StatsCsvRow,
 } from './usageStats';
 export {
-  MISSING_OPERATORS,
   generateMissingAddition,
   generateMissingSubtraction,
   generateMissingMultiplication,
   generateMissingDivision,
-  generateMissingQuestion,
   generateRandomMissingQuestion,
 } from './missingMath';
 export type {

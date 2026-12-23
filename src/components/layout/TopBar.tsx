@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, ChevronDown, Info, Settings2 } from 'lucide-react';
+import { Menu, ChevronDown, Info, Settings2, Search } from 'lucide-react';
 import { useIntl } from 'react-intl';
 import { ThemeIcon, FlagIcon } from '@shared';
 import { MAIN_TABS } from '@data/tools';
+import { VALID_TABS_REVERSE_MAP, buildLocalizedPathname } from '@hooks/useAppRoute';
+import { handleSpaLinkClick } from '@utils';
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '../../i18n';
 import logo from '../../assets/ClassRex_logo.png';
 
 const LANGUAGE_COUNTRY_MAP: Record<string, string> = {
@@ -38,7 +41,7 @@ const NoCloudIcon = () => (
 );
 
 interface TopBarProps {
-  isEarlyYears: boolean;
+  isPrimary: boolean;
   language: string;
   activeTab: string;
   themeColor: string;
@@ -48,10 +51,11 @@ interface TopBarProps {
   onNavigate: (tool: string) => void;
   onTabChange: (tab: string) => void;
   onOpenAbout: () => void;
+  onOpenSearch?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
-  isEarlyYears,
+  isPrimary,
   language,
   activeTab,
   themeColor,
@@ -61,9 +65,12 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNavigate,
   onTabChange,
   onOpenAbout,
+  onOpenSearch,
 }) => {
   const intl = useIntl();
   const [isNavDropdownOpen, setIsNavDropdownOpen] = useState(false);
+  const locale: Locale = isSupportedLocale(language) ? language : DEFAULT_LOCALE;
+  const homeHref = buildLocalizedPathname('/', locale);
 
   const getTabLabel = (tabId: string) => {
     const meta = MAIN_TABS.find((t) => t.id === tabId) || MAIN_TABS[2];
@@ -71,8 +78,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="pt-2 md:pt-6 px-2 md:px-10 z-[60]">
-      <div className="max-w-7xl mx-auto h-16 md:h-24 flex items-center justify-between px-4 md:px-8 glass-card rounded-[3rem]">
+    <header className="pt-2 md:pt-4 px-2 md:px-10 z-[60] custom-scrollbar lg:overflow-y-auto lg:scrollbar-gutter-stable">
+      <div className="max-w-7xl mx-auto h-16 md:h-24 flex items-center justify-between px-4 md:px-8 glass-card rounded-main border-card border-white">
         <div className="flex items-center gap-2 md:gap-6">
           <button
             onClick={onOpenSidebar}
@@ -84,9 +91,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <img src={logo} alt="ClassRex" width={32} height={32} className="h-8 w-auto object-contain lg:hidden" />
 
           <div className="hidden lg:flex items-center gap-6">
-            <div
+            <a
+              href={homeHref}
               className="flex items-center gap-3 mr-4 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={() => onNavigate('home')}
+              onClick={(e) => handleSpaLinkClick(e, () => onNavigate('home'))}
             >
               <motion.img
                 whileHover={{ scale: 1.1, rotate: -10 }}
@@ -97,7 +105,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className="h-12 w-auto object-contain"
               />
               <span className="text-2xl font-black text-text tracking-tighter">ClassRex</span>
-            </div>
+            </a>
             <div className="flex items-center bg-background/50 rounded-2xl p-1.5 border border-border gap-1">
               <div className="flex items-center justify-center p-1">
                 <NoCookieIcon />
@@ -176,16 +184,21 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Desktop Navigation Tabs */}
-        <div className="hidden lg:flex items-center p-1.5 bg-surface-muted/60 backdrop-blur-md rounded-[1.75rem] gap-1.5 border border-border/60">
+        <nav aria-label="Main sections" className="hidden lg:flex items-center p-1.5 bg-surface-muted/60 backdrop-blur-md rounded-full gap-1.5 border border-border/60">
           {MAIN_TABS.map((tab) => {
             const isTabActive = activeTab === tab.id && currentTool !== 'config';
+            const tabHref = buildLocalizedPathname(
+              `/${VALID_TABS_REVERSE_MAP[tab.id] || 'TeacherTools'}`,
+              locale
+            );
             return (
-              <button
+              <a
                 key={tab.id}
-                onClick={() => onTabChange(tab.id)}
-                className={`px-8 py-3.5 rounded-[1.25rem] font-black text-xs uppercase tracking-widest transition-all duration-500 border-2 relative overflow-hidden group ${
+                href={tabHref}
+                onClick={(e) => handleSpaLinkClick(e, () => onTabChange(tab.id))}
+                className={`px-8 py-3.5 rounded-full font-black text-xs uppercase tracking-widest transition-all duration-500 border-2 relative overflow-hidden group ${
                   isTabActive
-                    ? `bg-${tab.color} border-${tab.color} text-white scale-105 z-10`
+                    ? `bg-${tab.color} border-${tab.color} text-white z-10`
                     : `bg-transparent border-transparent text-text/60 hover:text-${tab.color} hover:bg-surface`
                 }`}
                 aria-current={isTabActive ? 'page' : undefined}
@@ -199,12 +212,39 @@ export const TopBar: React.FC<TopBarProps> = ({
                     className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent"
                   />
                 )}
-              </button>
+              </a>
             );
           })}
-        </div>
+        </nav>
 
         <div className="flex items-center gap-0 md:gap-2">
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="p-2 md:px-3 md:py-2.5 rounded-2xl transition-all active:scale-90 hover:bg-surface text-text/80 flex items-center gap-2"
+              title={intl.formatMessage({
+                id: 'search.open',
+                defaultMessage: 'Search tools (Ctrl+K)',
+              })}
+              aria-label={intl.formatMessage({
+                id: 'search.open',
+                defaultMessage: 'Search tools (Ctrl+K)',
+              })}
+            >
+              <ThemeIcon
+                useEmoji={isPrimary}
+                emoji="🔍"
+                emojiClassName="text-xl"
+                icon={Search}
+                iconSize={22}
+              />
+              <kbd className="hidden xl:inline-flex px-1.5 py-0.5 rounded-md bg-surface-muted border border-border text-[10px] font-black text-text/50">
+                Ctrl+K
+              </kbd>
+            </button>
+          )}
+
           <button
             onClick={onOpenAbout}
             className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${
@@ -215,7 +255,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             title="About ClassRex"
           >
             <ThemeIcon
-              isEarlyYears={isEarlyYears}
+              useEmoji={isPrimary}
               emoji="ℹ️"
               emojiClassName="text-2xl"
               icon={Info}
@@ -223,23 +263,25 @@ export const TopBar: React.FC<TopBarProps> = ({
             />
           </button>
 
-          <button
-            onClick={() => onNavigate('config')}
+          <a
+            href={buildLocalizedPathname('/config', locale)}
+            onClick={(e) => handleSpaLinkClick(e, () => onNavigate('config'))}
             className={`p-2 md:p-3 rounded-2xl transition-all active:scale-90 ${
               currentTool === 'config'
                 ? 'bg-indigo-600 text-white'
                 : 'hover:bg-surface text-text/80'
             }`}
             title={intl.formatMessage({ id: 'nav.settings', defaultMessage: 'Settings' })}
+            aria-label={intl.formatMessage({ id: 'nav.settings', defaultMessage: 'Settings' })}
           >
             <ThemeIcon
-              isEarlyYears={isEarlyYears}
+              useEmoji={isPrimary}
               emoji="⚙️"
               emojiClassName="text-2xl"
               icon={Settings2}
               iconSize={24}
             />
-          </button>
+          </a>
         </div>
       </div>
     </header>

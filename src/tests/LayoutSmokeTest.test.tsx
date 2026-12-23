@@ -61,19 +61,48 @@ describe('Layout Smoke Test', () => {
   it('renders the tool header and the combined help & info panel', async () => {
     renderLayout('storystarters');
     
-    // Use role to distinguish the header from the sidebar link
-    expect(screen.getByRole('heading', { name: /Story Starters/i })).toBeDefined();
+    // Use heading level 1 to distinguish the tool header from the sidebar link and guide/FAQ headings
+    expect(screen.getByRole('heading', { level: 1, name: /Story Starters/i })).toBeDefined();
+
+    // Classroom Guide is not rendered outside the Help area
+    expect(screen.queryByText('Classroom Guide')).toBeNull();
+    expect(screen.queryByText('Target Year Levels')).toBeNull();
+    expect(screen.queryByText('Frequently Asked Questions')).toBeNull();
 
     const helpInfoButton = screen.getByTitle('Help & Usage');
     fireEvent.click(helpInfoButton);
+    expect(helpInfoButton.className).toContain('bg-primary');
+    expect(helpInfoButton.className).not.toContain('bg-slate-800');
 
-    expect(screen.getByText('Information')).toBeDefined();
-    expect(screen.getByText('How to Use')).toBeDefined();
+    // Confirm both areas are merged into a single panel with no duplicates
+    expect(screen.getAllByText('Information')).toHaveLength(1);
+    expect(screen.getAllByText('How to Use')).toHaveLength(1);
+    expect(screen.getAllByText('Target Year Levels')).toHaveLength(1);
+    expect(screen.getAllByText('Frequently Asked Questions')).toHaveLength(1);
     
     const closeOverlayButton = screen.getAllByRole('button').find(b => b.innerHTML.includes('X') || b.querySelector('svg'));
     if (closeOverlayButton) {
         fireEvent.click(closeOverlayButton);
     }
+  });
+
+  it('keeps definite h-full height on tool stage when entering fullscreen', () => {
+    renderLayout('lettertracing');
+
+    const enterFullscreenBtn = screen.getByTitle('Enter Fullscreen');
+    fireEvent.click(enterFullscreenBtn);
+
+    const exitFullscreenBtn = screen.getByTitle('Exit Fullscreen');
+    expect(exitFullscreenBtn).toBeInTheDocument();
+    expect(exitFullscreenBtn.className).toContain('bg-primary');
+    expect(exitFullscreenBtn.className).not.toContain('bg-slate-800');
+    const main = screen.getByRole('main');
+    const motionContainer = main.firstElementChild as HTMLElement;
+    const stageWrapper = motionContainer.firstElementChild as HTMLElement;
+
+    expect(motionContainer.className).toContain('h-full');
+    expect(motionContainer.className).not.toContain('min-h-full');
+    expect(stageWrapper.className).toContain('h-full');
   });
 
   it('mounts the root App entry point without circular initialization errors', async () => {

@@ -36,32 +36,7 @@ import type {
 } from './SinkOrFloat/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="sinkorfloat.help.title"
-    titleDefault="How to Use Sink or Float"
-    steps={[
-      {
-        id: 'sinkorfloat.help.step1',
-        defaultMessage:
-          'Pick an object from the shelf, then predict if it will <b>Float</b> or <b>Sink</b>.',
-      },
-      {
-        id: 'sinkorfloat.help.step2',
-        defaultMessage:
-          'Switch liquids (<b>Fresh Water</b>, <b>Salt Water</b>, <b>Oil</b>, <b>Honey</b>) to watch objects move.',
-      },
-      {
-        id: 'sinkorfloat.help.step3',
-        defaultMessage:
-          'Tap an object inside the tank to take it out, or use <b>Empty Tank</b>.',
-      },
-      {
-        id: 'sinkorfloat.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> to show density numbers, force arrows, or turn predictions off.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="sinkorfloat" stepCount={4} />
 );
 
 interface LastResultFeedback {
@@ -395,7 +370,6 @@ export const SinkOrFloat: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
         {/* Liquid selector bar */}
@@ -556,7 +530,7 @@ export const SinkOrFloat: React.FC = () => {
                       defaultMessage="Choose an Object"
                     />
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-1.5 max-h-[300px] overflow-y-auto pr-0.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-1.5 lg:max-h-[300px] lg:overflow-y-auto pr-0.5">
                     {TEST_OBJECTS.map((obj) => {
                       const testedOutcome = activeResults[obj.id];
                       const isStaged = stagedObject?.id === obj.id;

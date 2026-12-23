@@ -1,67 +1,69 @@
-import { Activity, Atom, Gamepad2, PenTool, Zap, Calculator, Banknote, Minus, X, Divide, Circle, Cpu, Search, Rocket, Brain, Grid3X3, Grid2X2, Music, History, Beaker, Thermometer, Leaf, ArrowDownUp, Droplets, Target, Scale, Theater, Clock, Compass, Layers, Footprints, BarChart3, Snowflake, Cog, Wind, Shapes, Anchor, AlignLeft, Box, Table2 } from 'lucide-react';
+import { Gamepad2, Zap, Banknote, Minus, X, Divide, Search, Rocket, Music, ArrowDownUp, Droplets, Target, Scale, Theater, Footprints, Snowflake, Cog, Wind, Anchor, Table2, SpellCheck, PencilLine, TableCellsSplit, Keyboard, TextQuote, Sparkles, Waypoints, ThermometerSun, Trees, Weight, AudioWaveform, CircleDot, CircuitBoard, Lightbulb, Orbit, LensConvex, Table, Plus, Bubbles, Binary, ChartArea, Origami, Watch, SquareDashed, PackageOpen, ChartScatter, SmilePlus, Equal, ClockFading, DraftingCompass, Pyramid, Hash, PawPrint, GitCommitHorizontal } from 'lucide-react';
 import type { Tool } from './types';
-import { Spelling } from '../../components/tools/literacy/Spelling';
-import { LetterTracing } from '../../components/tools/literacy/LetterTracing';
-import { FindTheWord } from '../../components/tools/literacy/FindTheWord';
-import { Crossword } from '../../components/tools/literacy/Crossword';
-import { TypingGame } from '../../components/tools/literacy/TypingGame';
-import { LearnLines } from '../../components/tools/literacy/LearnLines';
-import { SentenceBuilder } from '../../components/tools/literacy/SentenceBuilder';
-import { ReactionTime } from '../../components/tools/games/ReactionTime';
-import { ChemicalFireworks } from '../../components/tools/science/ChemicalFireworks';
-import { MolecularModels } from '../../components/tools/science/MolecularModels';
-import { ThermalConduction } from '../../components/tools/science/ThermalConduction';
-import { RoomConvection } from '../../components/tools/science/RoomConvection';
-import { EcosystemSimulation } from '../../components/tools/science/EcosystemSimulation';
-import { SpringScales } from '../../components/tools/science/SpringScales';
-import { InkDiffusion } from '../../components/tools/science/InkDiffusion';
-import { StandingWaveSynthesis } from '../../components/tools/science/StandingWaveSynthesis';
-import { GearSimulator } from '../../components/tools/science/GearSimulator';
-import { PulleySimulator } from '../../components/tools/science/PulleySimulator';
-import { LogicGateSimulator } from '../../components/tools/science/LogicGateSimulator';
-import { SinkOrFloat } from '../../components/tools/science/SinkOrFloat';
-import { CircuitsBuilder } from '../../components/tools/science/CircuitsBuilder';
-import { PeriodicTable } from '../../components/tools/science/PeriodicTable';
-import { BohrAtom } from '../../components/tools/science/BohrAtom';
-import { KinematicsLab } from '../../components/tools/science/KinematicsLab';
-import { RayOptics } from '../../components/tools/science/RayOptics';
-import { PoolGame } from '../../components/tools/games/PoolGame';
-import { TimesTable } from '../../components/tools/math/TimesTable';
-import { MoneyTool } from '../../components/tools/math/MoneyTool';
-import { MissingAddition } from '../../components/tools/math/MissingAddition';
-import { MissingSubtraction } from '../../components/tools/math/MissingSubtraction';
-import { MissingMultiplication } from '../../components/tools/math/MissingMultiplication';
-import { MissingDivision } from '../../components/tools/math/MissingDivision';
-import { MarbleCounting } from '../../components/tools/math/MarbleCounting';
-import { BinaryNumbers } from '../../components/tools/math/BinaryNumbers';
-import { BalanceEquations } from '../../components/tools/math/BalanceEquations';
-import { GaltonBoard } from '../../components/tools/math/GaltonBoard';
-import { TangramBuilder } from '../../components/tools/math/TangramBuilder';
-import { TellingTime } from '../../components/tools/math/TellingTime';
-import { AreaPerimeterGrid } from '../../components/tools/math/AreaPerimeterGrid';
-import { FoldingNets } from '../../components/tools/math/FoldingNets';
-import { StatisticsExplorer } from '../../components/tools/math/StatisticsExplorer';
-import { SimonGame } from '../../components/tools/games/SimonGame';
-import { EmojiMatch } from '../../components/tools/games/EmojiMatch';
-import { MathMatch } from '../../components/tools/games/MathMatch';
-import { GuessTime } from '../../components/tools/games/GuessTime';
-import { GuessAngle } from '../../components/tools/games/GuessAngle';
-import { TargetNumber } from '../../components/tools/games/TargetNumber';
-import { TowersOfHanoi } from '../../components/tools/games/TowersOfHanoi';
-import { BridgeCrossing } from '../../components/tools/games/BridgeCrossing';
-import { Sudoku } from '../../components/tools/games/Sudoku';
-import { ClassRex } from '../../components/tools/games/ClassRex';
-import { SongMaker } from '../../components/tools/creative/SongMaker';
-import { SnowflakeMaker } from '../../components/tools/creative/SnowflakeMaker';
-import { TimelineBuilder } from '../../components/tools/creative/TimelineBuilder';
+import { lazyTool } from './lazyTool';
+
+const Spelling = lazyTool(() => import('../../components/tools/literacy/Spelling'), 'Spelling');
+const LetterTracing = lazyTool(() => import('../../components/tools/literacy/LetterTracing'), 'LetterTracing');
+const FindTheWord = lazyTool(() => import('../../components/tools/literacy/FindTheWord'), 'FindTheWord');
+const Crossword = lazyTool(() => import('../../components/tools/literacy/Crossword'), 'Crossword');
+const TypingGame = lazyTool(() => import('../../components/tools/literacy/TypingGame'), 'TypingGame');
+const LearnLines = lazyTool(() => import('../../components/tools/literacy/LearnLines'), 'LearnLines');
+const SentenceBuilder = lazyTool(() => import('../../components/tools/literacy/SentenceBuilder'), 'SentenceBuilder');
+const ReactionTime = lazyTool(() => import('../../components/tools/games/ReactionTime'), 'ReactionTime');
+const ChemicalFireworks = lazyTool(() => import('../../components/tools/science/ChemicalFireworks'), 'ChemicalFireworks');
+const MolecularModels = lazyTool(() => import('../../components/tools/science/MolecularModels'), 'MolecularModels');
+const ThermalConduction = lazyTool(() => import('../../components/tools/science/ThermalConduction'), 'ThermalConduction');
+const RoomConvection = lazyTool(() => import('../../components/tools/science/RoomConvection'), 'RoomConvection');
+const EcosystemSimulation = lazyTool(() => import('../../components/tools/science/EcosystemSimulation'), 'EcosystemSimulation');
+const SpringScales = lazyTool(() => import('../../components/tools/science/SpringScales'), 'SpringScales');
+const InkDiffusion = lazyTool(() => import('../../components/tools/science/InkDiffusion'), 'InkDiffusion');
+const StandingWaveSynthesis = lazyTool(() => import('../../components/tools/science/StandingWaveSynthesis'), 'StandingWaveSynthesis');
+const GearSimulator = lazyTool(() => import('../../components/tools/science/GearSimulator'), 'GearSimulator');
+const PulleySimulator = lazyTool(() => import('../../components/tools/science/PulleySimulator'), 'PulleySimulator');
+const LogicGateSimulator = lazyTool(() => import('../../components/tools/science/LogicGateSimulator'), 'LogicGateSimulator');
+const SinkOrFloat = lazyTool(() => import('../../components/tools/science/SinkOrFloat'), 'SinkOrFloat');
+const CircuitsBuilder = lazyTool(() => import('../../components/tools/science/CircuitsBuilder'), 'CircuitsBuilder');
+const PeriodicTable = lazyTool(() => import('../../components/tools/science/PeriodicTable'), 'PeriodicTable');
+const BohrAtom = lazyTool(() => import('../../components/tools/science/BohrAtom'), 'BohrAtom');
+const KinematicsLab = lazyTool(() => import('../../components/tools/science/KinematicsLab'), 'KinematicsLab');
+const RayOptics = lazyTool(() => import('../../components/tools/science/RayOptics'), 'RayOptics');
+const PoolGame = lazyTool(() => import('../../components/tools/games/PoolGame'), 'PoolGame');
+const TimesTable = lazyTool(() => import('../../components/tools/math/TimesTable'), 'TimesTable');
+const MoneyTool = lazyTool(() => import('../../components/tools/math/MoneyTool'), 'MoneyTool');
+const MissingAddition = lazyTool(() => import('../../components/tools/math/MissingAddition'), 'MissingAddition');
+const MissingSubtraction = lazyTool(() => import('../../components/tools/math/MissingSubtraction'), 'MissingSubtraction');
+const MissingMultiplication = lazyTool(() => import('../../components/tools/math/MissingMultiplication'), 'MissingMultiplication');
+const MissingDivision = lazyTool(() => import('../../components/tools/math/MissingDivision'), 'MissingDivision');
+const MarbleCounting = lazyTool(() => import('../../components/tools/math/MarbleCounting'), 'MarbleCounting');
+const BinaryNumbers = lazyTool(() => import('../../components/tools/math/BinaryNumbers'), 'BinaryNumbers');
+const BalanceEquations = lazyTool(() => import('../../components/tools/math/BalanceEquations'), 'BalanceEquations');
+const GaltonBoard = lazyTool(() => import('../../components/tools/math/GaltonBoard'), 'GaltonBoard');
+const TangramBuilder = lazyTool(() => import('../../components/tools/math/TangramBuilder'), 'TangramBuilder');
+const TellingTime = lazyTool(() => import('../../components/tools/math/TellingTime'), 'TellingTime');
+const AreaPerimeterGrid = lazyTool(() => import('../../components/tools/math/AreaPerimeterGrid'), 'AreaPerimeterGrid');
+const FoldingNets = lazyTool(() => import('../../components/tools/math/FoldingNets'), 'FoldingNets');
+const StatisticsExplorer = lazyTool(() => import('../../components/tools/math/StatisticsExplorer'), 'StatisticsExplorer');
+const SimonGame = lazyTool(() => import('../../components/tools/games/SimonGame'), 'SimonGame');
+const EmojiMatch = lazyTool(() => import('../../components/tools/games/EmojiMatch'), 'EmojiMatch');
+const MathMatch = lazyTool(() => import('../../components/tools/games/MathMatch'), 'MathMatch');
+const GuessTime = lazyTool(() => import('../../components/tools/games/GuessTime'), 'GuessTime');
+const GuessAngle = lazyTool(() => import('../../components/tools/games/GuessAngle'), 'GuessAngle');
+const TargetNumber = lazyTool(() => import('../../components/tools/games/TargetNumber'), 'TargetNumber');
+const TowersOfHanoi = lazyTool(() => import('../../components/tools/games/TowersOfHanoi'), 'TowersOfHanoi');
+const BridgeCrossing = lazyTool(() => import('../../components/tools/games/BridgeCrossing'), 'BridgeCrossing');
+const Sudoku = lazyTool(() => import('../../components/tools/games/Sudoku'), 'Sudoku');
+const ClassRex = lazyTool(() => import('../../components/tools/games/ClassRex'), 'ClassRex');
+const SongMaker = lazyTool(() => import('../../components/tools/creative/SongMaker'), 'SongMaker');
+const SnowflakeMaker = lazyTool(() => import('../../components/tools/creative/SnowflakeMaker'), 'SnowflakeMaker');
+const TimelineBuilder = lazyTool(() => import('../../components/tools/creative/TimelineBuilder'), 'TimelineBuilder');
 
 export const studentTools: Tool[] = [
 // Student Tools - Literacy
   { 
     id: 'spelling', 
     name: 'Spelling', 
-    icon: PenTool, 
-    emoji: '📝', 
+    icon: SpellCheck, 
+    emoji: '🐝', 
     mainSection: 'Student Tools', 
     section: 'Literacy', 
     color: '#ff4757', 
@@ -72,7 +74,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'lettertracing', 
     name: 'Letter Tracing', 
-    icon: PenTool, 
+    icon: PencilLine, 
     emoji: '✏️', 
     mainSection: 'Student Tools', 
     section: 'Literacy', 
@@ -96,7 +98,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'crossword', 
     name: 'Crossword', 
-    icon: Grid3X3, 
+    icon: TableCellsSplit, 
     emoji: '🧩', 
     mainSection: 'Student Tools', 
     section: 'Literacy', 
@@ -108,8 +110,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'typinggame', 
     name: 'Typing Game', 
-    icon: Rocket, 
-    emoji: '🚀', 
+    icon: Keyboard, 
+    emoji: '⌨️', 
     mainSection: 'Student Tools', 
     section: 'Literacy', 
     color: '#ff6b81', 
@@ -132,8 +134,8 @@ export const studentTools: Tool[] = [
   {
     id: 'sentencebuilder',
     name: 'Sentence Builder',
-    icon: AlignLeft,
-    emoji: '📝',
+    icon: TextQuote,
+    emoji: '💬',
     mainSection: 'Student Tools',
     section: 'Literacy',
     color: '#8b5cf6',
@@ -158,8 +160,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'chemicalfireworks', 
     name: 'Chemical Fireworks', 
-    icon: Beaker, 
-    emoji: '🧪', 
+    icon: Sparkles, 
+    emoji: '🎆', 
     mainSection: 'Student Tools', 
     section: 'Science', 
     color: '#fa8231', 
@@ -170,8 +172,8 @@ export const studentTools: Tool[] = [
   {
     id: 'molecularmodels',
     name: 'Molecular Models',
-    icon: Atom,
-    emoji: '⚛️',
+    icon: Waypoints,
+    emoji: '🧬',
     mainSection: 'Student Tools',
     section: 'Science',
     color: '#8b5cf6',
@@ -182,8 +184,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'thermalconduction', 
     name: 'Thermal Conduction', 
-    icon: Thermometer, 
-    emoji: '🔥', 
+    icon: ThermometerSun, 
+    emoji: '🌡️', 
     mainSection: 'Student Tools', 
     section: 'Science', 
     color: '#ff4757', 
@@ -206,7 +208,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'ecosystem', 
     name: 'Ecosystem', 
-    icon: Leaf, 
+    icon: Trees, 
     emoji: '🌳', 
     mainSection: 'Student Tools', 
     section: 'Science', 
@@ -218,8 +220,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'springscales', 
     name: 'Spring Scales', 
-    icon: ArrowDownUp, 
-    emoji: '⚖️', 
+    icon: Weight, 
+    emoji: '🪝', 
     mainSection: 'Student Tools', 
     section: 'Science', 
     color: '#6366f1', 
@@ -242,7 +244,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'standingwave', 
     name: 'Standing Wave', 
-    icon: Activity, 
+    icon: AudioWaveform, 
     emoji: '🌊', 
     mainSection: 'Student Tools', 
     section: 'Science', 
@@ -254,7 +256,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'poolgame', 
     name: 'Pool Game', 
-    icon: Target, 
+    icon: CircleDot, 
     emoji: '🎱', 
     mainSection: 'Student Tools', 
     section: 'Science', 
@@ -290,7 +292,7 @@ export const studentTools: Tool[] = [
   {
     id: 'logicgates',
     name: 'Logic Gates',
-    icon: Cpu,
+    icon: CircuitBoard,
     emoji: '🔌',
     mainSection: 'Student Tools',
     section: 'Science',
@@ -314,8 +316,8 @@ export const studentTools: Tool[] = [
   {
     id: 'circuits',
     name: 'Circuits Builder',
-    icon: Zap,
-    emoji: '⚡',
+    icon: Lightbulb,
+    emoji: '💡',
     mainSection: 'Student Tools',
     section: 'Science',
     color: '#f59e0b',
@@ -338,7 +340,7 @@ export const studentTools: Tool[] = [
   {
     id: 'bohratom',
     name: 'Bohr Atom Builder',
-    icon: Atom,
+    icon: Orbit,
     emoji: '⚛️',
     mainSection: 'Student Tools',
     section: 'Science',
@@ -362,7 +364,7 @@ export const studentTools: Tool[] = [
   {
     id: 'rayoptics',
     name: 'Ray Optics Bench',
-    icon: Compass,
+    icon: LensConvex,
     emoji: '🔦',
     mainSection: 'Student Tools',
     section: 'Science',
@@ -376,8 +378,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'timestable', 
     name: 'Times Table', 
-    icon: Calculator, 
-    emoji: '✖️', 
+    icon: Table, 
+    emoji: '💯', 
     mainSection: 'Student Tools', 
     section: 'Math', 
     color: '#ffa502', 
@@ -400,7 +402,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'missingaddition', 
     name: 'Missing Addition', 
-    icon: Calculator, 
+    icon: Plus, 
     emoji: '➕', 
     mainSection: 'Student Tools', 
     section: 'Math', 
@@ -448,7 +450,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'marblecounting', 
     name: 'Marble Counting', 
-    icon: Circle, 
+    icon: Bubbles, 
     emoji: '🔮', 
     mainSection: 'Student Tools', 
     section: 'Math', 
@@ -460,7 +462,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'binarynumbers', 
     name: 'Binary Numbers', 
-    icon: Cpu, 
+    icon: Binary, 
     emoji: '💻', 
     mainSection: 'Student Tools', 
     section: 'Math', 
@@ -484,8 +486,8 @@ export const studentTools: Tool[] = [
   {
     id: 'galtonboard',
     name: 'Galton Board',
-    icon: BarChart3,
-    emoji: '📊',
+    icon: ChartArea,
+    emoji: '🔔',
     mainSection: 'Student Tools',
     section: 'Math',
     color: '#0ea5e9',
@@ -496,8 +498,8 @@ export const studentTools: Tool[] = [
   {
     id: 'tangram',
     name: 'Tangram Builder',
-    icon: Shapes,
-    emoji: '🧩',
+    icon: Origami,
+    emoji: '🔶',
     mainSection: 'Student Tools',
     section: 'Math',
     color: '#f97316',
@@ -508,8 +510,8 @@ export const studentTools: Tool[] = [
   {
     id: 'tellingtime',
     name: 'Telling Time Practice',
-    icon: Clock,
-    emoji: '🕒',
+    icon: Watch,
+    emoji: '⌚',
     mainSection: 'Student Tools',
     section: 'Math',
     color: '#0ea5e9',
@@ -520,7 +522,7 @@ export const studentTools: Tool[] = [
   {
     id: 'areaperimeter',
     name: 'Area & Perimeter Grid',
-    icon: Grid2X2,
+    icon: SquareDashed,
     emoji: '🟦',
     mainSection: 'Student Tools',
     section: 'Math',
@@ -532,8 +534,8 @@ export const studentTools: Tool[] = [
   {
     id: 'foldingnets',
     name: '3D Shapes & Folding Nets',
-    icon: Box,
-    emoji: '🧊',
+    icon: PackageOpen,
+    emoji: '📦',
     mainSection: 'Student Tools',
     section: 'Math',
     color: '#6366f1',
@@ -544,8 +546,8 @@ export const studentTools: Tool[] = [
   {
     id: 'statsexplorer',
     name: 'Statistics Explorer',
-    icon: BarChart3,
-    emoji: '📈',
+    icon: ChartScatter,
+    emoji: '📊',
     mainSection: 'Student Tools',
     section: 'Math',
     color: '#0ea5e9',
@@ -570,8 +572,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'emojimatch', 
     name: 'Emoji Match', 
-    icon: Brain, 
-    emoji: '🧩', 
+    icon: SmilePlus, 
+    emoji: '🃏', 
     mainSection: 'Student Tools', 
     section: 'Memory & Games', 
     color: '#a29bfe', 
@@ -582,8 +584,8 @@ export const studentTools: Tool[] = [
   {
     id: 'mathmatch',
     name: 'Math Match',
-    icon: Calculator,
-    emoji: '🧮',
+    icon: Equal,
+    emoji: '🟰',
     mainSection: 'Student Tools',
     section: 'Memory & Games',
     color: '#10b981',
@@ -594,8 +596,8 @@ export const studentTools: Tool[] = [
   {
     id: 'guesstime',
     name: 'Guess Time',
-    icon: Clock,
-    emoji: '⏱️',
+    icon: ClockFading,
+    emoji: '⌛',
     mainSection: 'Student Tools',
     section: 'Memory & Games',
     color: '#8b5cf6',
@@ -606,7 +608,7 @@ export const studentTools: Tool[] = [
   {
     id: 'guessangle',
     name: 'Guess Angle',
-    icon: Compass,
+    icon: DraftingCompass,
     emoji: '📐',
     mainSection: 'Student Tools',
     section: 'Memory & Games',
@@ -618,7 +620,7 @@ export const studentTools: Tool[] = [
   {
     id: 'targetnumber',
     name: 'Target Number',
-    icon: Calculator,
+    icon: Target,
     emoji: '🎯',
     mainSection: 'Student Tools',
     section: 'Memory & Games',
@@ -630,7 +632,7 @@ export const studentTools: Tool[] = [
   {
     id: 'towersofhanoi',
     name: 'Towers of Hanoi',
-    icon: Layers,
+    icon: Pyramid,
     emoji: '🗼',
     mainSection: 'Student Tools',
     section: 'Memory & Games',
@@ -654,8 +656,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'sudoku', 
     name: 'Sudoku', 
-    icon: Brain, 
-    emoji: '🔢', 
+    icon: Hash, 
+    emoji: '#️⃣', 
     mainSection: 'Student Tools', 
     section: 'Memory & Games', 
     color: '#ff6b81', 
@@ -666,7 +668,7 @@ export const studentTools: Tool[] = [
   { 
     id: 'classrex', 
     name: 'ClassRex', 
-    icon: Rocket, 
+    icon: PawPrint, 
     emoji: '🦖', 
     mainSection: 'Student Tools', 
     section: 'Memory & Games', 
@@ -704,8 +706,8 @@ export const studentTools: Tool[] = [
   { 
     id: 'timeline', 
     name: 'Timeline Builder', 
-    icon: History, 
-    emoji: '⏳', 
+    icon: GitCommitHorizontal, 
+    emoji: '📜', 
     mainSection: 'Student Tools', 
     section: 'Memory & Games', 
     color: '#6366f1', 

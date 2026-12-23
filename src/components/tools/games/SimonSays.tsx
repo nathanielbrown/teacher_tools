@@ -105,32 +105,7 @@ const TIMER_OPTIONS = [
 
 // 3. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    titleId="simonsays.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'simonsays.help.step1',
-        defaultMessage: 'Choose a category to start the game.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'simonsays.help.step2',
-        defaultMessage: 'When Simon says a command, everyone must follow it.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'simonsays.help.step3',
-        defaultMessage: 'If Simon does not say it, do not move!',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'simonsays.help.step4',
-        defaultMessage: 'Use the timer at the top for automatic mode.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="simonsays" stepCount={4} />
 );
 
 // 4. Local Storage (None)
@@ -284,7 +259,8 @@ export const SimonSays = () => {
   useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
 
   return (
-    <ToolPanel className="font-['Outfit'] select-none" baseWidth={isMobile ? 600 : 1200} baseHeight={800} fluid={!isMobile}>
+    <ToolPanel alignTop fluid={true} contentClassName="select-none" baseWidth={isMobile ? 440 : 1200} baseHeight={800}>
+      <div className="flex-1 w-full h-full min-h-0 overflow-y-auto flex flex-col">
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (
           <motion.div 
@@ -305,7 +281,7 @@ export const SimonSays = () => {
                 <button
                   key={cat.id}
                   onClick={() => startGame(cat)}
-                  className={`group relative ${isMobile ? 'h-28' : 'h-64'} rounded-[2.5rem] overflow-hidden transition-all hover:scale-105 active:scale-95 `}
+                  className={`group relative ${isMobile ? 'h-28' : 'h-64'} rounded-card overflow-hidden transition-all hover:scale-105 active:scale-95 `}
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${cat.gradient} opacity-90`} />
                   <div className={`absolute inset-0 flex flex-col items-center justify-center ${isMobile ? 'p-2' : 'p-6'} text-white space-y-4 italic`}>
@@ -325,7 +301,12 @@ export const SimonSays = () => {
             animate={{ opacity: 1 }}
             className="flex-1 flex flex-col gap-8 relative h-full w-full"
           >
-            <div className={`flex-1 flex flex-col items-center justify-center bg-surface relative overflow-hidden border-4 border-border ${isMobile ? 'rounded-none p-6' : 'rounded-[4rem] p-12'}`}>
+            <div
+              onClick={timerValue === 0 ? generateCommand : undefined}
+              role={timerValue === 0 ? 'button' : undefined}
+              tabIndex={timerValue === 0 ? 0 : undefined}
+              className={`flex-1 flex flex-col items-center justify-center bg-surface relative overflow-hidden border-card border-border rounded-card ${isMobile ? 'p-5' : 'p-12'} ${timerValue === 0 ? 'cursor-pointer active:scale-[0.99] transition-transform' : ''}`}
+            >
                {/* Progress Bar (if auto-timer) */}
                {timerValue > 0 && (
                  <div className="absolute top-0 left-0 w-full h-3 bg-background">
@@ -373,7 +354,7 @@ export const SimonSays = () => {
                       )}
                     </div>
 
-                    <h2 className="text-7xl md:text-9xl font-black text-text tracking-tighter leading-none uppercase">
+                    <h2 className="text-4xl sm:text-7xl md:text-8xl font-black text-text tracking-tighter leading-none uppercase break-words">
                       <FormattedMessage
                         id={`simonsays.command.${currentCommand?.command.id}`}
                         defaultMessage={currentCommand?.command.text}
@@ -388,7 +369,7 @@ export const SimonSays = () => {
               <div className="flex justify-center pt-4 pb-4">
                 <button
                   onClick={generateCommand}
-                  className="group flex items-center gap-6 px-16 py-8 bg-primary text-white rounded-[3rem] font-black text-4xl hover:bg-primary/90 active:scale-95 transition-all tracking-tighter italic uppercase"
+                  className="group flex items-center gap-6 px-16 py-8 bg-primary text-white rounded-card font-black text-4xl hover:bg-primary/90 active:scale-95 transition-all tracking-tighter italic uppercase"
                 >
                   <FormattedMessage id="simonsays.next" defaultMessage="Next" />
                   <ChevronRight size={48} className="group-hover:translate-x-2 transition-transform" />
@@ -398,6 +379,7 @@ export const SimonSays = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </ToolPanel>
   );
 };

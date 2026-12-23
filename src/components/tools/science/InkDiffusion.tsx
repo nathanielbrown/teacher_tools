@@ -181,36 +181,63 @@ export const InkDiffusion: React.FC = () => {
         </div>
       </SettingsPanel>
 
-      {(!isMobile || !isConfigOpen) && (
-        <ToolPanel
-          className="flex-1"
-          baseWidth={isMobile ? 400 : 1200}
-          baseHeight={isMobile ? 1000 : 800}
-          fluid={false}
-          alignTop={isMobile}
-        >
-          <div className="flex flex-col gap-6 lg:gap-12 h-full font-['Outfit'] select-none relative italic overflow-hidden p-0">
-            <div className="flex-1 relative overflow-hidden flex items-center justify-center group">
-              <div className="flex flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4 relative z-10 p-4 lg:p-8 w-full h-full">
-                <Beaker
-                  ref={beakerARef}
-                  temperature={tempA}
-                  isPlaying={isPlaying}
-                  label="Cold"
-                  onDropInk={handleDropInk}
+      <ToolPanel
+        baseWidth={isMobile ? 460 : 1200}
+        baseHeight={isMobile ? 900 : 800}
+        fluid={true}
+        alignTop={true}
+      >
+        <div className="flex flex-col gap-4 lg:gap-8 h-full flex-1 min-h-0 font-['Outfit'] select-none relative italic overflow-y-auto p-3 sm:p-4 lg:p-6">
+          {/* Quick Inline Temp Controls on Mobile/Tablet */}
+          {isMobile && (
+            <div className="grid grid-cols-2 gap-3 w-full shrink-0">
+              <div className="p-3 bg-surface rounded-2xl border-2 border-border">
+                <RangeSlider
+                  label={<FormattedMessage id="inkdiffusion.config.tempA" defaultMessage="Cold Beaker" />}
+                  value={tempA}
+                  min={1}
+                  max={99}
+                  step={1}
+                  displayValue={`${tempA}°C`}
+                  onChange={(val) => setTempA(Math.round(val))}
+                  accentColorClass="bg-indigo-600"
                 />
-                <Beaker
-                  ref={beakerBRef}
-                  temperature={tempB}
-                  isPlaying={isPlaying}
-                  label="Hot"
-                  onDropInk={handleDropInk}
+              </div>
+              <div className="p-3 bg-surface rounded-2xl border-2 border-border">
+                <RangeSlider
+                  label={<FormattedMessage id="inkdiffusion.config.tempB" defaultMessage="Hot Beaker" />}
+                  value={tempB}
+                  min={1}
+                  max={99}
+                  step={1}
+                  displayValue={`${tempB}°C`}
+                  onChange={(val) => setTempB(Math.round(val))}
+                  accentColorClass="bg-rose-600"
                 />
               </div>
             </div>
+          )}
+
+          <div className="flex-1 min-h-0 relative flex items-center justify-center group">
+            <div className="flex flex-col lg:flex-row items-center justify-center gap-4 lg:gap-8 relative z-10 w-full">
+              <Beaker
+                ref={beakerARef}
+                temperature={tempA}
+                isPlaying={isPlaying}
+                label="Cold"
+                onDropInk={handleDropInk}
+              />
+              <Beaker
+                ref={beakerBRef}
+                temperature={tempB}
+                isPlaying={isPlaying}
+                label="Hot"
+                onDropInk={handleDropInk}
+              />
+            </div>
           </div>
-        </ToolPanel>
-      )}
+        </div>
+      </ToolPanel>
     </div>
   );
 };
@@ -299,7 +326,7 @@ const Beaker = React.forwardRef<BeakerHandle, BeakerProps>(
 
     useAnimationFrame(animateBeaker, true);
 
-    const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const relX = (e.clientX - rect.left) * (BEAKER_WIDTH / rect.width);
@@ -310,21 +337,21 @@ const Beaker = React.forwardRef<BeakerHandle, BeakerProps>(
     };
 
     return (
-      <div className="relative flex flex-col items-center">
-        <h4 className="mb-2 lg:mb-6 text-2xl font-black text-text tracking-tighter uppercase italic leading-none">
+      <div className="relative flex flex-col items-center w-full max-w-[360px] lg:max-w-[400px]">
+        <h4 className="mb-2 lg:mb-4 text-xl lg:text-2xl font-black text-text tracking-tighter uppercase italic leading-none">
           {label}
         </h4>
 
         <div
-          onClick={handleContainerClick}
-          className="relative w-[400px] h-[450px] bg-surface/20 backdrop-blur-xl rounded-b-[5rem] border-x-8 border-b-8 border-white overflow-hidden group cursor-crosshair"
+          onPointerDown={handleContainerPointerDown}
+          className="relative w-full aspect-[400/450] bg-surface/20 backdrop-blur-xl rounded-b-[4rem] lg:rounded-b-[5rem] border-x-8 border-b-8 border-white overflow-hidden group cursor-crosshair touch-none select-none"
         >
-          <div className="absolute top-0 left-0 right-0 h-12 bg-surface/40 border-b-4 border-white/20 z-20 pointer-events-none" />
+          <div className="absolute top-0 left-0 right-0 h-10 lg:h-12 bg-surface/40 border-b-4 border-white/20 z-20 pointer-events-none" />
           <canvas
             ref={canvasRef}
             width={BEAKER_WIDTH}
             height={BEAKER_HEIGHT}
-            className="relative z-10 pointer-events-none"
+            className="relative z-10 w-full h-full pointer-events-none"
           />
           <div className="absolute left-8 top-24 bottom-12 w-10 flex flex-col justify-between items-start opacity-10 pointer-events-none">
             {[400, 300, 200, 100].map((m) => (

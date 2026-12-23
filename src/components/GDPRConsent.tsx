@@ -7,7 +7,6 @@ export const GDPRConsent: React.FC = () => {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    // Show if there is no consent yet and we haven't dismissed it this session
     if (!storage.hasGDPRConsent() && !sessionStorage.getItem('gdprDismissed')) {
       setShow(true);
     }
@@ -16,8 +15,6 @@ export const GDPRConsent: React.FC = () => {
   const handleAccept = () => {
     storage.setGDPRConsent(true);
     setShow(false);
-    // Reload to apply storage properly across contexts if needed
-    window.location.reload();
   };
 
   const handleDecline = () => {
@@ -28,45 +25,54 @@ export const GDPRConsent: React.FC = () => {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 p-4 z-50 animate-in slide-in-from-bottom duration-500 font-['Outfit']">
-      <div className="max-w-4xl mx-auto bg-slate-900 text-white rounded-2xl p-5 md:p-6 flex flex-col md:flex-row items-center gap-6 border-4 border-slate-800">
-        <div className="flex-1 flex gap-4 items-start md:items-center">
-          <div className="bg-blue-500/20 p-3 rounded-xl hidden sm:block">
-            <ShieldCheck className="text-blue-400 w-8 h-8" />
+    <div
+      role="region"
+      aria-label="Privacy notice"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-md z-50 animate-in slide-in-from-bottom duration-300 font-['Outfit']"
+    >
+      <div className="bg-surface text-text rounded-2xl p-4 flex flex-col gap-3 border-2 border-border">
+        <div className="flex items-start gap-3">
+          <div className="bg-primary/10 p-2 rounded-xl shrink-0">
+            <ShieldCheck className="text-primary w-5 h-5" aria-hidden="true" />
           </div>
-          <div className="space-y-1">
-            <h3 className="font-bold text-lg">
+          <div className="flex-1 min-w-0 space-y-1">
+            <p className="font-black text-sm text-text leading-tight">
               <FormattedMessage id="gdpr.title" defaultMessage="We Value Your Privacy" />
-            </h3>
-            <p className="text-sm text-slate-300 leading-relaxed font-medium">
-              <FormattedMessage id="gdpr.desc" defaultMessage="ClassRex uses your browser's local storage to save your settings, class lists, and custom tools directly on your device. We do not use cookies for tracking or send any data to our servers. Do you accept the use of local storage?" />
+            </p>
+            <p className="text-xs text-text/70 leading-relaxed font-medium">
+              <FormattedMessage
+                id="gdpr.desc"
+                defaultMessage="ClassRex uses your browser's local storage to save your settings, class lists, and custom tools directly on your device. We do not use cookies for tracking or send any data to our servers. Do you accept the use of local storage?"
+              />
             </p>
           </div>
-        </div>
-        
-        <div className="flex w-full md:w-auto gap-3 shrink-0">
-          <button 
+          <button
+            type="button"
             onClick={handleDecline}
-            className="flex-1 md:flex-none px-6 py-3 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-lg bg-surface-muted text-text/60 hover:text-text transition-colors shrink-0"
+            aria-label="Dismiss"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleDecline}
+            className="px-3.5 py-2 rounded-xl font-bold text-xs bg-surface-muted border border-border text-text/80 hover:text-text transition-colors"
           >
             <FormattedMessage id="gdpr.decline" defaultMessage="Decline" />
           </button>
-          <button 
+          <button
+            type="button"
             onClick={handleAccept}
-            className="flex-1 md:flex-none px-6 py-3 rounded-xl font-bold text-sm bg-blue-500 hover:bg-blue-600 text-white transition-colors"
+            className="px-4 py-2 rounded-xl font-black text-xs bg-primary text-white hover:opacity-90 transition-opacity"
           >
             <FormattedMessage id="gdpr.accept" defaultMessage="Accept Storage" />
-          </button>
-          <button 
-            onClick={handleDecline}
-            className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 transition-colors hidden md:block"
-            aria-label="Dismiss"
-          >
-            <X size={20} />
           </button>
         </div>
       </div>
     </div>
   );
 };
-

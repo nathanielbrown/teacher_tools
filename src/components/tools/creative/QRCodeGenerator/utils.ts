@@ -1,4 +1,6 @@
-export const DEFAULT_QR_TEXT = 'https://classrex.com';
+import { SITE_URL } from '@data/seo';
+
+export const DEFAULT_QR_TEXT = SITE_URL;
 export const DEFAULT_QR_SIZE = 320;
 export const MIN_QR_SIZE = 200;
 export const MAX_QR_SIZE = 440;

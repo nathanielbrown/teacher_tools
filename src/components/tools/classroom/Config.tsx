@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Trees, Sparkles, Moon, Palette } from 'lucide-react';
+import { Trees, Sparkles, Moon } from 'lucide-react';
 import { useSettings } from '@contexts/SettingsContext';
-import { audioEngine, SOUND_THEMES, downloadJSON, storage } from '@utils';
+import { audioEngine, SOUND_THEMES, downloadJSON, readFileAsText, storage } from '@utils';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { FlagIcon } from '@shared';
 import { WordManager } from '../literacy/WordManager';
@@ -105,7 +105,7 @@ export const Config = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-4 mr-4">
+      <div className="flex items-center gap-2 sm:gap-4 sm:mr-4">
         {configTabs}
       </div>
     ),
@@ -197,12 +197,11 @@ export const Config = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const importedData = JSON.parse(event.target?.result as string);
+    void readFileAsText(file)
+      .then((text) => {
+        const importedData = JSON.parse(text);
 
-        Object.keys(importedData).forEach(key => {
+        Object.keys(importedData).forEach((key) => {
           const isAppKey = key && (key.startsWith('teacherTools') || key.includes('_') || key === 'gdprConsent');
           if (isAppKey) {
             storage.setItem(key, JSON.stringify(importedData[key]));
@@ -210,16 +209,20 @@ export const Config = () => {
         });
 
         if (importedData['teacherToolsSettings']) {
-          setSettings(importedData['teacherToolsSettings']);
+          const importedSettings = importedData['teacherToolsSettings'];
+          if (importedSettings.theme === 'early-years') {
+            importedSettings.theme = 'primary';
+            storage.setItem('teacherToolsSettings', JSON.stringify(importedSettings));
+          }
+          setSettings(importedSettings);
         }
 
         window.location.reload();
-      } catch (err) {
+      })
+      .catch((err) => {
         alert(intl.formatMessage({ id: 'config.alert.import_failed', defaultMessage: "Failed to parse the imported JSON file. Please make sure it's a valid backup." }));
         console.error(err);
-      }
-    };
-    reader.readAsText(file);
+      });
     e.target.value = '';
   };
 
@@ -252,10 +255,9 @@ export const Config = () => {
                 </h3>
                 <div className="flex-1 h-px bg-surface-muted" />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: 'early-years', name: intl.formatMessage({ id: 'config.theme.early_years.name', defaultMessage: 'Early Years' }), desc: intl.formatMessage({ id: 'config.theme.early_years.desc', defaultMessage: 'Bright and colourful.' }), emoji: '🎨', icon: Palette },
-                  { id: 'primary', name: intl.formatMessage({ id: 'config.theme.primary.name', defaultMessage: 'Primary' }), desc: intl.formatMessage({ id: 'config.theme.primary.desc', defaultMessage: 'Nature inspired' }), icon: Trees },
+                  { id: 'primary', name: intl.formatMessage({ id: 'config.theme.primary.name', defaultMessage: 'Primary' }), desc: intl.formatMessage({ id: 'config.theme.primary.desc', defaultMessage: 'Nature inspired' }), emoji: '🌳', icon: Trees },
                   { id: 'secondary', name: intl.formatMessage({ id: 'config.theme.secondary.name', defaultMessage: 'Secondary' }), desc: intl.formatMessage({ id: 'config.theme.secondary.desc', defaultMessage: 'Modern & sleek' }), icon: Sparkles },
                   { id: 'dark', name: intl.formatMessage({ id: 'config.theme.dark.name', defaultMessage: 'Dark Mode' }), desc: intl.formatMessage({ id: 'config.theme.dark.desc', defaultMessage: 'Easy on the eyes' }), icon: Moon },
                 ].map(theme => (
@@ -268,8 +270,8 @@ export const Config = () => {
                       }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      {theme.id === 'early-years' ? (
-                        <span className="text-xl">{theme.emoji}</span>
+                      {theme.id === 'primary' ? (
+                        <span className="text-xl" aria-hidden="true">{theme.emoji}</span>
                       ) : (
                         <theme.icon className={`w-5 h-5 ${settings.theme === theme.id ? 'text-primary' : 'text-neutral-400'}`} />
                       )}
@@ -289,7 +291,7 @@ export const Config = () => {
                 </h3>
                 <div className="flex-1 h-px bg-surface-muted" />
               </div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 {CONFIG_SOUND_THEMES.map((id) => {
                   const meta = SOUND_THEME_META[id];
                   const name = intl.formatMessage({ id: `config.audio.${id}`, defaultMessage: meta.defaultLabel });
@@ -324,7 +326,7 @@ export const Config = () => {
                 </h3>
                 <div className="flex-1 h-px bg-surface-muted" />
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleExport}
                   className="flex-1 flex items-center justify-center space-x-2 bg-background hover:bg-slate-100 border border-border text-text px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-95"
@@ -394,7 +396,7 @@ export const Config = () => {
                 </h3>
                 <div className="flex-1 h-px bg-surface-muted" />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {[
                   { id: 'en', name: intl.formatMessage({ id: 'settings.language.en', defaultMessage: 'English' }), country: 'AU' },
                   { id: 'zh', name: intl.formatMessage({ id: 'settings.language.zh', defaultMessage: 'Chinese' }), country: 'CN' },
@@ -428,12 +430,12 @@ export const Config = () => {
                 </h3>
                 <div className="flex-1 h-px bg-surface-muted" />
               </div>
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
                 {['All', 'Prep', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map(year => (
                   <button
                     key={year}
                     onClick={() => setSettings(prev => ({ ...prev, selectedYear: year }))}
-                    className={`px-1 py-2 rounded-lg border-2 font-bold text-[9px] transition-all duration-300 ${
+                    className={`min-h-[38px] px-1 py-2 rounded-lg border-2 font-bold text-[10px] sm:text-[9px] transition-all duration-300 ${
                       settings.selectedYear === year
                         ? 'border-primary bg-primary text-white  scale-105 z-10'
                         : 'border-border bg-surface text-slate-500 hover:border-primary/30 hover:bg-slate-50'
@@ -454,7 +456,7 @@ export const Config = () => {
     {activeTab === 'classes' && (
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 h-full">
         {/* Class Management */}
-        <section className="glass-card p-8 rounded-[2.5rem] space-y-6 w-full h-full flex flex-col">
+        <section className="glass-card p-4 md:p-8 rounded-card space-y-6 w-full h-full flex flex-col">
           <div className="flex items-center gap-3">
             <h3 className="text-xl font-black text-text tracking-tight">
               <FormattedMessage id="config.classes.title" defaultMessage="Class Lists" />

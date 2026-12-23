@@ -71,19 +71,22 @@ export const AnalogueDigitalClock = () => {
   return (
     <div className="w-full h-full font-['Outfit'] select-none overflow-hidden">
       <ToolPanel
-        className="font-['Outfit'] select-none italic flex-1"
-        baseWidth={isMobile ? 400 : 1400}
+        contentClassName="select-none italic"
+        baseWidth={isMobile ? 420 : 1400}
         baseHeight={isMobile ? 950 : 900}
         alignTop={isMobile}
       >
         <div
-          className={`grid grid-cols-1 lg:grid-cols-2 items-center justify-items-center gap-6 md:gap-12 lg:gap-24 relative z-10 w-full h-full md:px-12 md:max-w-[1300px] mx-auto ${
-            isMobile ? 'pt-4' : ''
+          className={`flex-1 w-full h-full min-h-0 overflow-y-auto custom-scrollbar flex flex-col ${
+            isMobile ? 'justify-start pt-3 pb-6 px-2' : 'justify-center'
           }`}
+        >
+        <div
+          className="grid grid-cols-1 lg:grid-cols-2 items-center justify-items-center gap-6 md:gap-12 lg:gap-24 relative z-10 w-full md:px-12 md:max-w-[1300px] mx-auto"
         >
           {/* Left Side: Analogue Clock & Controls */}
           <div className={`flex flex-col items-center w-full ${isMobile ? 'gap-4' : 'gap-6 md:gap-10'}`}>
-            <div className="w-[300px] md:w-[440px] aspect-square relative">
+            <div className="w-full max-w-[300px] md:max-w-[440px] aspect-square relative">
               <AnalogueClock
                 hours={time.getHours()}
                 minutes={time.getMinutes()}
@@ -105,7 +108,7 @@ export const AnalogueDigitalClock = () => {
                   setStoredTime(Date.now());
                   audioEngine.playTick(settings.soundTheme);
                 }}
-                className={`px-6 md:px-8 py-2 md:py-3 text-[10px] font-black transition-all uppercase tracking-[0.2em] rounded-xl italic ${
+                className={`min-h-[40px] px-6 md:px-8 py-2 md:py-3 text-[10px] font-black transition-all uppercase tracking-[0.2em] rounded-xl italic ${
                   !isEditing ? 'bg-primary text-white' : 'text-neutral-400 hover:text-slate-600'
                 }`}
               >
@@ -116,7 +119,7 @@ export const AnalogueDigitalClock = () => {
                   setIsEditing(true);
                   audioEngine.playTick(settings.soundTheme);
                 }}
-                className={`px-6 md:px-8 py-2 md:py-3 text-[10px] font-black transition-all uppercase tracking-[0.2em] rounded-xl italic ${
+                className={`min-h-[40px] px-6 md:px-8 py-2 md:py-3 text-[10px] font-black transition-all uppercase tracking-[0.2em] rounded-xl italic ${
                   isEditing ? 'bg-primary text-white' : 'text-neutral-400 hover:text-slate-600'
                 }`}
               >
@@ -127,98 +130,103 @@ export const AnalogueDigitalClock = () => {
 
           {/* Right Side: Digital & Word Clocks */}
           <div className={`flex flex-col items-center w-full max-w-xl ${isMobile ? 'gap-4' : 'gap-6 md:gap-10'}`}>
-            <div className="w-full bg-surface rounded-[2rem] md:rounded-[2.5rem] border-4 border-white flex items-center justify-center py-6 md:py-10 px-4 md:px-10 gap-3 md:gap-6 relative">
+            <div className="w-full bg-surface rounded-card border-4 border-white flex items-center justify-center py-4 md:py-8 px-3 md:px-10 gap-2 md:gap-6 relative">
               {/* Hours */}
-              <div className="relative flex flex-col items-center group/edit">
-                <AnimatePresence>
+              <div className="flex flex-col items-center group/edit">
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={() => adjustHours(1)}
-                      className="absolute -top-12 text-slate-300 hover:text-slate-800 transition-colors p-2"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-text active:text-primary transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Increase hour"
                     >
-                      <ChevronUp size={32} strokeWidth={3} />
+                      <ChevronUp size={28} strokeWidth={3} />
                     </motion.button>
                   )}
                 </AnimatePresence>
 
-                <div className="text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-text italic">
+                <div className="text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-text italic">
                   {(time.getHours() % 12 || 12).toString().padStart(2, '0')}
                 </div>
 
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={() => adjustHours(-1)}
-                      className="absolute -bottom-12 text-slate-300 hover:text-slate-800 transition-colors p-2"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-text active:text-primary transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Decrease hour"
                     >
-                      <ChevronDown size={32} strokeWidth={3} />
+                      <ChevronDown size={28} strokeWidth={3} />
                     </motion.button>
                   )}
                 </AnimatePresence>
               </div>
 
-              <div className="text-5xl lg:text-7xl font-black text-slate-300 animate-pulse">:</div>
+              <div className="text-4xl sm:text-5xl lg:text-7xl font-black text-slate-300 animate-pulse">:</div>
 
               {/* Minutes */}
-              <div className="relative flex flex-col items-center group/edit">
-                <AnimatePresence>
+              <div className="flex flex-col items-center group/edit">
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={() => adjustMinutes(1)}
-                      className="absolute -top-12 text-slate-300 hover:text-[#2563eb] transition-colors p-2"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-[#2563eb] active:text-[#2563eb] transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Increase minute"
                     >
-                      <ChevronUp size={32} strokeWidth={3} />
+                      <ChevronUp size={28} strokeWidth={3} />
                     </motion.button>
                   )}
                 </AnimatePresence>
 
-                <div className="text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-[#2563eb] italic">
+                <div className="text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-black tabular-nums tracking-tighter text-[#2563eb] italic">
                   {time.getMinutes().toString().padStart(2, '0')}
                 </div>
 
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={() => adjustMinutes(-1)}
-                      className="absolute -bottom-12 text-slate-300 hover:text-[#2563eb] transition-colors p-2"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-[#2563eb] active:text-[#2563eb] transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Decrease minute"
                     >
-                      <ChevronDown size={32} strokeWidth={3} />
+                      <ChevronDown size={28} strokeWidth={3} />
                     </motion.button>
                   )}
                 </AnimatePresence>
               </div>
 
-              <div className="text-3xl md:text-5xl lg:text-7xl font-black text-slate-300">:</div>
-              <div className="text-3xl md:text-4xl lg:text-6xl font-black tabular-nums text-[#ef4444] italic">
+              <div className="text-2xl sm:text-3xl md:text-5xl lg:text-7xl font-black text-slate-300">:</div>
+              <div className="text-2xl sm:text-3xl md:text-4xl lg:text-6xl font-black tabular-nums text-[#ef4444] italic">
                 {time.getSeconds().toString().padStart(2, '0')}
               </div>
 
               {/* AM/PM */}
-              <div className="flex flex-col ml-4 relative items-center group/edit">
-                <AnimatePresence>
+              <div className="flex flex-col ml-2 sm:ml-4 items-center group/edit">
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={toggleAMPM}
-                      className="absolute -top-10 text-slate-400 hover:text-slate-800 transition-colors"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-text active:text-primary transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Toggle AM or PM"
                     >
                       <ChevronUp size={24} strokeWidth={3} />
@@ -229,23 +237,26 @@ export const AnalogueDigitalClock = () => {
                 <span className="text-xs font-black text-neutral-400 uppercase tracking-widest leading-none">
                   <FormattedMessage id="clock.status" defaultMessage="Status" />
                 </span>
-                <span
-                  className={`text-xl lg:text-3xl font-black text-text uppercase italic ${
-                    isEditing ? 'cursor-pointer hover:scale-110' : ''
+                <button
+                  type="button"
+                  disabled={!isEditing}
+                  className={`text-xl lg:text-3xl font-black text-text uppercase italic min-h-[36px] px-1.5 rounded-lg ${
+                    isEditing ? 'cursor-pointer hover:bg-surface-muted active:scale-95' : 'cursor-default'
                   }`}
                   onClick={isEditing ? toggleAMPM : undefined}
                 >
                   {time.getHours() >= 12 ? 'PM' : 'AM'}
-                </span>
+                </button>
 
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {isEditing && (
                     <motion.button
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
+                      type="button"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
                       onClick={toggleAMPM}
-                      className="absolute -bottom-10 text-slate-400 hover:text-slate-800 transition-colors"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-text/50 hover:text-text active:text-primary transition-colors p-1.5 rounded-xl hover:bg-surface-muted"
                       aria-label="Toggle AM or PM"
                     >
                       <ChevronDown size={24} strokeWidth={3} />
@@ -255,12 +266,13 @@ export const AnalogueDigitalClock = () => {
               </div>
             </div>
 
-            <div className="w-full bg-surface rounded-[2rem] md:rounded-[2.5rem] border-4 border-border flex items-center justify-center py-6 md:py-10 lg:py-14">
+            <div className="w-full bg-surface rounded-card border-4 border-border flex items-center justify-center py-6 md:py-10 lg:py-14">
               <h2 className="w-full text-xl md:text-3xl lg:text-5xl font-black text-text tracking-tight italic uppercase px-6 md:px-8 leading-tight min-h-[2.5em] flex items-center justify-center text-center">
                 {getTimeInWords(time, intl)}
               </h2>
             </div>
           </div>
+        </div>
         </div>
       </ToolPanel>
     </div>
@@ -310,24 +322,5 @@ const getTimeInWords = (date: Date, intl: IntlShape) => {
 
 // Static content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="clock.help.title"
-    titleDefault="How to Use the Clock"
-    steps={[
-      {
-        id: 'clock.help.step1',
-        defaultMessage: 'Click <b>Time Now</b> to see the real time, or <b>Set Time</b> to change it.',
-      },
-      {
-        id: 'clock.help.step2',
-        defaultMessage: 'Move the <b>clock hands</b> or use the <b>arrows</b> on the numbers.',
-      },
-      {
-        id: 'clock.help.step3',
-        defaultMessage:
-          'The <b>red hand</b> is for hours, the <b>blue hand</b> is for minutes, and the <b>amber hand</b> is for seconds.',
-        badgeClassName: 'bg-background text-text/80',
-      },
-    ]}
-  />
+  <HelpSteps prefix="clock" stepCount={3} />
 );

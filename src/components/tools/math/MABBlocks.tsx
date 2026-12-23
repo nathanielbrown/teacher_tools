@@ -4,7 +4,7 @@ import { Trash2, MousePointer2, Scissors } from 'lucide-react';
 import { FormattedMessage } from 'react-intl';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { useLocalStorage } from '@hooks';
+import { useLocalStorage, useIsMobile } from '@hooks';
 import { audioEngine } from '@utils';
 import { ToolPanel, HelpSteps } from '@shared';
 
@@ -178,8 +178,10 @@ const renderBlockVisual = (typeId: BlockTypeId, color: string) => {
 
 export const MABBlocks = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
   const [blocks, setBlocks] = useLocalStorage<MABBlock[]>('mabblocks_blocks', []);
   const [mode, setMode] = useState<'move' | 'cut'>('move');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -219,6 +221,7 @@ export const MABBlocks = () => {
 
   const handlePointerDown = (e: React.PointerEvent, block: MABBlock) => {
     e.stopPropagation();
+    setSelectedId(block.id);
     if (mode === 'cut') {
       splitBlock(block);
       return;
@@ -336,18 +339,18 @@ export const MABBlocks = () => {
   };
 
   return (
-    <ToolPanel alignTop fluid baseWidth={1200} baseHeight={800}>
-      <div className="flex w-full h-full gap-8 p-8">
+    <ToolPanel alignTop fluid baseWidth={isMobile ? 500 : 1200} baseHeight={800}>
+      <div className="flex flex-col lg:flex-row w-full h-full min-h-0 gap-4 lg:gap-8 p-3 sm:p-6 lg:p-8 overflow-y-auto lg:overflow-hidden">
         {/* Sidebar Bank */}
-        <div className="w-[180px] shrink-0 flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
+        <div className="w-full lg:w-[180px] shrink-0 flex flex-col gap-3 lg:gap-4">
+          <div className="grid grid-cols-3 lg:flex lg:flex-col gap-2">
             {BLOCK_TYPES.map((type) => (
               <button
                 key={type.id}
                 onClick={() => addBlock(type)}
-                className="w-full h-48 bg-surface rounded-2xl border-4 border-white flex flex-col items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all group"
+                className="w-full h-24 lg:h-48 bg-surface rounded-2xl border-4 border-white flex flex-col items-center justify-center gap-1 lg:gap-2 hover:scale-105 active:scale-95 transition-all group overflow-hidden p-1"
               >
-                <div className="flex items-center justify-center h-40">
+                <div className="flex items-center justify-center h-14 lg:h-40 scale-50 lg:scale-100">
                   {renderBlockVisual(type.id, type.color)}
                 </div>
                 <span className="text-[10px] font-black text-text uppercase tracking-widest">
@@ -358,56 +361,71 @@ export const MABBlocks = () => {
           </div>
 
           {/* Controls */}
-          <div className="flex flex-col gap-2 mt-4">
-            <div className="flex bg-slate-100/50 p-1 rounded-xl">
+          <div className="flex flex-wrap lg:flex-col gap-2">
+            <div className="flex bg-slate-100/50 p-1 rounded-xl flex-1 lg:flex-none">
               <button
                 onClick={() => setMode('move')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg font-black text-[9px] uppercase tracking-widest transition-all ${
+                className={`flex-1 min-h-[36px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-black text-[10px] uppercase tracking-widest transition-all ${
                   mode === 'move' ? 'bg-surface text-primary' : 'text-neutral-400 hover:text-slate-600'
                 }`}
               >
-                <MousePointer2 size={12} />
+                <MousePointer2 size={14} />
                 <FormattedMessage id="mabblocks.mode.move" defaultMessage="Move" />
               </button>
               <button
                 onClick={() => setMode('cut')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg font-black text-[9px] uppercase tracking-widest transition-all ${
+                className={`flex-1 min-h-[36px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg font-black text-[10px] uppercase tracking-widest transition-all ${
                   mode === 'cut' ? 'bg-surface text-caution' : 'text-neutral-400 hover:text-slate-600'
                 }`}
               >
-                <Scissors size={12} />
+                <Scissors size={14} />
                 <FormattedMessage id="mabblocks.mode.cut" defaultMessage="Cut" />
               </button>
             </div>
 
             <button
               onClick={regroupBlocks}
-              className="w-full py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[9px] uppercase tracking-widest hover:border-primary/20 hover:text-primary transition-all"
+              className="min-h-[36px] px-3 py-2 lg:w-full bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-primary/20 hover:text-primary transition-all"
             >
               <FormattedMessage id="mabblocks.action.sort" defaultMessage="Sort" />
             </button>
             <button
               onClick={mergeAndSort}
-              className="w-full py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[9px] uppercase tracking-widest hover:border-success-border hover:text-success transition-all"
+              className="min-h-[36px] px-3 py-2 lg:w-full bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-success-border hover:text-success transition-all"
             >
               <FormattedMessage id="mabblocks.action.mergesort" defaultMessage="Merge + Sort" />
             </button>
             <button
               onClick={resetBlocks}
-              className="w-full py-2 bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[9px] uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all"
+              className="min-h-[36px] px-3 py-2 lg:w-full bg-surface border-2 border-border text-neutral-400 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all"
             >
               <FormattedMessage id="mabblocks.action.clear" defaultMessage="Reset" />
             </button>
+            {selectedId && (
+              <button
+                type="button"
+                onClick={() => {
+                  removeBlock(selectedId);
+                  setSelectedId(null);
+                }}
+                className="min-h-[36px] px-3 py-2 lg:w-full bg-caution-bg border-2 border-caution-border text-caution rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-1"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
           </div>
 
-          <div className="mt-auto p-4 bg-primary/5 rounded-2xl text-primary flex flex-col items-center gap-0 border-4 border-white">
+          <div className="hidden lg:flex mt-auto p-4 bg-primary/5 rounded-2xl text-primary flex-col items-center gap-0 border-4 border-white">
             <span className="text-[9px] font-black uppercase tracking-widest opacity-60">Total</span>
             <div className="text-3xl font-black tabular-nums">{totalValue}</div>
           </div>
         </div>
 
         {/* Assembly Stage */}
-        <div className="flex-1 flex flex-col bg-surface/50 backdrop-blur-sm rounded-[3rem] border-4 border-white overflow-hidden relative">
+        <div
+          className="flex-1 min-h-[340px] flex flex-col bg-surface/50 backdrop-blur-sm rounded-card border-4 border-white overflow-hidden relative"
+          onPointerDown={() => setSelectedId(null)}
+        >
           <div className="flex-1 flex relative">
             {BLOCK_TYPES.map((col) => (
               <div
@@ -415,8 +433,8 @@ export const MABBlocks = () => {
                 className="flex flex-col border-r last:border-r-0 border-black/5 relative"
                 style={{ flex: col.ratio }}
               >
-                <div className="py-4 text-center border-b border-black/5 relative z-10">
-                  <h4 className="text-lg font-black text-text uppercase tracking-widest">
+                <div className="py-3 lg:py-4 text-center border-b border-black/5 relative z-10">
+                  <h4 className="text-sm lg:text-lg font-black text-text uppercase tracking-widest">
                     {col.name}
                   </h4>
                 </div>
@@ -425,46 +443,54 @@ export const MABBlocks = () => {
 
             <div ref={containerRef} className="absolute inset-0 z-20 overflow-hidden">
               <AnimatePresence>
-                {blocks.map((block) => (
-                  <motion.div
-                    key={block.id}
-                    onPointerDown={(e) => handlePointerDown(e, block)}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onPointerCancel={handlePointerUp}
-                    initial={{ scale: 0 }}
-                    animate={{ scale: draggingId === block.id ? 1.05 : 1 }}
-                    exit={{ scale: 0 }}
-                    className={`absolute ${mode === 'move' ? 'cursor-move' : 'cursor-pointer'} pointer-events-auto group touch-none`}
-                    style={{
-                      left: block.x,
-                      top: block.y,
-                      x: '-50%',
-                      y: '-50%',
-                      zIndex: draggingId === block.id ? 50 : 1,
-                    }}
-                  >
-                    <div className="relative">
-                      {renderBlockVisual(block.typeId, block.color)}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeBlock(block.id);
-                        }}
-                        className="absolute bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all border-2 border-white z-10"
-                        style={{
-                          width: '24px',
-                          height: '24px',
-                          top: '-20px',
-                          right: '-20px',
-                        }}
-                        aria-label="Remove block"
-                      >
-                        <Trash2 size={12} strokeWidth={3} />
-                      </button>
-                    </div>
-                  </motion.div>
-                ))}
+                {blocks.map((block) => {
+                  const isSelected = selectedId === block.id;
+                  return (
+                    <motion.div
+                      key={block.id}
+                      onPointerDown={(e) => handlePointerDown(e, block)}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={handlePointerUp}
+                      onPointerCancel={handlePointerUp}
+                      initial={{ scale: 0 }}
+                      animate={{ scale: draggingId === block.id ? 1.05 : 1 }}
+                      exit={{ scale: 0 }}
+                      className={`absolute ${mode === 'move' ? 'cursor-move' : 'cursor-pointer'} pointer-events-auto group touch-none min-w-[44px] min-h-[44px] flex items-center justify-center`}
+                      style={{
+                        left: block.x,
+                        top: block.y,
+                        x: '-50%',
+                        y: '-50%',
+                        zIndex: draggingId === block.id ? 50 : isSelected ? 40 : 1,
+                      }}
+                    >
+                      <div className={`relative ${isSelected ? 'ring-2 ring-primary rounded-sm' : ''}`}>
+                        {renderBlockVisual(block.typeId, block.color)}
+                        <button
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeBlock(block.id);
+                            if (isSelected) setSelectedId(null);
+                          }}
+                          className={`absolute bg-rose-500 text-white rounded-full flex items-center justify-center transition-all border-2 border-white z-10 ${
+                            isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                          }`}
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            top: '-22px',
+                            right: '-22px',
+                          }}
+                          aria-label="Remove block"
+                        >
+                          <Trash2 size={13} strokeWidth={3} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </AnimatePresence>
             </div>
 

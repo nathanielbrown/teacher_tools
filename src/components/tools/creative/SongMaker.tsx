@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Play,
   Square,
@@ -11,8 +11,10 @@ import {
   Pentagon,
   Diamond,
   Download,
+  Minus,
+  Plus,
 } from 'lucide-react';
-import { useLocalStorage } from '@hooks';
+import { useIsMobile, useLocalStorage } from '@hooks';
 import { ToolPanel, HelpSteps, SettingsPanel } from '@shared';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
@@ -31,21 +33,7 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 
 // 2. Config (None)
 
-const HELP_INFO = (
-  <HelpSteps
-    italic
-    title="How to use"
-    steps={[
-      { content: <>Choose a <b>sound</b> from the side.</> },
-      { content: <>Tap the <b>squares</b> to make music.</> },
-      { content: <>High sounds are at the <b>top</b>.</> },
-      {
-        content: <>The <b>bottom</b> part is for drums.</>,
-        badgeClassName: 'bg-warning-bg text-warning',
-      },
-    ]}
-  />
-);
+const HELP_INFO = <HelpSteps italic prefix="songmaker" stepCount={4} />;
 
 // 4. Local Storage (None)
 
@@ -70,12 +58,15 @@ const ShapeIcon = ({ shape, className, size = 16 }: { shape: string, className?:
 // 7. Component
 export const SongMaker = () => {
   const { settings } = useSettings();
+  const isMobile = useIsMobile();
 
   const [selectedInstrument, setSelectedInstrument] = useState(INSTRUMENTS[0]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeStep, setActiveStep] = useState(-1);
   const [activeBar, setActiveBar] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
+  const isPaintingRef = useRef(false);
+  const paintValueRef = useRef<string | null>(null);
   const [config, setConfig] = useLocalStorage('song_maker_config', {
     bars: 2,
     beatsPerBar: 2,
@@ -168,28 +159,71 @@ export const SongMaker = () => {
     }
   };
 
-  const toggleCell = (r: number, c: number) => {
-    const newGrid = [...grid.map(row => [...row])];
+  const applyCellPaint = useCallback(
+    (r: number, c: number, value: string | null) => {
+      setGrid((prev) => {
+        if (!prev[r] || prev[r][c] === value) return prev;
+        const newGrid = prev.map((row, idx) => (idx === r ? [...row] : row));
+        newGrid[r][c] = value;
+        return newGrid;
+      });
+    },
+    [setGrid]
+  );
+
+  const handleCellPointerDown = (r: number, c: number) => {
     const isPercussionRow = r >= notes.length;
-    
+    const current = grid[r]?.[c] ?? null;
+    let nextValue: string | null = null;
+
     if (isPercussionRow) {
       const perc = PERCUSSION[r - notes.length];
-      if (newGrid[r][c] === perc.id) {
-        newGrid[r][c] = null;
-      } else {
-        newGrid[r][c] = perc.id;
+      if (current !== perc.id) {
+        nextValue = perc.id;
         audioEngine.playDrum(perc.id);
       }
+    } else if (current !== selectedInstrument.id) {
+      nextValue = selectedInstrument.id;
+      audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+    }
+
+    isPaintingRef.current = true;
+    paintValueRef.current = nextValue;
+    applyCellPaint(r, c, nextValue);
+  };
+
+  const handleCellPointerEnter = (r: number, c: number) => {
+    if (!isPaintingRef.current) return;
+    const isPercussionRow = r >= notes.length;
+    const value = paintValueRef.current;
+    if (isPercussionRow) {
+      const perc = PERCUSSION[r - notes.length];
+      const nextPerc = value ? perc.id : null;
+      if (grid[r]?.[c] !== nextPerc) {
+        if (nextPerc) audioEngine.playDrum(perc.id);
+        applyCellPaint(r, c, nextPerc);
+      }
     } else {
-      if (newGrid[r][c] === selectedInstrument.id) {
-        newGrid[r][c] = null;
-      } else {
-        newGrid[r][c] = selectedInstrument.id;
-        audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+      const nextNote = value ? selectedInstrument.id : null;
+      if (grid[r]?.[c] !== nextNote) {
+        if (nextNote) audioEngine.playInstrument(midiToFreq(notes[r]), selectedInstrument.id);
+        applyCellPaint(r, c, nextNote);
       }
     }
-    setGrid(newGrid);
   };
+
+  useEffect(() => {
+    const endPaint = () => {
+      isPaintingRef.current = false;
+      paintValueRef.current = null;
+    };
+    window.addEventListener('pointerup', endPaint);
+    window.addEventListener('pointercancel', endPaint);
+    return () => {
+      window.removeEventListener('pointerup', endPaint);
+      window.removeEventListener('pointercancel', endPaint);
+    };
+  }, []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -225,7 +259,7 @@ export const SongMaker = () => {
   const scrollToBar = (barIdx: number) => {
     setActiveBar(barIdx);
     if (gridRef.current) {
-      const barWidth = colsPerBar * 60; // 60 is column min-width
+      const barWidth = colsPerBar * 48;
       gridRef.current.scrollTo({
         left: barIdx * barWidth,
         behavior: 'smooth'
@@ -234,299 +268,304 @@ export const SongMaker = () => {
   };
 
   return (
-    <ToolPanel baseWidth={1400} baseHeight={800} alignTop fluid>
-      <div className="flex w-full h-full gap-6 p-4 lg:p-6 italic overflow-hidden">
-        {/* Sidebar Area (Palette & Sliding Config) */}
-        <AnimatePresence mode="wait">
-          {!isConfigOpen && (
-            <motion.div
-              key="palette"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              className="w-20 lg:w-24 shrink-0 flex flex-col gap-4 py-8 items-center pr-4"
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
+      <SettingsPanel
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+        title="Song Settings"
+        className="h-full !rounded-main"
+        compact
+        side="left"
+      >
+        <div className="space-y-5">
+          {/* Bars */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Bars</label>
+            <input
+              type="number" min="1" max="16" value={config.bars}
+              onChange={(e) => setConfig(prev => ({ ...prev, bars: parseInt(e.target.value) || 1 }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors"
+            />
+          </div>
+
+          {/* Beats per Bar */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Beats / Bar</label>
+            <input
+              type="number" min="1" max="16" value={config.beatsPerBar}
+              onChange={(e) => setConfig(prev => ({ ...prev, beatsPerBar: parseInt(e.target.value) || 1 }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors"
+            />
+          </div>
+
+          {/* Splits */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Splits</label>
+            <select
+              value={config.splits}
+              onChange={(e) => setConfig(prev => ({ ...prev, splits: parseInt(e.target.value) }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
             >
-              <div className="flex items-center justify-center mb-4 text-neutral-400">
-                <Paintbrush size={24} />
-              </div>
-              <div className="flex flex-col gap-6">
-                {INSTRUMENTS.map(inst => (
-                  <div key={inst.id} className="flex flex-col items-center gap-2">
-                    <button
-                      onClick={() => setSelectedInstrument(inst)}
-                      className={`w-16 lg:w-20 aspect-square rounded-2xl border-4 transition-all flex items-center justify-center group ${selectedInstrument.id === inst.id ? 'bg-surface border-indigo-500' : 'bg-surface border-white text-neutral-400 hover:border-primary/20'}`}
-                      title={inst.label}
-                    >
-                      <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ backgroundColor: inst.color }}>
-                        <ShapeIcon shape={inst.shape} className="text-white fill-white/20" size={24} />
-                      </div>
-                    </button>
-                    <span className={`text-[8px] font-black uppercase tracking-[0.15em] text-center leading-none ${selectedInstrument.id === inst.id ? 'text-primary' : 'text-neutral-400'}`}>
-                      {inst.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {[1, 2, 3, 4].map(s => (
+                <option key={s} value={s}>{s} {s === 1 ? 'Subdivision' : 'Subdivisions'}</option>
+              ))}
+            </select>
+          </div>
 
-              <div className="flex flex-col gap-2 mt-4 w-full">
-                <button
-                  onClick={handleExportMidi}
-                  className="w-full flex flex-col items-center justify-center py-3 bg-primary/5 text-primary rounded-2xl border-2 border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all active:scale-95 group"
-                  title="Export as MIDI"
-                >
-                  <Download size={18} className="mb-1 group-hover:-translate-y-0.5 transition-transform" />
-                  <span className="text-[8px] font-black uppercase tracking-widest">MIDI</span>
-                </button>
-                <button
-                  onClick={handleExportWav}
-                  className="w-full flex flex-col items-center justify-center py-3 bg-primary/5 text-primary rounded-2xl border-2 border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all active:scale-95 group"
-                  title="Export as WAV Audio"
-                >
-                  <Download size={18} className="mb-1 group-hover:-translate-y-0.5 transition-transform" />
-                  <span className="text-[8px] font-black uppercase tracking-widest">WAV</span>
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Range */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Range</label>
+            <select
+              value={config.range}
+              onChange={(e) => setConfig(prev => ({ ...prev, range: parseInt(e.target.value) }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
+            >
+              {[1, 2, 3].map(o => (
+                <option key={o} value={o}>{o} {o === 1 ? 'Octave' : 'Octaves'}</option>
+              ))}
+            </select>
+          </div>
 
-        <SettingsPanel
-          isOpen={isConfigOpen}
-          onClose={() => setIsConfigOpen(false)}
-          title="Song Settings"
-          className="h-full !rounded-[2.5rem]"
-          compact
-          side="left"
-        >
-          <div className="space-y-5">
-            {/* Bars */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Bars</label>
-              <input
-                type="number" min="1" max="16" value={config.bars}
-                onChange={(e) => setConfig(prev => ({ ...prev, bars: parseInt(e.target.value) || 1 }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors"
-              />
+          {/* Start Note */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Start</label>
+            <select
+              value={config.startNote}
+              onChange={(e) => setConfig(prev => ({ ...prev, startNote: parseInt(e.target.value) }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
+            >
+              <option value={48}>Low</option>
+              <option value={60}>Middle</option>
+              <option value={72}>High</option>
+            </select>
+          </div>
+
+          {/* Scale */}
+          <div className="space-y-1.5 pb-2">
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Scale</label>
+            <select
+              value={config.scale}
+              onChange={(e) => setConfig(prev => ({ ...prev, scale: e.target.value }))}
+              className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-base sm:text-sm text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
+            >
+              {Object.keys(SCALES).map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </SettingsPanel>
+
+      <ToolPanel baseWidth={isMobile ? 500 : 1200} baseHeight={800} alignTop fluid>
+        <div className="flex flex-col lg:flex-row w-full h-full gap-3 lg:gap-6 p-2 sm:p-4 lg:p-6 italic overflow-hidden">
+          {/* Palette (Horizontal bar on mobile, Sidebar on desktop) */}
+          <div className="w-full lg:w-24 shrink-0 flex flex-row lg:flex-col gap-3 lg:gap-4 py-1 lg:py-6 items-center overflow-x-auto no-scrollbar">
+            <div className="hidden lg:flex items-center justify-center mb-2 text-neutral-400">
+              <Paintbrush size={24} />
+            </div>
+            <div className="flex flex-row lg:flex-col gap-2.5 lg:gap-5 shrink-0">
+              {INSTRUMENTS.map(inst => (
+                <div key={inst.id} className="flex flex-col items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedInstrument(inst)}
+                    className={`w-12 h-12 lg:w-16 lg:h-16 rounded-2xl border-4 transition-all flex items-center justify-center group touch-manipulation ${selectedInstrument.id === inst.id ? 'bg-surface border-primary' : 'bg-surface border-white text-neutral-400 hover:border-primary/20'}`}
+                    title={inst.label}
+                    aria-label={inst.label}
+                  >
+                    <div className="w-8 h-8 lg:w-11 lg:h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110" style={{ backgroundColor: inst.color }}>
+                      <ShapeIcon shape={inst.shape} className="text-white fill-white/20" size={isMobile ? 18 : 22} />
+                    </div>
+                  </button>
+                  <span className={`text-[8px] font-black uppercase tracking-[0.15em] text-center leading-none ${selectedInstrument.id === inst.id ? 'text-primary' : 'text-neutral-400'}`}>
+                    {inst.label}
+                  </span>
+                </div>
+              ))}
             </div>
 
-            {/* Beats per Bar */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Beats / Bar</label>
-              <input
-                type="number" min="1" max="16" value={config.beatsPerBar}
-                onChange={(e) => setConfig(prev => ({ ...prev, beatsPerBar: parseInt(e.target.value) || 1 }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors"
-              />
-            </div>
-
-            {/* Splits */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Splits</label>
-              <select
-                value={config.splits}
-                onChange={(e) => setConfig(prev => ({ ...prev, splits: parseInt(e.target.value) }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
+            <div className="flex flex-row lg:flex-col gap-2 lg:mt-4 shrink-0 ml-auto lg:ml-0 lg:w-full">
+              <button
+                type="button"
+                onClick={handleExportMidi}
+                className="min-h-[44px] px-3 lg:w-full flex flex-col items-center justify-center py-2 bg-primary/5 text-primary rounded-2xl border-2 border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all active:scale-95 group"
+                title="Export as MIDI"
               >
-                {[1, 2, 3, 4].map(s => (
-                  <option key={s} value={s}>{s} {s === 1 ? 'Subdivision' : 'Subdivisions'}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Range */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Range</label>
-              <select
-                value={config.range}
-                onChange={(e) => setConfig(prev => ({ ...prev, range: parseInt(e.target.value) }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
+                <Download size={16} className="mb-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <span className="text-[8px] font-black uppercase tracking-widest">MIDI</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportWav}
+                className="min-h-[44px] px-3 lg:w-full flex flex-col items-center justify-center py-2 bg-primary/5 text-primary rounded-2xl border-2 border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all active:scale-95 group"
+                title="Export as WAV Audio"
               >
-                {[1, 2, 3].map(o => (
-                  <option key={o} value={o}>{o} {o === 1 ? 'Octave' : 'Octaves'}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Start Note */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Start</label>
-              <select
-                value={config.startNote}
-                onChange={(e) => setConfig(prev => ({ ...prev, startNote: parseInt(e.target.value) }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
-              >
-                <option value={48}>Low</option>
-                <option value={60}>Middle</option>
-                <option value={72}>High</option>
-              </select>
-            </div>
-
-            {/* Scale */}
-            <div className="space-y-1.5 pb-2">
-              <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1">Scale</label>
-              <select
-                value={config.scale}
-                onChange={(e) => setConfig(prev => ({ ...prev, scale: e.target.value }))}
-                className="w-full p-2.5 bg-surface border-2 border-border rounded-xl font-black text-text outline-none focus:border-indigo-400 transition-colors cursor-pointer appearance-none"
-              >
-                {Object.keys(SCALES).map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
+                <Download size={16} className="mb-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <span className="text-[8px] font-black uppercase tracking-widest">WAV</span>
+              </button>
             </div>
           </div>
-        </SettingsPanel>
 
-      {/* Main Tool Area */}
-      <div className="flex-1 flex flex-col relative h-full min-w-0 gap-4">
-          
-          {/* Top Bar Navigation (when not playing) */}
-          <AnimatePresence>
-            {!isPlaying && (
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="flex gap-2 justify-center shrink-0 overflow-x-auto no-scrollbar py-2"
+          {/* Main Tool Area */}
+          <div className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 gap-3">
+            {/* Top Bar Navigation (kept visible during playback) */}
+            <div className="flex gap-2 justify-start sm:justify-center shrink-0 overflow-x-auto no-scrollbar py-1">
+              {Array.from({ length: config.bars }).map((_, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  onClick={() => scrollToBar(i)}
+                  className={`min-h-[36px] px-4 sm:px-6 py-1.5 rounded-full font-black text-xs uppercase tracking-widest transition-all shrink-0 touch-manipulation ${activeBar === i ? 'bg-primary text-white' : 'bg-surface border border-border text-neutral-400 hover:bg-primary/5'}`}
+                >
+                  Bar {i + 1}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 bg-surface rounded-card border-4 border-white flex flex-col relative overflow-hidden min-h-0">
+              {/* Timeline Viewport */}
+              <div
+                ref={gridRef}
+                className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar relative z-10 select-none"
               >
-                {Array.from({ length: config.bars }).map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => scrollToBar(i)}
-                    className={`px-6 py-2 rounded-full font-black text-xs uppercase tracking-widest transition-all ${activeBar === i ? 'bg-primary text-white' : 'bg-surface text-neutral-400 hover:bg-primary/5'}`}
-                  >
-                    Bar {i + 1}
-                  </button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="flex-1 bg-surface rounded-[3rem] border-4 border-white flex flex-col relative overflow-hidden h-full">
-            {/* Timeline Viewport */}
-            <motion.div 
-              ref={gridRef}
-              animate={{ 
-                scale: isPlaying ? 0.9 : 1
-              }}
-              style={{ transformOrigin: 'center center' }}
-              className="flex-1 overflow-x-hidden overflow-y-auto no-scrollbar relative z-10"
-            >
-              <div className="flex min-w-max min-h-full">
-                {/* Note Labels (Sticky Left) */}
-                <div className="w-20 shrink-0 sticky left-0 z-30 bg-surface/95 backdrop-blur-md border-r-2 border-border flex flex-col py-4">
-                  {notes.map((midi, i) => {
-                    const name = NOTE_NAMES[midi % 12];
-                    const octave = Math.floor(midi / 12) - 1;
-                    return (
-                      <div key={i} className="h-10 shrink-0 flex flex-col items-center justify-center leading-none">
-                        <span className="text-[12px] font-black text-neutral-400">{name}</span>
-                        <span className="text-[8px] font-bold text-slate-300 uppercase tracking-widest mt-0.5">{octave > 4 ? 'High' : octave < 4 ? 'Low' : 'Mid'}</span>
-                      </div>
-                    );
-                  })}
-                  {PERCUSSION.map((perc, i) => (
-                    <div 
-                      key={perc.id} 
-                      className={`h-10 shrink-0 flex items-center justify-center text-[10px] font-black uppercase text-neutral-400
-                        ${i === 0 ? 'border-t-4 border-black mt-1' : ''}
-                      `}
-                    >
-                      {perc.label}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Music Grid */}
-                <div className="flex-1 flex py-4">
-                  {grid[0]?.map((_, c) => {
-                    const isBarStart = c % colsPerBar === 0;
-                    const barIdx = Math.floor(c / colsPerBar);
-                    
-                    return (
+                <div className="flex min-w-max min-h-full">
+                  {/* Note Labels (Sticky Left) */}
+                  <div className="w-16 sm:w-20 shrink-0 sticky left-0 z-30 bg-surface/95 backdrop-blur-md border-r-2 border-border flex flex-col py-4">
+                    {notes.map((midi, i) => {
+                      const name = NOTE_NAMES[midi % 12];
+                      const octave = Math.floor(midi / 12) - 1;
+                      return (
+                        <div key={i} className="h-11 shrink-0 flex flex-col items-center justify-center leading-none">
+                          <span className="text-[12px] font-black text-neutral-400">{name}</span>
+                          <span className="text-[8px] font-bold text-slate-300 uppercase tracking-widest mt-0.5">{octave > 4 ? 'High' : octave < 4 ? 'Low' : 'Mid'}</span>
+                        </div>
+                      );
+                    })}
+                    {PERCUSSION.map((perc, i) => (
                       <div
-                        key={c}
-                        className={`flex flex-col min-w-[60px] relative transition-colors duration-200
-                          ${activeStep === c ? 'bg-primary/5' : (Math.floor(c / config.splits) % 2 === 1 ? 'bg-slate-100/30' : '')}
-                          ${isBarStart && c !== 0 ? 'border-l-4 border-primary/20' : 'border-l border-border'}
+                        key={perc.id}
+                        className={`h-11 shrink-0 flex items-center justify-center text-[10px] font-black uppercase text-neutral-400
+                          ${i === 0 ? 'border-t-4 border-black mt-1' : ''}
                         `}
                       >
-                        {isBarStart && (
-                          <div className="absolute top-0 left-2 -translate-y-full pt-1 text-[8px] font-black text-indigo-300 uppercase tracking-widest whitespace-nowrap">
-                            Bar {barIdx + 1}
-                          </div>
-                        )}
-                        {grid.map((row, r) => {
-                          const cellVal = row[c];
-                          const isPercussion = r >= notes.length;
-                          const isFirstPercussion = r === notes.length;
-                          const item = isPercussion ? PERCUSSION[r - notes.length] : INSTRUMENTS.find(i => i.id === cellVal);
-                          
-                          return (
-                            <div
-                              key={r}
-                              onClick={() => toggleCell(r, c)}
-                              className={`h-10 shrink-0 flex items-center justify-center border-b border-border cursor-pointer transition-all relative
-                                ${!cellVal ? 'hover:bg-slate-50/50' : ''}
-                                ${isFirstPercussion ? 'border-t-4 border-black mt-1' : ''}
-                              `}
-                            >
-                              {cellVal && (
-                                <motion.div
-                                  layoutId={`cell-${r}-${c}`}
-                                  initial={{ scale: 0 }}
-                                  animate={{ scale: 1 }}
-                                  className="w-full h-full flex items-center justify-center"
-                                  style={{ backgroundColor: item?.color }}
-                                >
-                                  {!isPercussion && (
-                                    <ShapeIcon shape={item?.shape || 'circle'} className="text-white/40 fill-white/10" size={16} />
-                                  )}
-                                </motion.div>
-                              )}
-                              {activeStep === c && !cellVal && (
-                                <div className="absolute inset-0 bg-primary/10 pointer-events-none" />
-                              )}
-                            </div>
-                          );
-                        })}
+                        {perc.label}
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
+
+                  {/* Music Grid */}
+                  <div className="flex-1 flex py-4">
+                    {grid[0]?.map((_, c) => {
+                      const isBarStart = c % colsPerBar === 0;
+                      const barIdx = Math.floor(c / colsPerBar);
+
+                      return (
+                        <div
+                          key={c}
+                          className={`flex flex-col min-w-[44px] sm:min-w-[54px] relative transition-colors duration-200
+                            ${activeStep === c ? 'bg-primary/5' : (Math.floor(c / config.splits) % 2 === 1 ? 'bg-slate-100/30' : '')}
+                            ${isBarStart && c !== 0 ? 'border-l-4 border-primary/20' : 'border-l border-border'}
+                          `}
+                        >
+                          {isBarStart && (
+                            <div className="absolute top-0 left-2 -translate-y-full pt-1 text-[8px] font-black text-indigo-300 uppercase tracking-widest whitespace-nowrap">
+                              Bar {barIdx + 1}
+                            </div>
+                          )}
+                          {grid.map((row, r) => {
+                            const cellVal = row[c];
+                            const isPercussion = r >= notes.length;
+                            const isFirstPercussion = r === notes.length;
+                            const item = isPercussion ? PERCUSSION[r - notes.length] : INSTRUMENTS.find(i => i.id === cellVal);
+
+                            return (
+                              <div
+                                key={r}
+                                onPointerDown={(e) => {
+                                  if (e.button !== 0 && e.pointerType === 'mouse') return;
+                                  handleCellPointerDown(r, c);
+                                }}
+                                onPointerEnter={() => handleCellPointerEnter(r, c)}
+                                className={`h-11 shrink-0 flex items-center justify-center border-b border-border cursor-pointer transition-all relative touch-manipulation
+                                  ${!cellVal ? 'hover:bg-slate-50/50' : ''}
+                                  ${isFirstPercussion ? 'border-t-4 border-black mt-1' : ''}
+                                `}
+                              >
+                                {cellVal && (
+                                  <motion.div
+                                    layoutId={`cell-${r}-${c}`}
+                                    initial={{ scale: 0 }}
+                                    animate={{ scale: 1 }}
+                                    className="w-full h-full flex items-center justify-center"
+                                    style={{ backgroundColor: item?.color }}
+                                  >
+                                    {!isPercussion && (
+                                      <ShapeIcon shape={item?.shape || 'circle'} className="text-white/40 fill-white/10" size={16} />
+                                    )}
+                                  </motion.div>
+                                )}
+                                {activeStep === c && !cellVal && (
+                                  <div className="absolute inset-0 bg-primary/10 pointer-events-none" />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </motion.div>
-          </div>
+            </div>
 
-          {/* Bottom Control Bar */}
-          <div className="bg-surface p-4 rounded-[2.5rem] border-4 border-white flex items-center gap-6 shrink-0">
-            {/* Play Button */}
-            <button 
-              onClick={() => { setIsPlaying(!isPlaying); audioEngine.playTick(settings.soundTheme); }}
-              className={`flex items-center gap-3 px-8 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all active:scale-95 ${isPlaying ? 'bg-rose-500 text-white' : 'bg-primary text-white hover:bg-primary/90'}`}
-            >
-              {isPlaying ? <><Square size={16} fill="currentColor" /> Stop</> : <><Play size={16} fill="currentColor" /> Play</>}
-            </button>
+            {/* Bottom Control Bar */}
+            <div className="bg-surface p-3 sm:p-4 rounded-card border-4 border-white flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-6 shrink-0">
+              {/* Play Button */}
+              <button
+                type="button"
+                onClick={() => { setIsPlaying(!isPlaying); audioEngine.playTick(settings.soundTheme); }}
+                className={`min-h-[44px] flex items-center gap-2 sm:gap-3 px-5 sm:px-8 py-2.5 sm:py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all active:scale-95 shrink-0 touch-manipulation ${isPlaying ? 'bg-rose-500 text-white' : 'bg-primary text-white hover:bg-primary/90'}`}
+              >
+                {isPlaying ? <><Square size={16} fill="currentColor" /> Stop</> : <><Play size={16} fill="currentColor" /> Play</>}
+              </button>
 
-            {/* Tempo Control */}
-            <div className="flex-1 flex items-center gap-6 border-l-2 border-border pl-6">
-              <div className="flex items-center gap-3 text-neutral-400 uppercase tracking-widest text-[10px] font-black shrink-0">
-                <Clock size={16} />
-                Tempo
+              {/* Tempo Control */}
+              <div className="flex-1 min-w-[200px] flex items-center gap-2 sm:gap-4 sm:border-l-2 sm:border-border sm:pl-6">
+                <div className="hidden sm:flex items-center gap-2 text-neutral-400 uppercase tracking-widest text-[10px] font-black shrink-0">
+                  <Clock size={16} />
+                  Tempo
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTempo((prev) => Math.max(60, prev - 5))}
+                  aria-label="Decrease tempo"
+                  className="w-9 h-9 rounded-xl border-2 border-border bg-surface-muted flex items-center justify-center text-text/70 hover:border-primary/40 active:scale-95 shrink-0 touch-manipulation"
+                >
+                  <Minus size={14} />
+                </button>
+                <div className="flex-1 h-10 flex items-center">
+                  <input
+                    type="range" min="60" max="200" value={tempo}
+                    onChange={(e) => setTempo(parseInt(e.target.value))}
+                    aria-label="Tempo slider"
+                    className="w-full h-2 bg-surface-muted rounded-full appearance-none cursor-pointer accent-indigo-600"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTempo((prev) => Math.min(200, prev + 5))}
+                  aria-label="Increase tempo"
+                  className="w-9 h-9 rounded-xl border-2 border-border bg-surface-muted flex items-center justify-center text-text/70 hover:border-primary/40 active:scale-95 shrink-0 touch-manipulation"
+                >
+                  <Plus size={14} />
+                </button>
+                <span className="text-xl sm:text-2xl font-black text-primary italic tabular-nums leading-none w-10 sm:w-12 text-right shrink-0">{tempo}</span>
               </div>
-              <div className="flex-1">
-                <input 
-                  type="range" min="60" max="200" value={tempo} 
-                  onChange={(e) => setTempo(parseInt(e.target.value))}
-                  className="w-full h-2 bg-surface-muted rounded-full appearance-none cursor-pointer accent-indigo-600"
-                />
-              </div>
-              <span className="text-2xl font-black text-primary italic tabular-nums leading-none w-12 text-right">{tempo}</span>
             </div>
           </div>
         </div>
-      </div>
-    </ToolPanel>
+      </ToolPanel>
+    </div>
   );
 };
 

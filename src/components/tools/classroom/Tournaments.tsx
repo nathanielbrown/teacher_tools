@@ -23,17 +23,7 @@ const TOURNAMENT_TYPE_OPTIONS: {
   { id: 'elo', label: 'Ranking', Icon: TrendingUp },
 ];
 
-const TOURNAMENT_HELP = (
-  <HelpSteps
-    title="Tournament Rules"
-    steps={[
-      { defaultMessage: 'Pick your players in the setup screen.' },
-      { defaultMessage: 'Pick a winner and a loser to see who is the best.' },
-    ]}
-  />
-);
-
-const NOOP = () => undefined;
+const TOURNAMENT_HELP = <HelpSteps prefix="tournaments" stepCount={4} />;
 
 export const Tournaments: React.FC = () => {
   const { settings, updateClass } = useSettings();
@@ -46,6 +36,9 @@ export const Tournaments: React.FC = () => {
   const [step, setStep] = useState<TournamentStep>('setup');
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
   const [selectedClassId, setSelectedClassId] = useState('blank');
+  const [isClassPanelOpen, setIsClassPanelOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const tournamentIdCounter = useRef(0);
 
   useEffect(() => {
@@ -121,14 +114,31 @@ export const Tournaments: React.FC = () => {
 
   const headerActions = useMemo(
     () => (
-      <div className="flex items-center gap-4 italic">
-        <div className="flex bg-surface p-1.5 rounded-2xl border-2 border-border">
+      <div className="flex items-center gap-2 italic">
+        {isMobile && step === 'setup' && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsClassPanelOpen((prev) => !prev);
+              audioEngine.playTick(settings.soundTheme);
+            }}
+            className={`min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 rounded-xl border-2 transition-all ${
+              isClassPanelOpen
+                ? 'bg-primary border-primary text-white'
+                : 'bg-surface border-border text-primary'
+            }`}
+            aria-label="Toggle class roster"
+          >
+            <Users size={16} strokeWidth={2.5} />
+          </button>
+        )}
+        <div className="flex bg-surface p-1 rounded-2xl border-2 border-border">
           <select
             value={activeTournamentId || ''}
             onChange={(e) =>
               e.target.value === 'new' ? addTournament() : setActiveTournamentId(e.target.value)
             }
-            className="px-6 py-2 bg-transparent rounded-xl font-black text-[10px] text-text outline-none transition-all uppercase tracking-widest cursor-pointer"
+            className="max-w-[140px] sm:max-w-[200px] truncate px-2.5 sm:px-6 py-1.5 sm:py-2 bg-transparent rounded-xl font-black text-base sm:text-[10px] text-text outline-none transition-all uppercase tracking-wider cursor-pointer"
           >
             <option value="" disabled>
               Active Session
@@ -145,7 +155,7 @@ export const Tournaments: React.FC = () => {
         </div>
       </div>
     ),
-    [activeTournamentId, tournaments, addTournament, setActiveTournamentId]
+    [activeTournamentId, tournaments, addTournament, setActiveTournamentId, isMobile, step, isClassPanelOpen, settings.soundTheme]
   );
 
   useToolHeader({
@@ -219,12 +229,12 @@ export const Tournaments: React.FC = () => {
   return (
     <div
       className="flex h-full w-full italic overflow-hidden transition-all duration-500 ease-in-out"
-      style={{ gap: step === 'setup' ? '2rem' : '0' }}
+      style={{ gap: step === 'setup' && !isMobile ? '2rem' : '0' }}
     >
       <ClassPanel
-        isOpen={step === 'setup'}
-        hideClose={true}
-        onClose={NOOP}
+        isOpen={step === 'setup' && (isMobile ? isClassPanelOpen : true)}
+        hideClose={!isMobile}
+        onClose={() => setIsClassPanelOpen(false)}
         selectedClassId={selectedClassId}
         onClassChange={setSelectedClassId}
         students={
@@ -239,12 +249,12 @@ export const Tournaments: React.FC = () => {
         onManageClasses={() => navigateTo('/config/classes')}
       />
 
-      <ToolPanel alignTop fluid baseWidth={isMobile ? 640 : 1200} baseHeight={800} padding={40}>
+      <ToolPanel alignTop fluid baseWidth={isMobile ? 440 : 1200} baseHeight={800} padding={isMobile ? 12 : 40}>
         <div className="w-full flex flex-col relative z-10 h-full overflow-hidden">
           {!activeTournament ? (
             <div className="flex-1 flex flex-col items-center justify-center gap-12 relative overflow-hidden group">
               <div className="tool-grid-bg opacity-20 pointer-events-none" />
-              <div className="relative w-48 h-48 rounded-[4rem] bg-primary flex items-center justify-center text-white border-[12px] border-white rotate-3">
+              <div className="relative w-48 h-48 rounded-card bg-primary flex items-center justify-center text-white border-[12px] border-white rotate-3">
                 <Trophy size={96} strokeWidth={1} />
               </div>
               <div className="text-center space-y-4">
@@ -257,7 +267,7 @@ export const Tournaments: React.FC = () => {
               </div>
               <button
                 onClick={addTournament}
-                className="h-20 px-16 bg-primary text-white rounded-[2.5rem] font-black text-xl lg:text-lg uppercase tracking-[0.2em] hover:bg-dark-bg transition-all active:scale-95 border-8 border-white"
+                className="h-20 px-16 bg-primary text-white rounded-card font-black text-xl lg:text-lg uppercase tracking-[0.2em] hover:bg-dark-bg transition-all active:scale-95 border-8 border-white"
               >
                 Start
               </button>
@@ -265,7 +275,7 @@ export const Tournaments: React.FC = () => {
           ) : step === 'setup' ? (
             <div className="flex-1 flex flex-col gap-6 relative overflow-hidden group">
               {/* Tournament Config */}
-              <div className="flex flex-col bg-surface/40 backdrop-blur-md rounded-[3rem] border-4 border-white shrink-0 relative z-10 overflow-hidden">
+              <div className="flex flex-col bg-surface/40 backdrop-blur-md rounded-card border-4 border-white shrink-0 relative z-10 overflow-hidden">
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-6 p-6 lg:p-8">
                   <div className="flex-1 flex items-center gap-6">
                     <div className="w-16 h-16 rounded-[2rem] bg-primary flex items-center justify-center text-white shrink-0">

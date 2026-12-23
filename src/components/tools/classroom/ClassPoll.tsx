@@ -10,9 +10,8 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { HelpSteps, SettingsSection, SettingsToggle, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadCSV } from '@utils';
 import {
@@ -28,28 +27,7 @@ import {
 import type { PollState, PollViewMode } from './ClassPoll/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="classpoll.help.title"
-    titleDefault="How to Use Class Poll"
-    steps={[
-      {
-        id: 'classpoll.help.step1',
-        defaultMessage: 'Type a <b>question</b> at the top or pick a quick template in Settings.',
-      },
-      {
-        id: 'classpoll.help.step2',
-        defaultMessage: 'Click <b>+1</b> under any choice as students vote.',
-      },
-      {
-        id: 'classpoll.help.step3',
-        defaultMessage: 'Switch between <b>Bar Chart</b>, <b>Tally</b>, and <b>Pictograph</b> views.',
-      },
-      {
-        id: 'classpoll.help.step4',
-        defaultMessage: 'Use <b>Hide</b> to vote secretly, then reveal the chart together!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="classpoll" stepCount={4} />
 );
 
 const VIEW_LABELS: Record<PollViewMode, { id: string; defaultMessage: string }> = {
@@ -92,7 +70,6 @@ const TallyGate: React.FC<{ count: number; color: string }> = ({ count, color })
 export const ClassPoll: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
 
   const [state, setState] = useLocalStorage<PollState>(
     'class_poll_state',
@@ -105,13 +82,6 @@ export const ClassPoll: React.FC = () => {
     setNewOptionText('');
     audioEngine.playTick(settings.soundTheme);
   }, [setState, settings.soundTheme]);
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: null,
-  });
 
   const totalVotes = getTotalVotes(state.options);
   const maxVotes = Math.max(1, ...state.options.map((o) => o.votes));
@@ -180,17 +150,19 @@ export const ClassPoll: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'classpoll.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={null}
+      settingsTitle={intl.formatMessage({ id: 'classpoll.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={420}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="classpoll.settings.presets" defaultMessage="Quick Polls" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="classpoll.settings.presets" defaultMessage="Quick Polls" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
@@ -214,12 +186,11 @@ export const ClassPoll: React.FC = () => {
                 <FormattedMessage id="classpoll.preset.yesno" defaultMessage="Yes / No" />
               </button>
             </div>
-          </div>
+          </SettingsSection>
 
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="classpoll.settings.choices" defaultMessage="Choices" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="classpoll.settings.choices" defaultMessage="Choices" />}
+          >
             <div className="space-y-2">
               {state.options.map((opt) => (
                 <div key={opt.id} className="flex items-center gap-2">
@@ -246,9 +217,9 @@ export const ClassPoll: React.FC = () => {
                     onClick={() => handleDeleteOption(opt.id)}
                     disabled={state.options.length <= 2}
                     aria-label={`Delete ${opt.label}`}
-                    className="p-1 text-text/45 hover:text-rose-500 disabled:opacity-25"
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 text-text/45 hover:text-rose-500 disabled:opacity-25 rounded-lg"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               ))}
@@ -277,7 +248,7 @@ export const ClassPoll: React.FC = () => {
                 </button>
               </form>
             )}
-          </div>
+          </SettingsSection>
 
           <div className="space-y-3">
             <SettingsToggle
@@ -301,15 +272,8 @@ export const ClassPoll: React.FC = () => {
             <FormattedMessage id="classpoll.action.export" defaultMessage="Export CSV" />
           </button>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-4 min-h-0">
           {/* Question & Toolbar */}
           <div className="flex flex-col gap-3 shrink-0">
@@ -388,10 +352,11 @@ export const ClassPoll: React.FC = () => {
           {/* Chart / Tally / Pictograph Stage */}
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             {state.viewMode === 'bar' ? (
+              <div className="h-full min-h-[260px] overflow-x-auto custom-scrollbar rounded-2xl border-2 border-border bg-surface-muted/40">
               <div
-                className="h-full min-h-[260px] grid gap-3 items-end p-4 rounded-2xl border-2 border-border bg-surface-muted/40"
+                className="h-full min-h-[260px] grid gap-3 items-end p-4"
                 style={{
-                  gridTemplateColumns: `repeat(${state.options.length}, minmax(0, 1fr))`,
+                  gridTemplateColumns: `repeat(${state.options.length}, minmax(76px, 1fr))`,
                 }}
               >
                 {state.options.map((opt) => {
@@ -442,13 +407,13 @@ export const ClassPoll: React.FC = () => {
                         {opt.label}
                       </span>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-col sm:flex-row items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => adjustVote(opt.id, -1)}
                           disabled={opt.votes === 0}
                           aria-label={`Remove vote for ${opt.label}`}
-                          className="p-2 rounded-xl border-2 border-border bg-surface text-text/70 disabled:opacity-35 hover:border-primary/40"
+                          className="min-w-[40px] min-h-[36px] flex items-center justify-center p-2 rounded-xl border-2 border-border bg-surface text-text/70 disabled:opacity-35 hover:border-primary/40"
                         >
                           <Minus size={14} />
                         </button>
@@ -457,7 +422,7 @@ export const ClassPoll: React.FC = () => {
                           onClick={() => adjustVote(opt.id, 1)}
                           aria-label={`Vote for ${opt.label}`}
                           style={{ backgroundColor: opt.color }}
-                          className="px-3.5 py-2 rounded-xl text-white text-xs font-black transition-transform active:scale-95"
+                          className="min-w-[48px] min-h-[40px] px-3.5 py-2 rounded-xl text-white text-xs font-black transition-transform active:scale-95"
                         >
                           +1
                         </button>
@@ -465,6 +430,7 @@ export const ClassPoll: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -560,7 +526,6 @@ export const ClassPoll: React.FC = () => {
             )}
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

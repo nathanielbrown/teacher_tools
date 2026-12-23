@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { WYR_QUESTIONS } from '@data/wouldYouRather';
@@ -38,26 +38,7 @@ const OPTION_STYLES = [
 
 // 3. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    italic
-    steps={[
-      {
-        id: 'wyr.help.step1',
-        defaultMessage: 'Choose your year level to get started.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'wyr.help.step2',
-        defaultMessage: 'Choose between two different options.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'wyr.help.step3',
-        defaultMessage: 'Discuss your choices with the class!',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="wyr" stepCount={3} title="" italic />
 );
 
 // 4. Local Storage (None)
@@ -116,44 +97,19 @@ export const WouldYouRather = () => {
     audioEngine.playTick(settings.soundTheme);
   };
 
-  const headerActions = useMemo(() => {
-    if (view !== 'game') return null;
-    return (
-      <div className="flex items-center gap-4 italic">
-        <div className="flex bg-surface p-1.5 rounded-2xl border-2 border-border">
-          <div className="px-6 py-2 flex flex-col items-end leading-none">
-            <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Level</span>
-            <span className="text-[11px] font-black text-primary uppercase tracking-widest mt-1">
-              <FormattedMessage id={`wyr.level.${yearLevel}`} defaultMessage={YEAR_LEVELS.find(l => l.id === yearLevel)?.label} />
-            </span>
-          </div>
-          <div className="w-px h-8 bg-background self-center" />
-          <div className="px-6 py-2 flex flex-col items-start leading-none">
-            <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Question</span>
-            <span className="text-[11px] font-black text-text uppercase tracking-widest mt-1 tabular-nums">
-              {currentIndex + 1}
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }, [view, currentIndex, yearLevel]);
-
-  useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
+  useToolHeader({ help: HELP_INFO, onReset: resetGame });
 
   const currentPair = questions[currentIndex];
 
   return (
-    <ToolPanel className="italic" baseWidth={isMobile ? 600 : 1200} baseHeight={800} fluid={!isMobile}>
-      <div className={`flex ${isMobile ? 'flex-col-reverse' : 'flex-col lg:flex-row'} gap-8 h-full w-full overflow-hidden relative z-10`}>
-
+    <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 h-full w-full italic overflow-y-auto lg:overflow-hidden min-h-0">
       <AnimatePresence>
         {view === 'game' && (
           <motion.div
-            initial={isMobile ? { opacity: 0, y: 40 } : { opacity: 0, x: -40 }}
+            initial={isMobile ? { opacity: 0, y: 20 } : { opacity: 0, x: -40 }}
             animate={isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 }}
-            exit={isMobile ? { opacity: 0, y: 40 } : { opacity: 0, x: -40 }}
-            className={`w-full ${isMobile ? 'h-auto max-h-[250px]' : 'lg:flex-[1] h-full'} flex flex-col italic overflow-hidden shrink-0`}
+            exit={isMobile ? { opacity: 0, y: 20 } : { opacity: 0, x: -40 }}
+            className="order-2 lg:order-1 w-full lg:w-[320px] h-auto lg:h-full max-h-[260px] lg:max-h-none flex flex-col italic overflow-hidden shrink-0"
           >
             <HistoryPanel 
               items={history.map(h => ({ 
@@ -162,7 +118,7 @@ export const WouldYouRather = () => {
               }))}
               onClear={() => setHistory([])}
               onDownload={exportHistory}
-              itemsPerPage={isMobile ? 1 : 7}
+              itemsPerPage={isMobile ? 2 : 7}
               reservePaginationSpace={true}
               title={intl.formatMessage({ id: 'wyr.history.title', defaultMessage: 'History' })}
               emptyMessage={intl.formatMessage({ id: 'wyr.history.empty', defaultMessage: 'No choices yet...' })}
@@ -171,6 +127,8 @@ export const WouldYouRather = () => {
         )}
       </AnimatePresence>
 
+      <ToolPanel wrapperClassName="order-1 lg:order-2 min-h-[380px] lg:min-h-0" contentClassName="italic" baseWidth={isMobile ? 420 : 1200} baseHeight={800} fluid={true} alignTop={isMobile}>
+        <div className="flex-1 flex flex-col gap-6 h-full w-full overflow-y-auto relative z-10 p-3 sm:p-6">
       <AnimatePresence mode="wait">
         {view === 'selection' ? (
           <motion.div 
@@ -178,22 +136,22 @@ export const WouldYouRather = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.05 }}
-            className="flex-1 flex flex-col items-center justify-center gap-12 relative z-10 w-full"
+            className="flex-1 flex flex-col items-center justify-center gap-8 sm:gap-12 relative z-10 w-full"
           >
             <div className="text-center space-y-4">
-              <h2 className="text-6xl font-black text-text uppercase tracking-tighter leading-none italic">
+              <h2 className="text-4xl sm:text-6xl font-black text-text uppercase tracking-tighter leading-none italic">
                 <FormattedMessage id="wyr.title" defaultMessage="Would You Rather" />
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-5xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 w-full max-w-5xl">
               {YEAR_LEVELS.map(level => (
                 <button
                   key={level.id}
                   onClick={() => startLevel(level.id)}
-                  className={`group relative p-10 rounded-[3rem] bg-gradient-to-br ${level.color} text-white hover:scale-105 transition-all active:scale-95 flex flex-col items-center gap-6 text-center border-4 border-white/20`}
+                  className={`group relative p-6 sm:p-10 rounded-card bg-gradient-to-br ${level.color} text-white hover:scale-105 transition-all active:scale-95 flex flex-col items-center gap-4 text-center border-4 border-white/20`}
                 >
-                  <span className="text-xl font-black tracking-tight uppercase">
+                  <span className="text-lg sm:text-xl font-black tracking-tight uppercase">
                     <FormattedMessage id={`wyr.level.${level.id}`} defaultMessage={level.label} />
                   </span>
                 </button>
@@ -205,11 +163,30 @@ export const WouldYouRather = () => {
             key="game"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex-[3] flex flex-col gap-8 relative z-10 min-h-0"
+            className="flex-1 flex flex-col gap-4 sm:gap-6 relative z-10 min-h-0"
           >
+            {/* Stage Level / Question Pill */}
+            <div className="flex items-center justify-center shrink-0">
+              <div className="flex bg-surface p-1.5 rounded-2xl border-2 border-border">
+                <div className="px-4 sm:px-6 py-1.5 flex flex-col items-end leading-none">
+                  <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Level</span>
+                  <span className="text-[11px] font-black text-primary uppercase tracking-widest mt-1">
+                    <FormattedMessage id={`wyr.level.${yearLevel}`} defaultMessage={YEAR_LEVELS.find(l => l.id === yearLevel)?.label} />
+                  </span>
+                </div>
+                <div className="w-px h-7 bg-background self-center" />
+                <div className="px-4 sm:px-6 py-1.5 flex flex-col items-start leading-none">
+                  <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Question</span>
+                  <span className="text-[11px] font-black text-text uppercase tracking-widest mt-1 tabular-nums">
+                    {currentIndex + 1}
+                  </span>
+                </div>
+              </div>
+            </div>
+
             {/* Main Stage */}
-            <div className="flex-1 flex flex-col gap-8 bg-surface p-10 rounded-[3.5rem] border-4 border-border relative overflow-hidden group">
-               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-8 items-stretch relative z-10">
+            <div className="flex-1 flex flex-col gap-6 bg-surface p-4 sm:p-8 rounded-card border-4 border-border relative overflow-hidden group">
+               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 items-stretch relative z-10">
                 <AnimatePresence mode="wait">
                   {OPTION_STYLES.map(({ index, offsetX, hoverBorderClass, hoverTextClass, chevronClass }) => (
                     <motion.button
@@ -218,13 +195,13 @@ export const WouldYouRather = () => {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, scale: 0.9, x: offsetX }}
                       onClick={() => handleSelect(index)}
-                      className={`group relative ${isMobile ? 'p-6' : 'p-12'} bg-background border-8 border-white rounded-[5rem] ${hoverBorderClass} hover:scale-[1.02] transition-all flex flex-col items-center justify-center text-center gap-10 overflow-hidden active:scale-95`}
+                      className={`group relative p-6 sm:p-10 bg-background border-4 sm:border-8 border-white rounded-card ${hoverBorderClass} hover:scale-[1.02] transition-all flex flex-col items-center justify-center text-center gap-6 overflow-hidden active:scale-95 touch-manipulation`}
                     >
-                      <p className={`${isMobile ? 'text-5xl' : 'text-4xl'} font-black text-text leading-tight ${hoverTextClass} transition-colors uppercase italic tracking-tighter`}>
+                      <p className={`text-2xl sm:text-4xl font-black text-text leading-tight break-words ${hoverTextClass} transition-colors uppercase italic tracking-tighter`}>
                         {currentPair ? intl.formatMessage({ id: currentPair[index], defaultMessage: currentPair[index] }) : ''}
                       </p>
-                      <div className="absolute bottom-12 right-12 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
-                        <ChevronRight size={64} className={chevronClass} />
+                      <div className="hidden sm:block absolute bottom-8 right-8 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
+                        <ChevronRight size={48} className={chevronClass} />
                       </div>
                     </motion.button>
                   ))}
@@ -232,11 +209,11 @@ export const WouldYouRather = () => {
                </div>
 
                {/* Progress Indicator */}
-               <div className="flex justify-center gap-3 pb-2">
+               <div className="flex justify-center gap-2 sm:gap-3 pb-1">
                 {Array.from({ length: Math.min(questions.length, 10) }).map((_, i) => (
                   <div 
                     key={i} 
-                    className={`h-3 rounded-full transition-all duration-700 border-2 border-white ${i === currentIndex % 10 ? 'w-16 bg-primary' : 'w-4 bg-surface-muted'}`}
+                    className={`h-2.5 sm:h-3 rounded-full transition-all duration-700 border-2 border-white ${i === currentIndex % 10 ? 'w-12 sm:w-16 bg-primary' : 'w-3 sm:w-4 bg-surface-muted'}`}
                   />
                 ))}
                </div>
@@ -244,12 +221,9 @@ export const WouldYouRather = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[150px] opacity-40 -z-10 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[800px] h-[800px] bg-caution-bg rounded-full blur-[150px] opacity-40 -z-10 pointer-events-none" />
-      </div>
-    </ToolPanel>
+        </div>
+      </ToolPanel>
+    </div>
   );
 };
 

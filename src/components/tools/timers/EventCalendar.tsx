@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft,
@@ -8,6 +8,7 @@ import {
   Trash2,
   LayoutGrid,
   List,
+  Timer,
 } from 'lucide-react';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -25,28 +26,7 @@ const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Help Content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="eventcalendar.help.title"
-    titleDefault="How to Use the Event Calendar"
-    steps={[
-      {
-        id: 'eventcalendar.help.step1',
-        defaultMessage: 'Switch between <b>Calendar View</b> and <b>Countdowns</b> using the buttons.',
-      },
-      {
-        id: 'eventcalendar.help.step2',
-        defaultMessage: 'Click <b>Add Event</b> to set a name and date for something important coming up.',
-      },
-      {
-        id: 'eventcalendar.help.step3',
-        defaultMessage: 'In Countdown mode, watch the <b>timers</b> tick down to your events.',
-      },
-      {
-        id: 'eventcalendar.help.step4',
-        defaultMessage: 'Use the <b>Trash</b> icon to remove events, or the <b>Reset</b> button to clear everything.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="eventcalendar" stepCount={4} />
 );
 
 export const EventCalendar = () => {
@@ -70,6 +50,7 @@ export const EventCalendar = () => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showAddModal, setShowAddModal] = useState(false);
   const [modalEventTime, setModalEventTime] = useState('12:00');
+  const swipeStartXRef = useRef<number | null>(null);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -94,34 +75,29 @@ export const EventCalendar = () => {
   const headerActions = useMemo(
     () => (
       <div className="flex items-center gap-2 md:gap-4 italic">
-        {isMobile ? (
-          <select
-            value={view}
-            onChange={(e) => { setView(e.target.value as 'calendar' | 'countdowns'); audioEngine.playTick(settings.soundTheme); }}
-            className="bg-surface border-2 border-primary/20 text-primary px-4 py-2 rounded-xl font-bold text-xs outline-none uppercase tracking-widest"
+        <div className="flex bg-background p-1 rounded-xl border border-border">
+          <button
+            type="button"
+            onClick={() => { setView('calendar'); audioEngine.playTick(settings.soundTheme); }}
+            className={`min-h-[36px] flex items-center gap-1.5 px-3 sm:px-6 py-1.5 sm:py-2 text-[10px] font-bold uppercase tracking-widest transition-all rounded-lg ${view === 'calendar' ? 'bg-primary text-white' : 'text-text/80 hover:text-slate-900'}`}
+            aria-label={intl.formatMessage({ id: 'eventcalendar.view.calendar', defaultMessage: 'Calendar' })}
           >
-            <option value="calendar">{intl.formatMessage({ id: 'eventcalendar.view.calendar', defaultMessage: 'Calendar' })}</option>
-            <option value="countdowns">{intl.formatMessage({ id: 'eventcalendar.view.countdowns', defaultMessage: 'Countdowns' })}</option>
-          </select>
-        ) : (
-          <div className="flex bg-background p-1 rounded-xl border border-border">
-            <button
-              onClick={() => { setView('calendar'); audioEngine.playTick(settings.soundTheme); }}
-              className={`px-6 py-2 text-[10px] font-bold uppercase tracking-widest transition-all rounded-lg ${view === 'calendar' ? 'bg-primary text-white' : 'text-text/80 hover:text-slate-900'}`}
-            >
-              <FormattedMessage id="eventcalendar.view.calendar" defaultMessage="Calendar" />
-            </button>
-            <button
-              onClick={() => { setView('countdowns'); audioEngine.playTick(settings.soundTheme); }}
-              className={`px-6 py-2 text-[10px] font-bold uppercase tracking-widest transition-all rounded-lg ${view === 'countdowns' ? 'bg-primary text-white' : 'text-text/80 hover:text-slate-900'}`}
-            >
-              <FormattedMessage id="eventcalendar.view.countdowns" defaultMessage="Countdowns" />
-            </button>
-          </div>
-        )}
+            <CalendarIcon size={14} className="sm:hidden" />
+            <span className="hidden sm:inline"><FormattedMessage id="eventcalendar.view.calendar" defaultMessage="Calendar" /></span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setView('countdowns'); audioEngine.playTick(settings.soundTheme); }}
+            className={`min-h-[36px] flex items-center gap-1.5 px-3 sm:px-6 py-1.5 sm:py-2 text-[10px] font-bold uppercase tracking-widest transition-all rounded-lg ${view === 'countdowns' ? 'bg-primary text-white' : 'text-text/80 hover:text-slate-900'}`}
+            aria-label={intl.formatMessage({ id: 'eventcalendar.view.countdowns', defaultMessage: 'Countdowns' })}
+          >
+            <Timer size={14} className="sm:hidden" />
+            <span className="hidden sm:inline"><FormattedMessage id="eventcalendar.view.countdowns" defaultMessage="Countdowns" /></span>
+          </button>
+        </div>
       </div>
     ),
-    [view, isMobile, settings.soundTheme, intl]
+    [view, settings.soundTheme, intl]
   );
 
   useToolHeader({
@@ -227,12 +203,19 @@ export const EventCalendar = () => {
     setShowAddModal(false);
   };
 
+  const selectedDayEvents = getEventsForDate(
+    selectedDate.getDate(),
+    selectedDate.getMonth(),
+    selectedDate.getFullYear()
+  );
+
   return (
+    <>
     <ToolPanel 
-      className="italic" 
-      baseWidth={isMobile ? 400 : 1400} 
+      contentClassName="italic" 
+      baseWidth={isMobile ? 420 : 1400} 
       baseHeight={isMobile ? 800 : 900} 
-      fluid={isMobile}
+      fluid={true}
       alignTop={isMobile}
     >
       <div className="w-full h-full flex flex-col gap-2 md:gap-4 min-h-0 relative z-10 p-2 md:p-6">
@@ -283,8 +266,8 @@ export const EventCalendar = () => {
               {/* Countdowns Content */}
               <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
                 {events.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-10 py-32 bg-slate-50/50 backdrop-blur-md rounded-[4rem] border-4 border-dashed border-border">
-                    <div className="w-28 h-28 rounded-[2.5rem] bg-surface flex items-center justify-center border-4 border-border rotate-6">
+                  <div className="flex flex-col items-center justify-center gap-10 py-32 bg-slate-50/50 backdrop-blur-md rounded-card border-4 border-dashed border-border">
+                    <div className="w-28 h-28 rounded-card bg-surface flex items-center justify-center border-4 border-border rotate-6">
                        <CalendarIcon size={56} strokeWidth={1} className="text-slate-300" />
                     </div>
                     <div className="text-center space-y-4">
@@ -312,7 +295,7 @@ export const EventCalendar = () => {
                               initial={{ opacity: 0, scale: 0.95 }}
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.95 }}
-                              className={`group relative bg-surface/80 backdrop-blur-xl border-4 border-white rounded-[1.5rem] md:rounded-[2.5rem] p-3 md:p-8 flex flex-col transition-all ${timeLeft.passed ? 'opacity-40 grayscale' : ''}`}
+                              className={`group relative bg-surface/80 backdrop-blur-xl border-4 border-white rounded-card p-3 md:p-8 flex flex-col transition-all ${timeLeft.passed ? 'opacity-40 grayscale' : ''}`}
                             >
                               <button
                                  onClick={() => removeEvent(event.id)}
@@ -356,7 +339,7 @@ export const EventCalendar = () => {
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
-                            className={`group relative bg-surface/80 backdrop-blur-xl border-4 border-white rounded-[1.5rem] md:rounded-[2.5rem] p-3 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0 transition-all ${timeLeft.passed ? 'opacity-40 grayscale' : ''}`}
+                            className={`group relative bg-surface/80 backdrop-blur-xl border-4 border-white rounded-card p-3 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0 transition-all ${timeLeft.passed ? 'opacity-40 grayscale' : ''}`}
                           >
                             <div className="flex flex-col gap-2 pl-2 md:pl-4">
                                <h3 className="text-xl md:text-2xl font-bold text-text leading-none uppercase tracking-tighter italic break-words">{event.name}</h3>
@@ -397,7 +380,7 @@ export const EventCalendar = () => {
               animate={{ opacity: 1, x: 0 }}
               className="flex-1 flex flex-col gap-2 min-h-0 max-w-[1300px] w-full mx-auto"
             >
-              <div className="flex-1 bg-surface/80 backdrop-blur-xl rounded-[1.5rem] md:rounded-[4rem] overflow-hidden flex flex-col border-2 md:border-4 border-white relative min-h-0">
+              <div className="flex-1 bg-surface/80 backdrop-blur-xl rounded-card overflow-hidden flex flex-col border-2 md:border-4 border-white relative min-h-0">
                 
                 {/* Calendar Header */}
                 <div className="bg-surface p-2 md:p-4 text-text relative overflow-hidden shrink-0 border-b-2 md:border-b-4 border-border">
@@ -414,20 +397,37 @@ export const EventCalendar = () => {
                     </div>
 
                     <div className="flex items-center gap-1 bg-surface p-1 rounded-full border border-border shrink-0">
-                      <button onClick={prevMonth} className="p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-text/80 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.prev_month' })}><ChevronLeft size={16} /></button>
-                      <button onClick={goToToday} className="px-3 py-1 bg-primary text-white rounded-full font-bold text-[8px] md:text-[10px] uppercase tracking-wider hover:bg-primary/90 transition-all active:scale-95 border border-white/10">
+                      <button type="button" onClick={prevMonth} className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-text/80 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.prev_month' })}><ChevronLeft size={18} /></button>
+                      <button type="button" onClick={goToToday} className="min-h-[36px] px-3 py-1 bg-primary text-white rounded-full font-bold text-[10px] uppercase tracking-wider hover:bg-primary/90 transition-all active:scale-95 border border-white/10">
                         <FormattedMessage id="eventcalendar.today" defaultMessage="Today" />
                       </button>
-                      <button onClick={nextMonth} className="p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-text/80 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.next_month' })}><ChevronRight size={16} /></button>
+                      <button type="button" onClick={nextMonth} className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 hover:bg-slate-50 rounded-full transition-all active:scale-90 text-text/80 hover:text-primary" title={intl.formatMessage({ id: 'eventcalendar.next_month' })}><ChevronRight size={18} /></button>
                     </div>
                   </div>
                 </div>
 
                 {/* Day Grid */}
-                <div className="p-2 md:p-4 flex-1 overflow-y-auto no-scrollbar relative z-10 italic">
+                <div
+                  className="p-2 md:p-4 flex-1 overflow-y-auto no-scrollbar relative z-10 italic"
+                  onPointerDown={(e) => {
+                    swipeStartXRef.current = e.clientX;
+                  }}
+                  onPointerUp={(e) => {
+                    if (swipeStartXRef.current === null) return;
+                    const dx = e.clientX - swipeStartXRef.current;
+                    swipeStartXRef.current = null;
+                    if (Math.abs(dx) > 65) {
+                      if (dx > 0) prevMonth();
+                      else nextMonth();
+                    }
+                  }}
+                  onPointerCancel={() => {
+                    swipeStartXRef.current = null;
+                  }}
+                >
                   <div className="grid grid-cols-7 gap-1 md:gap-2">
                     {DAY_NAMES.map(day => (
-                      <div key={day} className="text-center py-1 md:py-4 text-[8px] md:text-[10px] font-bold text-text/80 uppercase tracking-wider md:tracking-[0.5em]">{day}</div>
+                      <div key={day} className="text-center py-1 md:py-4 text-[9px] md:text-[10px] font-bold text-text/80 uppercase tracking-wider md:tracking-[0.5em]">{day}</div>
                     ))}
                     
                     <AnimatePresence mode="wait">
@@ -450,7 +450,9 @@ export const EventCalendar = () => {
                               onClick={() => {
                                 if (isCurrentMonth) {
                                   setSelectedDate(new Date(year, month, day));
-                                  setShowAddModal(true);
+                                  if (!isMobile) {
+                                    setShowAddModal(true);
+                                  }
                                   audioEngine.playTick(settings.soundTheme);
                                 }
                               }}
@@ -461,7 +463,7 @@ export const EventCalendar = () => {
                                 ${todayFlag 
                                   ? 'border-indigo-600 bg-surface z-10' 
                                   : (isCurrentMonth && !selectedFlag ? 'border-white' : '')}
-                                ${selectedFlag && !todayFlag ? 'border-primary/30 bg-surface' : ''}
+                                ${selectedFlag && !todayFlag ? 'border-primary/40 bg-surface' : ''}
                               `}
                             >
                               <div className="w-full flex justify-between items-start mb-0.5 md:mb-2">
@@ -473,9 +475,9 @@ export const EventCalendar = () => {
                               <div className="w-full flex flex-col gap-1 overflow-hidden">
                                 {isMobile ? (
                                   dayEvents.length > 0 && (
-                                    <div className="flex gap-0.5 justify-center mt-0.5 flex-wrap">
+                                    <div className="flex gap-1 justify-center mt-0.5 flex-wrap">
                                       {dayEvents.map((_, i: number) => (
-                                        <div key={i} className="w-1 h-1 rounded-full bg-primary" />
+                                        <div key={i} className="w-1.5 h-1.5 rounded-full bg-primary" />
                                       ))}
                                     </div>
                                   )
@@ -493,99 +495,138 @@ export const EventCalendar = () => {
                       </motion.div>
                     </AnimatePresence>
                   </div>
+
+                  {/* Mobile Selected Day Agenda */}
+                  {isMobile && (
+                    <div className="mt-3 p-3 rounded-2xl bg-surface-muted border border-border space-y-2">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-text/60">
+                        {selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                      </div>
+                      {selectedDayEvents.length === 0 ? (
+                        <div className="text-xs font-bold text-text/45">
+                          <FormattedMessage id="eventcalendar.no_events" defaultMessage="No events tracked" />
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {selectedDayEvents.map((evt) => (
+                            <div
+                              key={evt.id}
+                              className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface border border-border"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-sm font-black text-text truncate">{evt.name}</div>
+                                <div className="text-[10px] font-bold text-text/50 tabular-nums">
+                                  {new Date(evt.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeEvent(evt.id)}
+                                aria-label="Remove event"
+                                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-caution hover:bg-caution-bg shrink-0"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer Controls */}
                 <div className="px-3 md:px-6 py-2 md:py-4 border-t-2 md:border-t-4 border-border bg-surface flex items-center justify-end shrink-0 relative z-10">
                   <button 
                     onClick={() => { setShowAddModal(true); audioEngine.playTick(settings.soundTheme); }}
-                    className="w-full md:w-auto px-4 py-2 md:px-10 md:py-4 bg-primary text-white rounded-xl md:rounded-[1.5rem] font-bold text-[8px] md:text-[10px] uppercase tracking-wider md:tracking-[0.3em] hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 md:gap-3 active:scale-95 border-2 md:border-4 border-white/10"
+                    className="w-full md:w-auto min-h-[44px] px-4 py-2 md:px-10 md:py-4 bg-primary text-white rounded-xl md:rounded-[1.5rem] font-bold text-xs md:text-[10px] uppercase tracking-wider md:tracking-[0.3em] hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 md:gap-3 active:scale-95 border-2 md:border-4 border-white/10"
                   >
-                    <Plus className="w-3.5 h-3.5 md:w-5 md:h-5" strokeWidth={3} /> <FormattedMessage id="eventcalendar.add_event" defaultMessage="Add Event" />
+                    <Plus className="w-4 h-4 md:w-5 md:h-5" strokeWidth={3} /> <FormattedMessage id="eventcalendar.add_event" defaultMessage="Add Event" />
                   </button>
                 </div>
               </div>
             </motion.div>
           )}
         </div>
-
-        {/* Registry Modals */}
-        <ModalDialog
-          isOpen={showCountdownAddModal || showAddModal}
-          onClose={() => {
-            setShowCountdownAddModal(false);
-            setShowAddModal(false);
-            audioEngine.playTick(settings.soundTheme);
-          }}
-          title={<FormattedMessage id="eventcalendar.new_event" defaultMessage="New Event" />}
-          maxWidthClass="max-w-lg"
-        >
-          <form onSubmit={showCountdownAddModal ? handleAddCountdown : handleCalendarAddEvent} className="space-y-4 italic">
-            <div className="space-y-1 text-left">
-              <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
-                <FormattedMessage id="eventcalendar.identifier" defaultMessage="Name" />
-              </label>
-              <input
-                type="text"
-                placeholder={intl.formatMessage({ id: 'eventcalendar.identifier_placeholder', defaultMessage: 'e.g. Science Day' })}
-                value={newEventName}
-                onChange={(e) => setNewEventName(e.target.value)}
-                className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-lg md:text-xl font-bold text-text outline-none focus:bg-surface transition-all placeholder:text-slate-400"
-                required
-                autoFocus
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {showCountdownAddModal ? (
-                <div className="col-span-2 space-y-3 text-left">
-                  <label className="text-[11px] font-bold text-text/80 uppercase tracking-widest ml-4">
-                    <FormattedMessage id="eventcalendar.date" defaultMessage="Date" />
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={newEventDate}
-                    onChange={(e) => setNewEventDate(e.target.value)}
-                    className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-base md:text-lg font-bold text-text outline-none focus:bg-surface transition-all"
-                    required
-                  />
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-1 text-left">
-                    <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
-                      <FormattedMessage id="eventcalendar.date" defaultMessage="Date" />
-                    </label>
-                    <div className="w-full bg-primary p-3 md:p-4 rounded-xl md:rounded-2xl text-lg font-bold text-white border-2 border-indigo-400 text-center">
-                      {selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-left">
-                    <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
-                      <FormattedMessage id="eventcalendar.time" defaultMessage="Time" />
-                    </label>
-                    <input
-                      type="time"
-                      value={modalEventTime}
-                      onChange={(e) => setModalEventTime(e.target.value)}
-                      className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-base md:text-lg font-bold text-text outline-none focus:bg-surface transition-all"
-                      required
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-4 bg-primary text-white rounded-2xl md:rounded-3xl font-bold uppercase tracking-[0.4em] text-xs md:text-sm hover:bg-primary/90 transition-all active:scale-95 border-2 border-white/10"
-            >
-              <FormattedMessage id="eventcalendar.deploy" defaultMessage="Add Event" />
-            </button>
-          </form>
-        </ModalDialog>
       </div>
     </ToolPanel>
+
+    {/* Registry Modals rendered outside ToolPanel */}
+    <ModalDialog
+      isOpen={showCountdownAddModal || showAddModal}
+      onClose={() => {
+        setShowCountdownAddModal(false);
+        setShowAddModal(false);
+        audioEngine.playTick(settings.soundTheme);
+      }}
+      title={<FormattedMessage id="eventcalendar.new_event" defaultMessage="New Event" />}
+      maxWidthClass="max-w-lg"
+    >
+      <form onSubmit={showCountdownAddModal ? handleAddCountdown : handleCalendarAddEvent} className="space-y-4 italic">
+        <div className="space-y-1 text-left">
+          <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
+            <FormattedMessage id="eventcalendar.identifier" defaultMessage="Name" />
+          </label>
+          <input
+            type="text"
+            placeholder={intl.formatMessage({ id: 'eventcalendar.identifier_placeholder', defaultMessage: 'e.g. Science Day' })}
+            value={newEventName}
+            onChange={(e) => setNewEventName(e.target.value)}
+            className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-base md:text-xl font-bold text-text outline-none focus:bg-surface transition-all placeholder:text-slate-400"
+            required
+            autoFocus={!isMobile}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+          {showCountdownAddModal ? (
+            <div className="md:col-span-2 space-y-3 text-left">
+              <label className="text-[11px] font-bold text-text/80 uppercase tracking-widest ml-4">
+                <FormattedMessage id="eventcalendar.date" defaultMessage="Date" />
+              </label>
+              <input
+                type="datetime-local"
+                value={newEventDate}
+                onChange={(e) => setNewEventDate(e.target.value)}
+                className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-base md:text-lg font-bold text-text outline-none focus:bg-surface transition-all"
+                required
+              />
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1 text-left">
+                <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
+                  <FormattedMessage id="eventcalendar.date" defaultMessage="Date" />
+                </label>
+                <div className="w-full bg-primary p-3 md:p-4 rounded-xl md:rounded-2xl text-lg font-bold text-white border-2 border-indigo-400 text-center">
+                  {selectedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                </div>
+              </div>
+              <div className="space-y-1 text-left">
+                <label className="text-[10px] font-bold text-text/80 uppercase tracking-widest ml-2">
+                  <FormattedMessage id="eventcalendar.time" defaultMessage="Time" />
+                </label>
+                <input
+                  type="time"
+                  value={modalEventTime}
+                  onChange={(e) => setModalEventTime(e.target.value)}
+                  className="w-full bg-background border-2 border-white p-3 md:p-4 rounded-xl md:rounded-2xl text-base md:text-lg font-bold text-text outline-none focus:bg-surface transition-all"
+                  required
+                />
+              </div>
+            </>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          className="w-full min-h-[48px] py-4 bg-primary text-white rounded-2xl md:rounded-3xl font-bold uppercase tracking-[0.4em] text-xs md:text-sm hover:bg-primary/90 transition-all active:scale-95 border-2 border-white/10"
+        >
+          <FormattedMessage id="eventcalendar.deploy" defaultMessage="Add Event" />
+        </button>
+      </form>
+    </ModalDialog>
+    </>
   );
 };
 

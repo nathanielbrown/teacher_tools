@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, Dispatch, SetStateAction } from 'react';
 import { storage } from '@utils';
 import { STORAGE_KEYS } from '@data/storageKeys';
+import { isSupportedLocale } from '../i18n';
+
+const getUrlLocale = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  const firstSegment = window.location.pathname.split('/').filter(Boolean)[0];
+  if (isSupportedLocale(firstSegment)) return firstSegment;
+  const langParam = new URLSearchParams(window.location.search).get('lang');
+  return isSupportedLocale(langParam) ? langParam : null;
+};
 
 const demoStudents = Array.from({ length: 28 }, (_, i) => `Student ${i + 1}`);
 
@@ -11,7 +20,7 @@ interface Class {
 }
 
 interface Settings {
-  theme: string; // 'early-years', 'primary', 'secondary'
+  theme: string; // 'primary', 'secondary', 'dark'
   soundTheme: string; // 'none', 'classic', 'digital', 'soft', 'bubbly'
   selectedYear: string;
   classes: Class[];
@@ -50,11 +59,17 @@ export const useSettings = () => {
 
 export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<Settings>(() => {
+    const urlLocale = getUrlLocale();
     const savedSettings = storage.getItem(STORAGE_KEYS.SETTINGS);
     if (savedSettings) {
       try {
         const parsed = JSON.parse(savedSettings);
         if (parsed && typeof parsed === 'object') {
+          // Migrate removed early-years theme to primary
+          if (parsed.theme === 'early-years') {
+            parsed.theme = 'primary';
+          }
+
           // Migrate old soundsEnabled to soundTheme
           if (parsed.soundsEnabled !== undefined && parsed.soundTheme === undefined) {
             parsed.soundTheme = parsed.soundsEnabled ? 'classic' : 'none';
@@ -66,21 +81,38 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
             parsed.classes = [{ id: 'class-demo', name: 'Demo', students: demoStudents }];
           }
 
-          return { ...defaultSettings, ...parsed };
+          return {
+            ...defaultSettings,
+            ...parsed,
+            ...(urlLocale ? { language: urlLocale } : {}),
+          };
         }
       } catch (err) {
         console.error('Failed to parse saved settings, falling back to defaults:', err);
       }
     }
-    return defaultSettings;
+    return urlLocale ? { ...defaultSettings, language: urlLocale } : defaultSettings;
   });
 
   useEffect(() => {
     storage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     document.documentElement.setAttribute('data-theme', settings.theme);
+    document.documentElement.lang = settings.language || 'en';
   }, [settings]);
 
-  const updateTheme = (theme: string) => setSettings(prev => ({ ...prev, theme }));
+  useEffect(() => {
+    const handlePopState = () => {
+      const urlLocale = getUrlLocale();
+      if (urlLocale) {
+        setSettings((prev) => (prev.language === urlLocale ? prev : { ...prev, language: urlLocale }));
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const updateTheme = (theme: string) =>
+    setSettings(prev => ({ ...prev, theme: theme === 'early-years' ? 'primary' : theme }));
   const setSoundTheme = (soundTheme: string) => setSettings(prev => ({ ...prev, soundTheme }));
 
   const addClass = (newClass: Class) => {

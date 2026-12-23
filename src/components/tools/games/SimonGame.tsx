@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
@@ -24,17 +24,7 @@ const COLORS = [
 // 2. Config (None)
 
 // 3. Text (Help and Info)
-const HELP_INFO = (
-  <HelpSteps
-    title="How to Play"
-    steps={[
-      { content: <>Watch the <b>flashing colors</b> and listen to the sounds.</> },
-      { content: <>Click the <b>buttons</b> in the same order.</> },
-      { content: <>Each turn adds <b>one more step</b>.</> },
-      { content: <>If you miss one, it's game over. Try to beat your <b>Best Score</b>!</> },
-    ]}
-  />
-);
+const HELP_INFO = <HelpSteps prefix="simongame" stepCount={4} />;
 
 // 4. Local Storage (In component)
 
@@ -53,8 +43,16 @@ export const SimonGame = () => {
   const [userStep, setUserStep] = useState(0);
   const [activeButton, setActiveButton] = useState<number | null>(null);
   const [highScore, setHighScore] = useLocalStorage<number>('simon_game_high_score', 0);
+  const playbackAbortRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      playbackAbortRef.current += 1;
+    };
+  }, []);
 
   const resetGame = useCallback(() => {
+    playbackAbortRef.current += 1;
     setGameState('menu');
     setSequence([]);
     setUserStep(0);
@@ -63,20 +61,25 @@ export const SimonGame = () => {
   }, [settings.soundTheme]);
 
   const playSequence = useCallback(async (newSequence: number[]) => {
+    const token = ++playbackAbortRef.current;
     setGameState('playback');
-    await new Promise(r => setTimeout(r, 800)); // Pause before starting
+    await new Promise(r => setTimeout(r, 800));
+    if (playbackAbortRef.current !== token) return;
     
     for (let i = 0; i < newSequence.length; i++) {
+      if (playbackAbortRef.current !== token) return;
       const colorId = newSequence[i];
       const colorObj = COLORS[colorId];
       
       setActiveButton(colorId);
       audioEngine.playTone(colorObj.freq, 0.4);
       await new Promise(r => setTimeout(r, 500));
+      if (playbackAbortRef.current !== token) return;
       setActiveButton(null);
       await new Promise(r => setTimeout(r, 200));
     }
     
+    if (playbackAbortRef.current !== token) return;
     setGameState('playing');
     setUserStep(0);
   }, []);
@@ -124,36 +127,7 @@ export const SimonGame = () => {
     }
   }, [gameState, sequence, userStep, highScore, playSequence, settings.soundTheme, setHighScore]);
 
-  const headerActions = useMemo(() => {
-    if (gameState === 'menu') return null;
-    return (
-      <div className="flex items-center gap-4 italic">
-        <div className="flex items-center gap-2 md:gap-4 px-3 md:px-6 py-1 md:py-2 bg-background border-2 border-border rounded-xl">
-          <div className="flex flex-col items-center">
-            <span className="text-[8px] font-black text-neutral-400 uppercase tracking-widest">Score</span>
-            <span className="text-sm md:text-xl font-black text-text tabular-nums leading-none">
-              {gameState === 'gameover' ? sequence.length - 1 : sequence.length}
-            </span>
-          </div>
-          <div className="w-px h-6 bg-slate-200" />
-          <div className="flex flex-col items-center">
-            <span className="text-[8px] font-black text-primary/70 uppercase tracking-widest">Best</span>
-            <span className="text-sm md:text-xl font-black text-primary tabular-nums leading-none">
-              {highScore}
-            </span>
-          </div>
-        </div>
-        <button
-          onClick={resetGame}
-          className="flex items-center gap-2 px-4 md:px-8 py-1 md:py-2 bg-surface border-2 border-border text-slate-300 rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-caution-border hover:text-caution transition-all active:scale-95"
-        >
-          <RotateCcw size={14} /> {isMobile ? 'Quit' : 'Quit Game'}
-        </button>
-      </div>
-    );
-  }, [gameState, sequence.length, highScore, resetGame, isMobile]);
-
-  useToolHeader({ help: HELP_INFO, onReset: resetGame, actions: headerActions });
+  useToolHeader({ help: HELP_INFO, onReset: resetGame });
 
   return (
     <ToolPanel 
@@ -161,7 +135,7 @@ export const SimonGame = () => {
       baseHeight={isMobile ? 800 : 900} 
       fluid={isMobile}
       alignTop={isMobile}
-      className="items-center justify-center italic"
+      contentClassName="items-center justify-center italic"
     >
       <AnimatePresence mode="wait">
         {gameState === 'menu' ? (
@@ -179,15 +153,15 @@ export const SimonGame = () => {
               </div>
             </div>
 
-            <div className="bg-slate-50/50 p-6 lg:p-16 rounded-[2.5rem] lg:rounded-[4rem] border-4 border-white space-y-6 lg:space-y-12 w-full text-center">
-               <div className="p-6 lg:p-10 bg-surface rounded-[2rem] lg:rounded-[3rem] border-4 border-transparent hover:border-primary/20 transition-all group">
+            <div className="bg-slate-50/50 p-6 lg:p-16 rounded-card border-card border-white space-y-6 lg:space-y-12 w-full text-center">
+               <div className="p-6 lg:p-10 bg-surface rounded-card border-card border-transparent hover:border-primary/20 transition-all group">
                   <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em] mb-2 lg:mb-4 block">Best Score</span>
                   <span className="text-5xl lg:text-7xl font-black text-primary italic tracking-tighter tabular-nums leading-none block group-hover:scale-110 transition-transform">{highScore}</span>
                </div>
 
                <button
                 onClick={startGame}
-                className="w-full h-20 lg:h-24 bg-primary text-white rounded-[2rem] lg:rounded-[2.5rem] font-black text-xl lg:text-2xl uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-4 lg:gap-6 hover:bg-primary/90"
+                className="w-full h-20 lg:h-24 bg-primary text-white rounded-card font-black text-xl lg:text-2xl uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-4 lg:gap-6 hover:bg-primary/90"
               >
                 <Play size={isMobile ? 24 : 32} fill="currentColor" strokeWidth={0} /> Play
               </button>
@@ -208,9 +182,9 @@ export const SimonGame = () => {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.1 }}
-                  className="absolute inset-0 z-50 flex items-center justify-center bg-surface/40 backdrop-blur-xl rounded-[3rem] lg:rounded-[5rem] m-2 md:m-4"
+                  className="absolute inset-0 z-50 flex items-center justify-center bg-surface/40 backdrop-blur-xl rounded-main m-2 md:m-4"
                 >
-                  <div className="bg-surface p-8 lg:p-16 rounded-[2.5rem] lg:rounded-[4rem] border-8 border-rose-500 flex flex-col items-center gap-6 lg:gap-10 text-center max-w-sm lg:max-w-md w-full mx-4">
+                  <div className="bg-surface p-8 lg:p-16 rounded-card border-8 border-rose-500 flex flex-col items-center gap-6 lg:gap-10 text-center max-w-sm lg:max-w-md w-full mx-4">
                     <div className="w-16 h-16 lg:w-24 lg:h-24 bg-rose-500 rounded-2xl lg:rounded-[2rem] flex items-center justify-center text-white -rotate-6">
                       <RotateCcw size={isMobile ? 32 : 48} strokeWidth={3} />
                     </div>
@@ -237,22 +211,41 @@ export const SimonGame = () => {
               )}
             </AnimatePresence>
 
+            {/* In-Stage Score / Best Bar */}
+            <div className="flex items-center gap-4 px-5 py-2 mb-4 bg-background border-2 border-border rounded-2xl">
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Score</span>
+                <span className="text-xl font-black text-text tabular-nums leading-none">
+                  {gameState === 'gameover' ? Math.max(0, sequence.length - 1) : sequence.length}
+                </span>
+              </div>
+              <div className="w-px h-7 bg-border" />
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] font-black text-primary/70 uppercase tracking-widest">Best</span>
+                <span className="text-xl font-black text-primary tabular-nums leading-none">
+                  {highScore}
+                </span>
+              </div>
+            </div>
+
             {/* The Simon Circle Interface */}
-            <div className={`grid grid-cols-2 gap-4 lg:gap-8 p-6 lg:p-12 bg-dark-bg rounded-[3rem] lg:rounded-[6rem] relative transition-all duration-700 ${gameState === 'gameover' ? 'opacity-20 blur-xl scale-90 rotate-3 pointer-events-none' : 'scale-100'}`}>
-              <div className="absolute inset-0 bg-primary/5 rounded-[3rem] lg:rounded-[6rem] animate-pulse pointer-events-none" />
+            <div className={`grid grid-cols-2 gap-4 lg:gap-8 p-6 lg:p-12 bg-dark-bg rounded-main relative transition-all duration-700 ${gameState === 'gameover' ? 'opacity-20 blur-xl scale-90 rotate-3 pointer-events-none' : 'scale-100'}`}>
+              <div className="absolute inset-0 bg-primary/5 rounded-main animate-pulse pointer-events-none" />
               
               {COLORS.map((color) => (
                 <button
                   key={color.id}
-                  onClick={() => handleButtonClick(color.id)}
+                  type="button"
+                  onPointerDown={() => handleButtonClick(color.id)}
                   disabled={gameState !== 'playing'}
+                  aria-label={color.color}
                   className={`
-                    w-32 h-32 md:w-44 md:h-44 lg:w-56 lg:h-56 rounded-[2rem] lg:rounded-[4.5rem] transition-all duration-300 border-4 md:border-8 border-white/5 relative overflow-hidden group
-                    ${activeButton === color.id ? `${color.activeBg} scale-105` : `${color.bg} opacity-40 hover:opacity-100 hover:border-white/20`}
+                    w-32 h-32 md:w-44 md:h-44 lg:w-56 lg:h-56 rounded-card transition-all duration-300 border-4 md:border-8 border-white/5 relative overflow-hidden group touch-none
+                    ${activeButton === color.id ? `${color.activeBg} scale-105` : `${color.bg} opacity-40 [@media(hover:hover)]:hover:opacity-100 hover:border-white/20`}
                     ${gameState === 'playing' ? 'cursor-pointer active:scale-90 active:opacity-100' : 'cursor-default'}
                   `}
                 >
-                  <div className="absolute inset-2 md:inset-3 border-2 md:border-4 border-white/10 rounded-[1.75rem] lg:rounded-[3.5rem] pointer-events-none" />
+                  <div className="absolute inset-2 md:inset-3 border-2 md:border-4 border-white/10 rounded-card pointer-events-none" />
                   <div className="absolute top-3 md:top-4 lg:top-6 left-3 md:left-4 lg:left-6 w-2 h-2 lg:w-3 lg:h-3 rounded-full bg-surface/20 group-hover:bg-surface/40 transition-colors pointer-events-none" />
                 </button>
               ))}

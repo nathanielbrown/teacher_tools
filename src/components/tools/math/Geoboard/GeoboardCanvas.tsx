@@ -556,19 +556,23 @@ export const GeoboardCanvas: React.FC<GeoboardCanvasProps> = ({
             const peg = pegs[pegIdx];
             if (!peg) return null;
             return (
-              <circle
+              <g
                 key={`handle-${band.id}-${vIdx}`}
-                cx={peg.x}
-                cy={peg.y}
-                r={10.5}
-                fill="#ffffff"
-                stroke={band.color}
-                strokeWidth={4}
                 data-testid={`vertex-handle-${vIdx}`}
                 onPointerDown={(e) => handleVertexPointerDown(e, band, vIdx)}
                 onDoubleClick={(e) => handleVertexDoubleClick(e, band, vIdx)}
                 className="cursor-grab active:cursor-grabbing"
-              />
+              >
+                <circle cx={peg.x} cy={peg.y} r={22} fill="transparent" />
+                <circle
+                  cx={peg.x}
+                  cy={peg.y}
+                  r={10.5}
+                  fill="#ffffff"
+                  stroke={band.color}
+                  strokeWidth={4}
+                />
+              </g>
             );
           })
         )}

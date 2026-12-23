@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   BookOpen,
+  Check,
   ClipboardPaste,
+  Download,
   Library,
   Search,
   Sparkles,
@@ -13,6 +15,10 @@ import {
 } from 'lucide-react';
 import { SHAKESPEARE_CATALOG } from './shakespeareCatalog';
 import { getPlayBestScore } from './progress';
+import {
+  downloadAllShakespearePlays,
+  getCachedShakespeareCount,
+} from './shakespeareLoader';
 import type {
   ProgressMap,
   SavedPlay,
@@ -50,6 +56,45 @@ export const PlaySelector: React.FC<PlaySelectorProps> = ({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [cachedCount, setCachedCount] = useState<number>(0);
+  const [downloadProgress, setDownloadProgress] = useState<{ done: number; total: number } | null>(
+    null
+  );
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+  const supportsCaches = typeof window !== 'undefined' && 'caches' in window;
+  const allSlugs = useMemo(() => SHAKESPEARE_CATALOG.map((e) => e.slug), []);
+
+  useEffect(() => {
+    if (!supportsCaches || activeTab !== 'shakespeare') return;
+    let isCancelled = false;
+    void getCachedShakespeareCount(allSlugs).then((count) => {
+      if (!isCancelled) setCachedCount(count);
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [supportsCaches, activeTab, allSlugs]);
+
+  const handleDownloadAllOffline = async () => {
+    if (downloadProgress) return;
+    setOfflineError(null);
+    setDownloadProgress({ done: 0, total: allSlugs.length });
+    try {
+      const saved = await downloadAllShakespearePlays(allSlugs, (done, total) => {
+        setDownloadProgress({ done, total });
+      });
+      setCachedCount(saved);
+    } catch {
+      setOfflineError(
+        intl.formatMessage({
+          id: 'learnlines.offline.error',
+          defaultMessage: 'Could not save all plays offline. Check your connection and try again.',
+        })
+      );
+    } finally {
+      setDownloadProgress(null);
+    }
+  };
 
   const filteredShakespeare = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -354,8 +399,53 @@ export const PlaySelector: React.FC<PlaySelectorProps> = ({
                   )}
                 </button>
               ))}
+
+              {supportsCaches &&
+                (cachedCount >= SHAKESPEARE_CATALOG.length ? (
+                  <span className="px-3 py-2 rounded-xl text-[11px] font-black bg-success-bg text-success border-2 border-success-border flex items-center gap-1.5">
+                    <Check size={13} aria-hidden="true" />
+                    <FormattedMessage
+                      id="learnlines.offline.ready"
+                      defaultMessage="All {count} saved offline"
+                      values={{ count: SHAKESPEARE_CATALOG.length }}
+                    />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleDownloadAllOffline();
+                    }}
+                    disabled={Boolean(downloadProgress)}
+                    className="px-3 py-2 rounded-xl text-[11px] font-black border-2 border-border bg-surface text-text hover:border-primary/40 flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                  >
+                    <Download size={13} aria-hidden="true" />
+                    {downloadProgress ? (
+                      <FormattedMessage
+                        id="learnlines.offline.downloading"
+                        defaultMessage="Saving {done}/{total}…"
+                        values={downloadProgress}
+                      />
+                    ) : (
+                      <FormattedMessage
+                        id="learnlines.offline.download"
+                        defaultMessage="Save all {count} offline"
+                        values={{ count: SHAKESPEARE_CATALOG.length }}
+                      />
+                    )}
+                  </button>
+                ))}
             </div>
           </div>
+
+          {offlineError && (
+            <div
+              role="alert"
+              className="px-3.5 py-2 rounded-xl bg-caution-bg border border-caution-border text-caution text-xs font-bold shrink-0"
+            >
+              {offlineError}
+            </div>
+          )}
 
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pb-2">

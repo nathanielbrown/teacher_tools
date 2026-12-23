@@ -93,7 +93,7 @@ export const DiceRoller = () => {
     <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic overflow-y-auto lg:overflow-hidden px-0 lg:px-0 py-4 lg:py-0 custom-scrollbar">
       <DiceSvgDefs />
 
-      <ToolPanel baseWidth={isMobile ? 800 : 1000} baseHeight={isMobile ? 1000 : 800} fluid={true} className="p-0">
+      <ToolPanel baseWidth={isMobile ? 420 : 1000} baseHeight={isMobile ? 900 : 800} fluid={true} wrapperClassName="min-h-[360px] lg:min-h-0">
         <div className="flex flex-col w-full h-full relative">
           {/* Main Stage */}
           <div
@@ -167,7 +167,7 @@ export const DiceRoller = () => {
                         size={activeDice.length > 12 ? 100 : 140}
                         delay={index * 0.05}
                       />
-                      <div className="absolute -top-2 -right-2 opacity-0 group-hover/die:opacity-100 transition-opacity bg-rose-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold">
+                      <div className="absolute -top-2 -right-2 opacity-100 lg:opacity-0 lg:group-hover/die:opacity-100 transition-opacity bg-rose-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">
                         ✕
                       </div>
                     </motion.div>
@@ -176,12 +176,22 @@ export const DiceRoller = () => {
               </AnimatePresence>
             </div>
 
-            {/* Stage Indicator */}
-            <div className="absolute bottom-10 right-10 flex items-center gap-4 bg-surface/50 backdrop-blur-md px-6 py-4 rounded-[2rem] border border-white opacity-40 group-hover:opacity-100 transition-all">
-              <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">
-                Click stage to roll all
-              </span>
-            </div>
+            {/* Explicit Roll CTA */}
+            {activeDice.length > 0 && (
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
+                <button
+                  type="button"
+                  disabled={isRolling}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    rollDice();
+                  }}
+                  className="min-h-[44px] px-8 py-2.5 rounded-2xl bg-primary text-white font-black text-sm uppercase tracking-widest active:scale-95 disabled:opacity-50 transition-all touch-manipulation"
+                >
+                  {isRolling ? 'Rolling...' : 'Roll Dice'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Selector Tray */}
@@ -193,7 +203,7 @@ export const DiceRoller = () => {
                   e.stopPropagation();
                   addDie(type.sides);
                 }}
-                className="group relative flex flex-col items-center justify-center w-24 h-28 lg:w-32 lg:h-36 rounded-2xl lg:rounded-[2.5rem] bg-surface border-4 border-transparent hover:border-primary/20 hover:scale-105 transition-all active:scale-95"
+                className="group relative flex flex-col items-center justify-center w-24 h-28 lg:w-32 lg:h-36 rounded-card bg-surface border-4 border-transparent hover:border-primary/20 hover:scale-105 transition-all active:scale-95"
               >
                 <DieSVG
                   sides={type.sides}
@@ -241,20 +251,7 @@ export const DiceRoller = () => {
 };
 
 // Static content
-const HELP_CONTENT = (
-  <HelpSteps
-    titleDefault="How to Use"
-    steps={[
-      { content: <>Click on a <b>die</b> below to add it to the table.</> },
-      { content: <>Press <b>ROLL</b> to shake all your dice.</> },
-      { content: <>See the <b>total</b> and your <b>history</b> at the bottom.</> },
-      {
-        content: <>Use the <b>Reset</b> button to clear the table.</>,
-        badgeClassName: 'bg-background text-text/80',
-      },
-    ]}
-  />
-);
+const HELP_CONTENT = <HelpSteps prefix="diceroller" stepCount={4} />;
 
 // Types
 interface ActiveDie {

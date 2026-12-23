@@ -1,12 +1,11 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { AlertTriangle, Download, QrCode, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, Maximize2, QrCode, Share2, Trash2 } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { HelpSteps, RangeSlider, SettingsPanel, ToolPanel } from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
+import { HelpSteps, ModalDialog, RangeSlider, ToolShell } from '@shared';
+import { useLocalStorage } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
-import { audioEngine, downloadDataUrl } from '@utils';
+import { audioEngine, downloadCanvasPng } from '@utils';
 import {
   DEFAULT_QR_SIZE,
   DEFAULT_QR_TEXT,
@@ -19,40 +18,22 @@ import {
 } from './QRCodeGenerator/utils';
 
 const HELP_INFO = (
-  <HelpSteps
-    titleId="qrcodegenerator.help.title"
-    titleDefault="How to use"
-    steps={[
-      {
-        id: 'qrcodegenerator.help.step1',
-        defaultMessage: 'Type or paste a <b>link</b> or <b>message</b> in the box.',
-      },
-      {
-        id: 'qrcodegenerator.help.step2',
-        defaultMessage: 'Point a tablet or phone camera at the <b>QR code</b> to scan it.',
-      },
-      {
-        id: 'qrcodegenerator.help.step3',
-        defaultMessage: 'Open <b>Settings</b> to change the <b>size</b> or <b>colors</b>.',
-      },
-      {
-        id: 'qrcodegenerator.help.step4',
-        defaultMessage: 'Click <b>Download</b> to save the QR code as an image.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="qrcodegenerator" stepCount={4} />
 );
 
 export const QRCodeGenerator: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
-  const isMobile = useIsMobile(1024);
 
   const [text, setText] = useLocalStorage<string>('qrcode_generator_text', DEFAULT_QR_TEXT);
   const [fgColor, setFgColor] = useLocalStorage<string>('qrcode_generator_fg_color', '#0f172a');
   const [bgColor, setBgColor] = useLocalStorage<string>('qrcode_generator_bg_color', '#ffffff');
   const [size, setSize] = useLocalStorage<number>('qrcode_generator_size', DEFAULT_QR_SIZE);
+  const [isPresentOpen, setIsPresentOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
+
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   const qrValue = sanitizeQrText(text);
   const contrastIssue = Boolean(qrValue) && hasScanContrastIssue(fgColor, bgColor);
@@ -65,17 +46,9 @@ export const QRCodeGenerator: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [setText, setFgColor, setBgColor, setSize, settings.soundTheme]);
 
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    hasConfig: true,
-    help: HELP_INFO,
-    onReset: handleReset,
-  });
-
   const handleDownload = () => {
     if (!qrValue || !qrRef.current) return;
-    const canvas = qrRef.current.querySelector('canvas');
-    if (canvas) {
-      downloadDataUrl(canvas.toDataURL('image/png'), `qrcode-${Date.now()}.png`);
+    if (downloadCanvasPng(qrRef.current.querySelector('canvas'), `qrcode-${Date.now()}.png`)) {
       audioEngine.playTick(settings.soundTheme);
     }
   };
@@ -83,6 +56,27 @@ export const QRCodeGenerator: React.FC = () => {
   const handleClear = () => {
     setText('');
     audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleCopy = async () => {
+    if (!qrValue) return;
+    try {
+      await navigator.clipboard?.writeText(qrValue);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard may be unavailable
+    }
+    audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleShare = async () => {
+    if (!qrValue || !canShare) return;
+    try {
+      await navigator.share({ text: qrValue });
+    } catch {
+      // User cancelled share dialog
+    }
   };
 
   const colorControls = [
@@ -101,15 +95,17 @@ export const QRCodeGenerator: React.FC = () => {
   ];
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({
-          id: 'qrcodegenerator.settings.title',
-          defaultMessage: 'Settings',
-        })}
-      >
+    <ToolShell
+      help={HELP_INFO}
+      onReset={handleReset}
+      settingsTitle={intl.formatMessage({
+        id: 'qrcodegenerator.settings.title',
+        defaultMessage: 'Settings',
+      })}
+      mobileBaseWidth={540}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
           <RangeSlider
             label={
@@ -130,7 +126,7 @@ export const QRCodeGenerator: React.FC = () => {
                 defaultMessage="Quick Colors"
               />
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {QR_COLOR_PRESETS.map((preset) => {
                 const isActive =
                   fgColor.toLowerCase() === preset.fg.toLowerCase() &&
@@ -146,9 +142,9 @@ export const QRCodeGenerator: React.FC = () => {
                     }}
                     aria-label={preset.id}
                     style={{ backgroundColor: preset.fg }}
-                    className={`w-9 h-9 rounded-xl border-2 transition-transform ${
+                    className={`w-11 h-11 rounded-xl border-2 transition-transform touch-manipulation ${
                       isActive
-                        ? 'border-primary scale-110'
+                        ? 'border-primary scale-105'
                         : 'border-border opacity-85 hover:opacity-100'
                     }`}
                   />
@@ -191,18 +187,11 @@ export const QRCodeGenerator: React.FC = () => {
             })}
           </div>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
-      >
-        <div className="flex-1 flex flex-col lg:flex-row gap-5 min-h-0 w-full h-full">
+      }
+    >
+        <div className="flex-1 flex flex-col lg:flex-row gap-5 min-h-0 w-full h-full overflow-y-auto lg:overflow-hidden">
           {/* Left / Top: Text & URL Entry */}
-          <div className="flex-1 flex flex-col gap-4 min-h-[220px]">
+          <div className="flex-1 flex flex-col gap-4 min-h-[180px] lg:min-h-[220px]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-white shrink-0">
@@ -251,7 +240,7 @@ export const QRCodeGenerator: React.FC = () => {
                 id: 'qrcodegenerator.input.placeholder',
                 defaultMessage: 'Type a link or message...',
               })}
-              className="flex-1 w-full p-4 sm:p-5 rounded-2xl border-2 border-border bg-surface-muted focus:border-primary focus:bg-surface transition-colors resize-none text-lg sm:text-xl font-bold text-text outline-none placeholder:text-text/40 custom-scrollbar"
+              className="flex-1 min-h-[120px] lg:min-h-[220px] w-full p-4 sm:p-5 rounded-2xl border-2 border-border bg-surface-muted focus:border-primary focus:bg-surface transition-colors resize-none text-base sm:text-lg lg:text-xl font-bold text-text outline-none placeholder:text-text/40 custom-scrollbar"
             />
 
             <div className="flex items-center justify-end text-xs font-bold text-text/50 tabular-nums">
@@ -306,21 +295,99 @@ export const QRCodeGenerator: React.FC = () => {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={!qrValue}
-              className="w-full max-w-xs py-3.5 px-6 bg-primary text-white rounded-2xl font-black uppercase tracking-wider text-xs sm:text-sm transition-all flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40"
-            >
-              <Download size={18} strokeWidth={2.5} />
-              <FormattedMessage
-                id="qrcodegenerator.label.download"
-                defaultMessage="Download"
-              />
-            </button>
+            <div className="w-full max-w-xs flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!qrValue}
+                className="w-full min-h-[44px] py-3.5 px-6 bg-primary text-white rounded-2xl font-black uppercase tracking-wider text-xs sm:text-sm transition-all flex items-center justify-center gap-2.5 active:scale-95 disabled:opacity-40 touch-manipulation"
+              >
+                <Download size={18} strokeWidth={2.5} />
+                <FormattedMessage
+                  id="qrcodegenerator.label.download"
+                  defaultMessage="Download"
+                />
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPresentOpen(true)}
+                  disabled={!qrValue}
+                  className="flex-1 min-h-[44px] px-3 py-2.5 bg-surface border-2 border-border text-text rounded-2xl font-black uppercase tracking-wider text-xs flex items-center justify-center gap-1.5 hover:border-primary/40 active:scale-95 disabled:opacity-40 transition-all touch-manipulation"
+                >
+                  <Maximize2 size={15} />
+                  <FormattedMessage
+                    id="qrcodegenerator.action.present"
+                    defaultMessage="Maximize"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={canShare ? handleShare : handleCopy}
+                  disabled={!qrValue}
+                  className="flex-1 min-h-[44px] px-3 py-2.5 bg-surface border-2 border-border text-text rounded-2xl font-black uppercase tracking-wider text-xs flex items-center justify-center gap-1.5 hover:border-primary/40 active:scale-95 disabled:opacity-40 transition-all touch-manipulation"
+                >
+                  {canShare ? (
+                    <>
+                      <Share2 size={15} />
+                      <FormattedMessage
+                        id="qrcodegenerator.action.share"
+                        defaultMessage="Share"
+                      />
+                    </>
+                  ) : copied ? (
+                    <>
+                      <Check size={15} className="text-success" />
+                      <FormattedMessage
+                        id="qrcodegenerator.action.copied"
+                        defaultMessage="Copied!"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={15} />
+                      <FormattedMessage
+                        id="qrcodegenerator.action.copy"
+                        defaultMessage="Copy"
+                      />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </ToolPanel>
-    </div>
+
+      <ModalDialog
+        isOpen={isPresentOpen}
+        onClose={() => setIsPresentOpen(false)}
+        maxWidthClass="max-w-md"
+        title={intl.formatMessage({
+          id: 'qrcodegenerator.title',
+          defaultMessage: 'QR Generator',
+        })}
+      >
+        <div className="flex flex-col items-center gap-4 p-2">
+          {qrValue && (
+            <div className="p-4 rounded-2xl border-2 border-border bg-surface flex items-center justify-center w-full">
+              <QRCodeCanvas
+                value={qrValue}
+                size={360}
+                fgColor={fgColor}
+                bgColor={bgColor}
+                level="M"
+                marginSize={4}
+                style={{ width: '100%', maxWidth: 360, height: 'auto' }}
+              />
+            </div>
+          )}
+          <p className="text-xs font-bold text-text/70 break-all text-center max-w-full">
+            {qrValue}
+          </p>
+        </div>
+      </ModalDialog>
+    </ToolShell>
   );
 };

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, Lock, Scale, Star, Trash2 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
   HelpSteps,
@@ -9,7 +8,7 @@ import {
   SettingsToggle,
   ToolPanel,
 } from '@shared';
-import { useAnimationFrame, useIsMobile, useLocalStorage } from '@hooks';
+import { useAnimationFrame, useChallengeProgress, useIsMobile, useLocalStorage } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, getSvgPoint } from '@utils';
@@ -48,10 +47,6 @@ export const PulleySimulator: React.FC = () => {
   const { settings } = useSettings();
   const isMobile = useIsMobile();
 
-  const [completedChallenges, setCompletedChallenges] = useLocalStorage<string[]>(
-    'pulley_simulator_completed',
-    []
-  );
   const [showForces, setShowForces] = useLocalStorage<boolean>('pulley_simulator_forces', true);
   const [showRulers, setShowRulers] = useLocalStorage<boolean>('pulley_simulator_rulers', true);
   const [hasFriction, setHasFriction] = useLocalStorage<boolean>(
@@ -64,7 +59,6 @@ export const PulleySimulator: React.FC = () => {
   const [loadForceN, setLoadForceN] = useState<number>(60);
   const [effortWeights, setEffortWeights] = useState<EffortWeight[]>([]);
   const [isRunning, setIsRunning] = useState<boolean>(true);
-  const [activeChallengeIndex, setActiveChallengeIndex] = useState<number>(0);
   const [liftMeters, setLiftMeters] = useState<number>(0);
   const [dragState, setDragState] = useState<DragState | null>(null);
 
@@ -73,15 +67,10 @@ export const PulleySimulator: React.FC = () => {
   const velocityRef = useRef<number>(0);
   const nextWeightIdRef = useRef<number>(1);
   const soundThemeRef = useRef(settings.soundTheme);
-  const celebratedChallengeRef = useRef<string | null>(null);
 
   useEffect(() => {
     soundThemeRef.current = settings.soundTheme;
   }, [settings.soundTheme]);
-
-  const activeChallenge = PULLEY_CHALLENGES[activeChallengeIndex] ?? PULLEY_CHALLENGES[0];
-  const effectiveFriction =
-    mode === 'challenges' && activeChallenge.forceIdealFriction ? false : hasFriction;
 
   const rig = useMemo(() => getRigById(rigId), [rigId]);
 
@@ -90,17 +79,77 @@ export const PulleySimulator: React.FC = () => {
     [effortWeights]
   );
 
-  const metrics = useMemo(
+  const metricsForChallenge = useMemo(
     () =>
       calculatePulleyMetrics(
         rig,
         loadForceN,
         counterweightForceN,
         liftMeters,
-        effectiveFriction,
+        hasFriction,
         Boolean(dragState)
       ),
-    [rig, loadForceN, counterweightForceN, liftMeters, effectiveFriction, dragState]
+    [rig, loadForceN, counterweightForceN, liftMeters, hasFriction, dragState]
+  );
+
+  const {
+    activeIndex: activeChallengeIndex,
+    setActiveIndex: setActiveChallengeIndex,
+    activeChallenge,
+    completedIds: completedChallenges,
+    allCompleted: allChallengesDone,
+    resetCelebration,
+  } = useChallengeProgress({
+    challenges: PULLEY_CHALLENGES,
+    storageKey: 'pulley_simulator_completed',
+    isActive: mode === 'challenges',
+    isSolved: (challenge) => {
+      const m = challenge.forceIdealFriction
+        ? calculatePulleyMetrics(
+            rig,
+            loadForceN,
+            counterweightForceN,
+            liftMeters,
+            false,
+            Boolean(dragState)
+          )
+        : metricsForChallenge;
+      return challenge.checkSolved({
+        rigId,
+        loadForceN,
+        liftMeters,
+        metrics: m,
+        isDragging: Boolean(dragState),
+      });
+    },
+    soundTheme: settings.soundTheme,
+  });
+
+  const effectiveFriction =
+    mode === 'challenges' && activeChallenge.forceIdealFriction ? false : hasFriction;
+
+  const metrics = useMemo(
+    () =>
+      effectiveFriction === hasFriction
+        ? metricsForChallenge
+        : calculatePulleyMetrics(
+            rig,
+            loadForceN,
+            counterweightForceN,
+            liftMeters,
+            effectiveFriction,
+            Boolean(dragState)
+          ),
+    [
+      effectiveFriction,
+      hasFriction,
+      metricsForChallenge,
+      rig,
+      loadForceN,
+      counterweightForceN,
+      liftMeters,
+      dragState,
+    ]
   );
 
   const geometry = useMemo(() => getPulleyGeometry(rig, liftMeters), [rig, liftMeters]);
@@ -115,10 +164,6 @@ export const PulleySimulator: React.FC = () => {
       isDragging: Boolean(dragState),
     });
   }, [mode, activeChallenge, rigId, loadForceN, liftMeters, metrics, dragState]);
-
-  const allChallengesDone =
-    mode === 'challenges' &&
-    PULLEY_CHALLENGES.every((challenge) => completedChallenges.includes(challenge.id));
 
   // Animate rope & load motion smoothly when not being dragged.
   useAnimationFrame(
@@ -152,19 +197,6 @@ export const PulleySimulator: React.FC = () => {
     isRunning && !dragState
   );
 
-  // Celebrate and record completion once per solved challenge.
-  useEffect(() => {
-    if (mode !== 'challenges' || !isChallengeSolved) return;
-    if (celebratedChallengeRef.current === activeChallenge.id) return;
-
-    celebratedChallengeRef.current = activeChallenge.id;
-    audioEngine.playSuccess(soundThemeRef.current);
-    confetti({ particleCount: 55, spread: 60, origin: { y: 0.6 } });
-    setCompletedChallenges((prev) =>
-      prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
-    );
-  }, [mode, isChallengeSolved, activeChallenge.id, setCompletedChallenges]);
-
   const resetMotion = useCallback((initialLift = 0) => {
     liftRef.current = initialLift;
     velocityRef.current = 0;
@@ -181,9 +213,9 @@ export const PulleySimulator: React.FC = () => {
       setEffortWeights([]);
       resetMotion(0);
       setIsRunning(true);
-      celebratedChallengeRef.current = null;
+      resetCelebration();
     },
-    [resetMotion]
+    [resetMotion, resetCelebration, setActiveChallengeIndex]
   );
 
   const handleReset = useCallback(() => {
@@ -249,6 +281,11 @@ export const PulleySimulator: React.FC = () => {
 
   const handleRemoveWeight = useCallback((id: string) => {
     setEffortWeights((prev) => prev.filter((w) => w.id !== id));
+    audioEngine.playTick(soundThemeRef.current);
+  }, []);
+
+  const handleRemoveLastWeight = useCallback(() => {
+    setEffortWeights((prev) => prev.slice(0, -1));
     audioEngine.playTick(soundThemeRef.current);
   }, []);
 
@@ -403,9 +440,8 @@ export const PulleySimulator: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
-        <div className="flex-1 flex flex-col w-full h-full min-h-0 gap-2.5 p-2 sm:p-3">
+        <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-2.5 p-2 sm:p-3">
           {/* Top Mode, Rig Selector & Live Metric Bar */}
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -567,7 +603,7 @@ export const PulleySimulator: React.FC = () => {
           )}
 
           {/* Main Interactive SVG Stage */}
-          <div className="flex-1 min-h-0 bg-surface-muted/40 border-2 border-border rounded-2xl overflow-hidden relative">
+          <div className="flex-1 min-h-[280px] bg-surface-muted/40 border-2 border-border rounded-2xl overflow-hidden relative">
             <svg
               ref={svgRef}
               viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
@@ -875,6 +911,15 @@ export const PulleySimulator: React.FC = () => {
               </span>
 
               <button
+                type="button"
+                onClick={handleRemoveLastWeight}
+                disabled={effortWeights.length === 0}
+                className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-border text-text text-xs font-black disabled:opacity-35 transition-all active:scale-95"
+              >
+                −1
+              </button>
+
+              <button
                 onClick={handleClearWeights}
                 disabled={effortWeights.length === 0}
                 aria-label={intl.formatMessage({
@@ -1168,6 +1213,13 @@ const EffortHandleSvg: React.FC<{
       className={isDragging ? 'cursor-grabbing' : 'cursor-grab'}
     >
       <rect
+        x={-55}
+        y={-42}
+        width={110}
+        height={84}
+        fill="transparent"
+      />
+      <rect
         x={-26}
         y={-18}
         width={52}
@@ -1238,28 +1290,7 @@ const formatNewton = (value: number): string =>
 const SPOKE_ANGLES = [0, 90, 180, 270];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="pulleysimulator.help.title"
-    titleDefault="How to Use Pulley Simulator"
-    steps={[
-      {
-        id: 'pulleysimulator.help.step1',
-        defaultMessage: 'Pick a pulley setup at the top to add more supporting ropes.',
-      },
-      {
-        id: 'pulleysimulator.help.step2',
-        defaultMessage: 'Drag the pull handle down to lift the load and read the force.',
-      },
-      {
-        id: 'pulleysimulator.help.step3',
-        defaultMessage: 'Tap Add Weight buttons to hang weights and find the balance point.',
-      },
-      {
-        id: 'pulleysimulator.help.step4',
-        defaultMessage: 'Try Challenges mode to test your pulley skills!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="pulleysimulator" stepCount={4} />
 );
 
 interface DragState {

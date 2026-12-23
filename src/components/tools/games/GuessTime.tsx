@@ -3,9 +3,8 @@ import { motion } from 'framer-motion';
 import { Clock, Hand, Play, Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { ToolPanel, SettingsPanel, HelpSteps } from '@shared';
+import { HelpSteps, SettingsSection, ToolShell } from '@shared';
 import { useAnimationFrame, useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import { GuessEntryList } from './guessShared/GuessEntryList';
@@ -96,13 +95,6 @@ export const GuessTime: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [clearStopTimer, settings.soundTheme]);
 
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: null,
-  });
-
   const handleStart = () => {
     clearStopTimer();
     const nextDuration = generateRandomDuration(maxSeconds);
@@ -175,12 +167,18 @@ export const GuessTime: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-text/50 uppercase tracking-widest block">
-            <FormattedMessage id="guesstime.settings.max_time" defaultMessage="Max Time" />
-          </label>
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={null}
+      mobileBaseWidth={440}
+      desktopBaseWidth={1200}
+      mobileBaseHeight={900}
+      desktopBaseHeight={800}
+      settings={
+        <SettingsSection
+          label={<FormattedMessage id="guesstime.settings.max_time" defaultMessage="Max Time" />} className="space-y-3"
+        >
           <div className="grid grid-cols-1 gap-2">
             {RANGE_OPTIONS.map((opt) => {
               const isActive = maxSeconds === opt.value;
@@ -210,14 +208,9 @@ export const GuessTime: React.FC = () => {
               );
             })}
           </div>
-        </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 1000 : 800}
-        fluid={true}
-      >
+        </SettingsSection>
+      }
+    >
         {phase === 'ready' ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 md:p-12 gap-8 text-center">
             <div className="px-5 py-2 rounded-full bg-surface-muted border-2 border-border text-xs md:text-sm font-black uppercase tracking-widest text-text/70">
@@ -257,7 +250,7 @@ export const GuessTime: React.FC = () => {
             <motion.div
               animate={{ scale: [1, 1.04, 1] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="px-10 py-6 rounded-[2.5rem] bg-black/25 backdrop-blur-sm border-4 border-white/40 text-white"
+              className="px-10 py-6 rounded-card bg-black/25 backdrop-blur-sm border-4 border-white/40 text-white"
             >
               <p className="text-4xl md:text-7xl font-black uppercase tracking-tight">
                 <FormattedMessage id="guesstime.status.running" defaultMessage="Count..." />
@@ -323,8 +316,7 @@ export const GuessTime: React.FC = () => {
             </div>
           </div>
         )}
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };
 
@@ -405,28 +397,7 @@ const RANGE_OPTIONS: ReadonlyArray<{
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="guesstime.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'guesstime.help.step1',
-        defaultMessage: 'Open <b>Settings</b> to pick a max time (10s, 30s, or 60s).',
-      },
-      {
-        id: 'guesstime.help.step2',
-        defaultMessage: 'Click <b>Start</b> and count quietly until it says <b>Stop!</b>',
-      },
-      {
-        id: 'guesstime.help.step3',
-        defaultMessage: 'Type one or more guesses and add them to the list.',
-      },
-      {
-        id: 'guesstime.help.step4',
-        defaultMessage: 'Click <b>Show Answer</b> to highlight the closest guess!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="guesstime" stepCount={4} />
 );
 
 // Types

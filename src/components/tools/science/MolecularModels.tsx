@@ -27,16 +27,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { HelpSteps, SettingsPanel, SettingsToggle } from '@shared';
+import { HelpSteps, SettingsPanel, SettingsToggle, ToolPanel } from '@shared';
 import {
   getCanvasPoint,
   useAnimationFrame,
   useCanvasResize,
+  useChallengeProgress,
   useLocalStorage,
 } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
-import { audioEngine, downloadDataUrl, formatFormula } from '@utils';
+import { audioEngine, downloadCanvasPng, formatFormula } from '@utils';
 import { MOLECULE_CHALLENGES } from './MolecularModels/challenges';
 import {
   ELEMENT_ORDER,
@@ -92,11 +93,6 @@ export const MolecularModels: React.FC = () => {
   });
 
   const [toolMode, setToolMode] = useState<ToolMode>('sandbox');
-  const [activeChallengeIdx, setActiveChallengeIdx] = useState<number>(0);
-  const [completedChallenges, setCompletedChallenges] = useLocalStorage<string[]>(
-    'molecularmodels_completed_challenges',
-    []
-  );
 
   const [molecule, setMolecule] = useState<MoleculeState>(() =>
     cloneMoleculeState(DEFAULT_PRESET.state)
@@ -162,6 +158,8 @@ export const MolecularModels: React.FC = () => {
   const hoverBondIdRef = useRef<string | null>(null);
   const dragBondFromAtomIdRef = useRef<string | null>(null);
   const dragPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchDistanceRef = useRef<number | null>(null);
 
   const analysis = useMemo(
     () => analyzeMolecule(molecule, selectedAtomId),
@@ -238,33 +236,27 @@ export const MolecularModels: React.FC = () => {
     return id;
   }, []);
 
-  const activeChallenge =
-    MOLECULE_CHALLENGES[activeChallengeIdx] ?? MOLECULE_CHALLENGES[0];
+  const {
+    activeIndex: activeChallengeIdx,
+    setActiveIndex: setActiveChallengeIdx,
+    activeChallenge,
+    completedIds: completedChallenges,
+    allCompleted: allChallengesDone,
+  } = useChallengeProgress({
+    challenges: MOLECULE_CHALLENGES,
+    storageKey: 'molecularmodels_completed_challenges',
+    isActive: toolMode === 'challenges',
+    isSolved: (challenge) =>
+      analysis.isComplete && analysis.recognized?.id === challenge.targetMoleculeId,
+    soundTheme: settings.soundTheme,
+    confettiOriginY: 0.55,
+    celebrateOnlyFirstTime: true,
+  });
+
   const isChallengeSolved =
     toolMode === 'challenges' &&
     analysis.isComplete &&
     analysis.recognized?.id === activeChallenge.targetMoleculeId;
-  const allChallengesDone =
-    toolMode === 'challenges' &&
-    MOLECULE_CHALLENGES.every((c) => completedChallenges.includes(c.id));
-
-  // Celebrate when student solves a challenge
-  useEffect(() => {
-    if (!isChallengeSolved) return;
-    if (!completedChallenges.includes(activeChallenge.id)) {
-      setCompletedChallenges((prev) =>
-        prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
-      );
-      audioEngine.playSuccess(settings.soundTheme);
-      confetti({ particleCount: 55, spread: 65, origin: { y: 0.55 } });
-    }
-  }, [
-    activeChallenge.id,
-    completedChallenges,
-    isChallengeSolved,
-    setCompletedChallenges,
-    settings.soundTheme,
-  ]);
 
   // Celebrate when student builds a recognized complete molecule in sandbox
   useEffect(() => {
@@ -506,8 +498,7 @@ export const MolecularModels: React.FC = () => {
     if (!canvas || typeof canvas.toDataURL !== 'function') return;
     renderFrame();
     const formula = (analysis.recognized?.formula ?? analysis.formula) || 'molecule';
-    const dataUrl = canvas.toDataURL('image/png');
-    downloadDataUrl(dataUrl, `${formula.toLowerCase()}-${dimension}.png`);
+    downloadCanvasPng(canvas, `${formula.toLowerCase()}-${dimension}.png`);
     audioEngine.playReady(settings.soundTheme);
   }, [analysis.formula, analysis.recognized?.formula, dimension, renderFrame, settings.soundTheme]);
 
@@ -537,7 +528,7 @@ export const MolecularModels: React.FC = () => {
       lastCelebratedSigRef.current = null;
       audioEngine.playTick(settings.soundTheme);
     },
-    [commitMolecule, settings.soundTheme]
+    [commitMolecule, setActiveChallengeIdx, settings.soundTheme]
   );
 
   const handleReset = useCallback(() => {
@@ -619,10 +610,22 @@ export const MolecularModels: React.FC = () => {
         canvas.setPointerCapture(event.pointerId);
       }
 
+      if (event.pointerType === 'touch') {
+        activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activeTouchesRef.current.size === 2) {
+          const pts = Array.from(activeTouchesRef.current.values());
+          pinchDistanceRef.current = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          pointerStateRef.current = null;
+          dragBondFromAtomIdRef.current = null;
+          dragPointerRef.current = null;
+          return;
+        }
+      }
+
       const hitAtom = hitTestAtom(projectedRef.current, point.x, point.y);
       const hitBond = hitAtom
         ? null
-        : hitTestBond(projectedRef.current, moleculeRef.current.bonds, point.x, point.y, 13);
+        : hitTestBond(projectedRef.current, moleculeRef.current.bonds, point.x, point.y, 18);
 
       if (interactionMode === 'erase') {
         if (hitAtom) {
@@ -733,11 +736,33 @@ export const MolecularModels: React.FC = () => {
       const { width, height } = canvasSizeRef.current;
       const point = getCanvasPoint(event.clientX, event.clientY, canvas, width, height);
 
+      if (event.pointerType === 'touch' && activeTouchesRef.current.has(event.pointerId)) {
+        activeTouchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activeTouchesRef.current.size === 2 && pinchDistanceRef.current !== null) {
+          const pts = Array.from(activeTouchesRef.current.values());
+          const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          cameraRef.current.zoom = clamp(
+            cameraRef.current.zoom * (dist / pinchDistanceRef.current),
+            0.55,
+            2.0
+          );
+          pinchDistanceRef.current = dist;
+          return;
+        }
+      }
+
       const hitAtom = hitTestAtom(projectedRef.current, point.x, point.y);
       hoverAtomIdRef.current = hitAtom?.id ?? null;
       hoverBondIdRef.current = hitAtom
         ? null
-        : (hitTestBond(projectedRef.current, moleculeRef.current.bonds, point.x, point.y, 13)?.id ?? null);
+        : (hitTestBond(projectedRef.current, moleculeRef.current.bonds, point.x, point.y, 18)?.id ?? null);
+
+      if (event.pointerType === 'touch') {
+        activeTouchesRef.current.delete(event.pointerId);
+        if (activeTouchesRef.current.size < 2) {
+          pinchDistanceRef.current = null;
+        }
+      }
 
       const active = pointerStateRef.current;
       if (!active || active.pointerId !== event.pointerId) return;
@@ -794,6 +819,13 @@ export const MolecularModels: React.FC = () => {
           }
         } catch {
           // Ignore if capture was already released
+        }
+      }
+
+      if (event.pointerType === 'touch') {
+        activeTouchesRef.current.delete(event.pointerId);
+        if (activeTouchesRef.current.size < 2) {
+          pinchDistanceRef.current = null;
         }
       }
 
@@ -1075,7 +1107,7 @@ export const MolecularModels: React.FC = () => {
       </SettingsPanel>
 
       {/* Main Stage */}
-      <div className="flex-1 min-w-0 min-h-0 glass-card rounded-[var(--radius-main)] border-4 border-white bg-surface text-text p-3 sm:p-4 flex flex-col gap-2 overflow-hidden">
+      <ToolPanel scalable={false} contentClassName="p-3 sm:p-4 gap-2 overflow-y-auto lg:overflow-hidden">
         {/* Top HUD: Molecule Identity + Sandbox/Challenges + 2D/3D + Style Views */}
         <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -1423,7 +1455,7 @@ export const MolecularModels: React.FC = () => {
           {/* Floating Top-Right: 3D Camera Controls OR 2D Auto-Fit Controls */}
           <div className="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1 p-1 rounded-2xl border-2 border-border bg-surface/90">
             {dimension === '3d' ? (
-              <>
+              <div className="hidden sm:flex items-center gap-1">
                 {CAMERA_OPTIONS.map((cam) => {
                   const isActive = activeCameraPreset === cam.id && !autoSpin;
                   return (
@@ -1465,12 +1497,12 @@ export const MolecularModels: React.FC = () => {
                     />
                   </span>
                 </button>
-              </>
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={handleArrange2D}
-                className="min-h-[30px] px-2.5 py-1 rounded-xl text-[11px] font-black text-text/80 hover:bg-surface-muted hover:text-text flex items-center gap-1 transition-all active:scale-95"
+                className="min-h-[34px] px-2.5 py-1 rounded-xl text-[11px] font-black text-text/80 hover:bg-surface-muted hover:text-text flex items-center gap-1 transition-all active:scale-95"
               >
                 <Maximize2 size={13} aria-hidden="true" />
                 <FormattedMessage
@@ -1482,24 +1514,24 @@ export const MolecularModels: React.FC = () => {
             <button
               type="button"
               onClick={() => handleZoom(0.18)}
-              className="min-h-[30px] w-7 rounded-xl text-text/75 hover:bg-surface-muted hover:text-text flex items-center justify-center transition-all active:scale-95"
+              className="min-h-[36px] w-9 rounded-xl text-text/75 hover:bg-surface-muted hover:text-text flex items-center justify-center transition-all active:scale-95"
               aria-label={intl.formatMessage({
                 id: 'molecularmodels.camera.zoom_in',
                 defaultMessage: 'Zoom In',
               })}
             >
-              <ZoomIn size={14} aria-hidden="true" />
+              <ZoomIn size={15} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => handleZoom(-0.18)}
-              className="min-h-[30px] w-7 rounded-xl text-text/75 hover:bg-surface-muted hover:text-text flex items-center justify-center transition-all active:scale-95"
+              className="min-h-[36px] w-9 rounded-xl text-text/75 hover:bg-surface-muted hover:text-text flex items-center justify-center transition-all active:scale-95"
               aria-label={intl.formatMessage({
                 id: 'molecularmodels.camera.zoom_out',
                 defaultMessage: 'Zoom Out',
               })}
             >
-              <ZoomOut size={14} aria-hidden="true" />
+              <ZoomOut size={15} aria-hidden="true" />
             </button>
           </div>
 
@@ -1609,7 +1641,7 @@ export const MolecularModels: React.FC = () => {
         </div>
 
         {/* Bottom 10-Element Palette Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="flex sm:flex-wrap items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 shrink-0 no-scrollbar">
           {ELEMENT_ORDER.map((symbol) => (
             <ElementButton
               key={symbol}
@@ -1619,7 +1651,7 @@ export const MolecularModels: React.FC = () => {
             />
           ))}
         </div>
-      </div>
+      </ToolPanel>
     </div>
   );
 };
@@ -1781,28 +1813,7 @@ const CAMERA_OPTIONS: readonly { id: CameraPresetId; defaultLabel: string }[] = 
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="molecularmodels.help.title"
-    titleDefault="How to Build Molecules"
-    steps={[
-      {
-        id: 'molecularmodels.help.step1',
-        defaultMessage: 'Tap an element button at the bottom (including Na and Mg for salts and bases) to add atoms.',
-      },
-      {
-        id: 'molecularmodels.help.step2',
-        defaultMessage: 'Drag between atoms to bond them, or tap a bond to switch single, double, and triple.',
-      },
-      {
-        id: 'molecularmodels.help.step3',
-        defaultMessage: 'Switch between 3D (rotate freely) and 2D (flat, auto-fitted so every atom stays visible).',
-      },
-      {
-        id: 'molecularmodels.help.step4',
-        defaultMessage: 'Watch the color glows: amber means unstable open bonds; red = acid, blue = base, cyan = salt, green = neutral.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="molecularmodels" stepCount={4} />
 );
 
 // Types

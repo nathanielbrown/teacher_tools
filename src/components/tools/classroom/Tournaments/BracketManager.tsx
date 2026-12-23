@@ -8,7 +8,7 @@ import React, {
   SetStateAction,
 } from 'react';
 import { motion, useMotionValue, animate } from 'framer-motion';
-import { Trophy, Check, Maximize2, ChevronLeft, Download } from 'lucide-react';
+import { Trophy, Check, Maximize2, ChevronLeft, Download, ZoomIn, ZoomOut } from 'lucide-react';
 import * as htmlToImage from 'html-to-image';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadDataUrl } from '@utils';
@@ -47,6 +47,8 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const roundsRef = useRef<HTMLDivElement>(null);
   const matchRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pinchPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
   const matches = useMemo(() => tournament.matches || [], [tournament.matches]);
 
   const handleExport = async () => {
@@ -287,6 +289,38 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
     audioEngine.playTick(settings.soundTheme);
   };
 
+  const adjustZoom = (factor: number) => {
+    const newScale = Math.min(Math.max(scale.get() * factor, 0.15), 3);
+    scale.set(newScale);
+  };
+
+  const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    pinchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchPointersRef.current.size === 2) {
+      const pts = Array.from(pinchPointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStartRef.current = { dist: Math.max(dist, 1), scale: scale.get() };
+    }
+  };
+
+  const handleContainerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pinchPointersRef.current.has(e.pointerId)) return;
+    pinchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchPointersRef.current.size === 2 && pinchStartRef.current) {
+      const pts = Array.from(pinchPointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const next = Math.min(Math.max(pinchStartRef.current.scale * (dist / pinchStartRef.current.dist), 0.15), 3);
+      scale.set(next);
+    }
+  };
+
+  const handleContainerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pinchPointersRef.current.delete(e.pointerId);
+    if (pinchPointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+  };
+
   const renderRound = (roundMatches: BracketMatch[], keySuffix = '') => (
     <div
       key={`${roundMatches[0]?.tournamentRoundText ?? 'round'}${keySuffix}`}
@@ -306,7 +340,7 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
             ref={(el) => {
               matchRefs.current[m.id] = el;
             }}
-            className="w-80 bg-surface rounded-[2.5rem] border-4 border-border overflow-hidden group/match transition-all z-10"
+            className="w-80 bg-surface rounded-card border-4 border-border overflow-hidden group/match transition-all z-10"
           >
             {m.participants.map((p, pIdx) => {
               const isTBD = !p.id || p.id === 'TBD';
@@ -417,21 +451,21 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 italic overflow-hidden">
-      <div className="px-6 py-6 flex items-center justify-between border-b-4 border-border bg-surface shrink-0">
-        <div className="flex-1 flex items-center gap-6">
+      <div className="px-3 sm:px-6 py-3 sm:py-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-b-4 border-border bg-surface shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
-            className="w-12 h-12 rounded-2xl bg-surface-muted flex items-center justify-center text-neutral-400 hover:text-primary hover:bg-surface transition-all active:scale-90"
+            className="min-w-[40px] min-h-[40px] rounded-2xl bg-surface-muted flex items-center justify-center text-neutral-400 hover:text-primary hover:bg-surface transition-all active:scale-90 shrink-0"
             aria-label="Back to setup"
           >
-            <ChevronLeft size={24} strokeWidth={3} />
+            <ChevronLeft size={22} strokeWidth={3} />
           </button>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white">
-              <Trophy size={24} strokeWidth={3} />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-primary flex items-center justify-center text-white shrink-0">
+              <Trophy size={20} strokeWidth={3} />
             </div>
-            <div className="flex flex-col">
-              <h3 className="text-xl font-black text-text uppercase tracking-tight leading-none">
+            <div className="flex flex-col min-w-0">
+              <h3 className="text-base sm:text-xl font-black text-text uppercase tracking-tight leading-none truncate">
                 {tournament.name}
               </h3>
               <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mt-1">
@@ -441,43 +475,63 @@ export const BracketManager: React.FC<BracketManagerProps> = ({
           </div>
         </div>
 
-        <div className="flex-none flex items-center justify-center px-4">
-          <div className="flex items-center justify-center gap-2 bg-surface-muted p-1.5 rounded-2xl overflow-x-auto max-w-[800px] no-scrollbar">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => adjustZoom(0.8)}
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary transition-all active:scale-95"
+            aria-label="Zoom out"
+          >
+            <ZoomOut size={16} strokeWidth={2.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => adjustZoom(1.25)}
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary transition-all active:scale-95"
+            aria-label="Zoom in"
+          >
+            <ZoomIn size={16} strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={resetView}
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center p-2 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all active:scale-95"
+            title="Reset View"
+          >
+            <Maximize2 size={16} strokeWidth={3} />
+          </button>
+          <button
+            onClick={handleExport}
+            className="min-h-[36px] px-3 sm:px-6 py-2 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all flex items-center gap-2 text-xs font-black uppercase tracking-widest"
+            title="Export as PNG"
+          >
+            <Download size={16} strokeWidth={3} />
+            <span className="hidden sm:inline">Export Image</span>
+          </button>
+        </div>
+
+        <div className="w-full lg:w-auto flex items-center justify-center">
+          <div className="flex items-center justify-start sm:justify-center gap-1.5 bg-surface-muted p-1 rounded-2xl overflow-x-auto max-w-full no-scrollbar">
             {navigationButtons.map((btn, idx) => (
               <button
                 key={`${btn.label}-${idx}`}
                 onClick={btn.onClick}
-                className={`px-4 py-3 rounded-xl text-xs font-black transition-all active:scale-95 uppercase tracking-widest shrink-0 ${btn.color}`}
+                className={`min-h-[36px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black transition-all active:scale-95 uppercase tracking-widest shrink-0 ${btn.color}`}
               >
                 {btn.label}
               </button>
             ))}
           </div>
         </div>
-
-        <div className="flex-1 flex items-center justify-end gap-3">
-          <button
-            onClick={handleExport}
-            className="px-8 py-4 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all flex items-center gap-2 text-xs font-black uppercase tracking-widest"
-            title="Export as PNG"
-          >
-            <Download size={18} strokeWidth={3} />
-            Export Image
-          </button>
-          <button
-            onClick={resetView}
-            className="p-3 bg-surface border-2 border-border rounded-xl text-neutral-400 hover:text-primary hover:border-primary/20 transition-all active:scale-95"
-            title="Reset View"
-          >
-            <Maximize2 size={18} strokeWidth={3} />
-          </button>
-        </div>
       </div>
 
       <div
         ref={containerRef}
         onWheel={handleWheel}
-        className="flex-1 relative overflow-hidden bg-slate-50/10 cursor-grab active:cursor-grabbing"
+        onPointerDown={handleContainerPointerDown}
+        onPointerMove={handleContainerPointerMove}
+        onPointerUp={handleContainerPointerUp}
+        onPointerCancel={handleContainerPointerUp}
+        className="flex-1 relative overflow-hidden bg-slate-50/10 cursor-grab active:cursor-grabbing touch-none"
       >
         <motion.div
           drag

@@ -460,7 +460,7 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
 
       {/* Input pins */}
       {Array.from({ length: pinCount }, (_, pinIndex) => {
-        const pinY = pinCount <= 1 ? 0 : pinIndex === 0 ? -14 : 14;
+        const pinY = pinCount <= 1 ? 0 : pinIndex === 0 ? -18 : 18;
         const pinValue = Boolean(inputValues[pinIndex]);
         const isActive =
           activePin?.nodeId === node.id &&

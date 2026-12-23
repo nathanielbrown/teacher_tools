@@ -5,7 +5,7 @@ import {
   Users,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLocalStorage, useIsMobile } from '@hooks';
+import { useLocalStorage, useIsMobile, useResizeObserver, useSelectedClass } from '@hooks';
 import { useSettings } from '@contexts/SettingsContext';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { audioEngine, navigateTo, shuffle } from '@utils';
@@ -14,41 +14,22 @@ import { FormattedMessage, useIntl } from 'react-intl';
 
 // Help Content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="groupmaker.help.title"
-    titleDefault="How to Use the Group Maker"
-    steps={[
-      {
-        id: 'groupmaker.help.step1',
-        defaultMessage: 'Select a <b>Class</b> from the menu to see your students.',
-      },
-      {
-        id: 'groupmaker.help.step2',
-        defaultMessage: 'Choose <b>Total Groups</b> or <b>Size Limit</b> for your groups.',
-      },
-      {
-        id: 'groupmaker.help.step3',
-        defaultMessage: 'Change the <b>number</b> to decide how many groups or students.',
-      },
-      {
-        id: 'groupmaker.help.step4',
-        defaultMessage: 'Click <b>Make Groups</b> to shuffle students!',
-      },
-    ]}
-  />
+  <HelpSteps prefix="groupmaker" stepCount={4} />
 );
 
 export const GroupMaker = () => {
   const { settings } = useSettings();
   const intl = useIntl();
   const isMobile = useIsMobile();
+  const { selectedClassId, setSelectedClassId } = useSelectedClass({
+    storageKey: 'group_maker_class_id',
+    fallbackClassId: 'blank',
+  });
   const defaultClassId = settings.classes[0]?.id ?? 'blank';
   const defaultStudents = useMemo(
     () => settings.classes.find((c) => c.id === defaultClassId)?.students ?? [],
     [settings.classes, defaultClassId]
   );
-
-  const [selectedClassId, setSelectedClassId] = useLocalStorage('group_maker_class_id', defaultClassId);
   const [editedStudents, setEditedStudents] = useLocalStorage<string[]>('group_maker_students', defaultStudents);
   const [mode, setMode] = useLocalStorage<'groups' | 'students'>('group_maker_mode', 'groups');
   const [count, setCount] = useLocalStorage('group_maker_count', 4);
@@ -59,18 +40,9 @@ export const GroupMaker = () => {
   const displayAreaRef = useRef<HTMLDivElement>(null);
   const [displayAreaHeight, setDisplayAreaHeight] = useState(480);
 
-  useEffect(() => {
-    if (!displayAreaRef.current) return;
-    const handleResize = () => {
-      if (displayAreaRef.current) {
-        setDisplayAreaHeight(displayAreaRef.current.clientHeight);
-      }
-    };
-    const observer = new ResizeObserver(handleResize);
-    observer.observe(displayAreaRef.current);
-    handleResize();
-    return () => observer.disconnect();
-  }, []);
+  useResizeObserver(displayAreaRef, (el) => {
+    setDisplayAreaHeight(el.clientHeight);
+  });
 
   useEffect(() => {
     setCurrentPage(1);
@@ -228,7 +200,7 @@ export const GroupMaker = () => {
   return (
     <div 
       className="flex h-full w-full italic overflow-hidden transition-all duration-500 ease-in-out"
-      style={{ gap: isClassPanelOpen ? '2rem' : '0' }}
+      style={{ gap: isClassPanelOpen && !isMobile ? '2rem' : '0' }}
     >
       <ClassPanel
         isOpen={isClassPanelOpen}
@@ -253,7 +225,7 @@ export const GroupMaker = () => {
       </ClassPanel>
 
       <ToolPanel 
-        className="italic" 
+        contentClassName="italic" 
         baseWidth={isMobile ? 400 : 1200} 
         fluid={true}
         alignTop
@@ -282,11 +254,11 @@ export const GroupMaker = () => {
           </div>
 
           {/* Top Control Bar (Config) */}
-          <div className="h-auto md:h-[120px] p-2.5 md:p-0 flex items-center justify-center bg-surface/60 backdrop-blur-md rounded-[1.5rem] md:rounded-[3rem] border-2 md:border-4 border-border shrink-0 w-full">
+          <div className="h-auto md:h-[120px] p-2.5 md:p-0 flex items-center justify-center bg-surface/60 backdrop-blur-md rounded-card border-2 md:border-4 border-border shrink-0 w-full">
             <div className="flex flex-col md:flex-row items-center gap-2 md:gap-8 w-full md:w-auto">
               <div className="flex flex-row items-center gap-2 md:gap-8 w-full md:w-auto justify-between md:justify-start">
                 {/* Mode Toggle */}
-                <div className="flex-1 md:flex-none bg-surface/60 p-1 md:p-2 rounded-[1.25rem] md:rounded-[2.5rem] flex items-center h-11 md:h-20 border-2 md:border-4 border-border shrink-0">
+                <div className="flex-1 md:flex-none bg-surface/60 p-1 md:p-2 rounded-card flex items-center h-11 md:h-20 border-2 md:border-4 border-border shrink-0">
                   <button 
                     onClick={() => { setMode('groups'); audioEngine.playTick(settings.soundTheme); }}
                     className={`w-1/2 md:w-auto h-full px-2 md:px-8 rounded-[0.75rem] md:rounded-2xl text-[9px] md:text-base font-black uppercase tracking-widest transition-all ${mode === 'groups' ? 'bg-primary text-white scale-105 z-10' : 'text-neutral-400 hover:text-text'}`}
@@ -301,16 +273,33 @@ export const GroupMaker = () => {
                   </button>
                 </div>
 
-                {/* Count Input */}
-                <div className="relative h-11 md:h-20 w-20 md:w-auto shrink-0">
-                   <input 
+                {/* Count Input with Touch Steppers */}
+                <div className="flex items-center gap-1 h-11 md:h-20 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => { setCount((c) => Math.max(1, c - 1)); audioEngine.playTick(settings.soundTheme); }}
+                    className="h-full w-9 md:w-10 rounded-xl bg-surface/80 border-2 border-border text-text font-black text-lg flex items-center justify-center active:scale-90"
+                    aria-label="Decrease count"
+                  >
+                    −
+                  </button>
+                  <input 
                     type="number"
+                    inputMode="numeric"
                     value={count}
                     min={1}
                     max={editedStudents.length || 100}
                     onChange={(e) => { setCount(parseInt(e.target.value) || 1); audioEngine.playTick(settings.soundTheme); }}
-                    className="w-full md:w-28 h-full bg-surface/80 border-2 md:border-4 border-border focus:border-primary rounded-[1rem] md:rounded-2xl text-center font-black text-xl md:text-4xl text-text outline-none transition-all italic"
+                    className="w-12 md:w-20 h-full bg-surface/80 border-2 md:border-4 border-border focus:border-primary rounded-[1rem] md:rounded-2xl text-center font-black text-base md:text-4xl text-text outline-none transition-all italic"
                   />
+                  <button
+                    type="button"
+                    onClick={() => { setCount((c) => Math.min(editedStudents.length || 100, c + 1)); audioEngine.playTick(settings.soundTheme); }}
+                    className="h-full w-9 md:w-10 rounded-xl bg-surface/80 border-2 border-border text-text font-black text-lg flex items-center justify-center active:scale-90"
+                    aria-label="Increase count"
+                  >
+                    +
+                  </button>
                 </div>
               </div>
 
@@ -319,7 +308,7 @@ export const GroupMaker = () => {
                 <button
                   onClick={makeGroups}
                   disabled={isGenerating || !editedStudents.length}
-                  className={`h-11 md:h-20 flex items-center justify-center gap-2 md:gap-4 w-full md:w-auto px-6 md:px-10 rounded-[1rem] md:rounded-[2.5rem] font-black text-white transition-all active:scale-95 ${isGenerating ? 'bg-slate-300 cursor-not-allowed' : 'bg-primary hover:bg-primary/90'}`}
+                  className={`h-11 md:h-20 flex items-center justify-center gap-2 md:gap-4 w-full md:w-auto px-6 md:px-10 rounded-card font-black text-white transition-all active:scale-95 ${isGenerating ? 'bg-slate-300 cursor-not-allowed' : 'bg-primary hover:bg-primary/90'}`}
                 >
                   {isGenerating ? <RotateCcw size={16} className="animate-spin md:w-7 md:h-7" /> : <Shuffle size={16} className="md:w-7 md:h-7" strokeWidth={3} />}
                   <span className="uppercase tracking-[0.2em] text-[11px] md:text-xl">
@@ -348,7 +337,7 @@ export const GroupMaker = () => {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="grid grid-cols-2 md:grid-cols-4 gap-1.5 md:gap-3.5"
+                  className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 md:gap-3.5"
                 >
                   {paginatedGroups.map((members, index) => {
                     const idx = pageStartIndex + index;
@@ -390,7 +379,7 @@ export const GroupMaker = () => {
                   })}
                 </motion.div>
               ) : isGenerating ? (
-                <div className="h-full flex flex-col items-center justify-center py-20 bg-slate-50/30 rounded-[4rem] border-4 border-dashed border-border">
+                <div className="h-full flex flex-col items-center justify-center py-20 bg-slate-50/30 rounded-card border-4 border-dashed border-border">
                   <div className="relative">
                     <div className="absolute inset-0 bg-primary blur-[60px] opacity-20 animate-pulse" />
                     <RotateCcw size={80} strokeWidth={1} className="text-primary animate-spin relative z-10" />
@@ -403,7 +392,7 @@ export const GroupMaker = () => {
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="h-full flex flex-col items-center justify-center py-20 bg-surface/10 rounded-[5rem] border-8 border-dashed border-border"
+                  className="h-full flex flex-col items-center justify-center py-20 bg-surface/10 rounded-card border-8 border-dashed border-border"
                 />
               )}
             </AnimatePresence>

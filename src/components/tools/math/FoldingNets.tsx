@@ -37,32 +37,7 @@ import type {
 } from './FoldingNets/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="foldingnets.help.title"
-    titleDefault="How to Use 3D Shapes & Folding Nets"
-    steps={[
-      {
-        id: 'foldingnets.help.step1',
-        defaultMessage:
-          'Pick a 3D shape, then drag the <b>Fold Progress</b> slider from 0% to 100%.',
-      },
-      {
-        id: 'foldingnets.help.step2',
-        defaultMessage:
-          'Drag across the canvas to <b>orbit</b> the shape in 3D and inspect every face.',
-      },
-      {
-        id: 'foldingnets.help.step3',
-        defaultMessage:
-          'Try <b>Will It Fold?</b> to predict if 6-square nets close into a cube.',
-      },
-      {
-        id: 'foldingnets.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> for X-ray faces, face numbers, vertices, and auto-rotate.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="foldingnets" stepCount={4} />
 );
 
 export const FoldingNets: React.FC = () => {
@@ -81,6 +56,7 @@ export const FoldingNets: React.FC = () => {
   const [foldDir, setFoldDir] = useState<1 | -1>(1);
   const [yawDeg, setYawDeg] = useState(32);
   const [pitchDeg, setPitchDeg] = useState(52);
+  const [zoom, setZoom] = useState(1);
 
   // Will It Fold? quiz state
   const [quizIdx, setQuizIdx] = useState(0);
@@ -200,6 +176,7 @@ export const FoldingNets: React.FC = () => {
       setPrefs((prev) => ({ ...prev, mode }));
       setIsAnimatingFold(false);
       setQuizAnimating(false);
+      setZoom(1);
       if (mode === 'quiz') {
         setQuizFold(0);
         setQuizPrediction(null);
@@ -216,6 +193,7 @@ export const FoldingNets: React.FC = () => {
     setFoldProgress(0.55);
     setYawDeg(32);
     setPitchDeg(52);
+    setZoom(1);
     setQuizIdx(0);
     setQuizFold(0);
     setQuizAnimating(false);
@@ -318,7 +296,6 @@ export const FoldingNets: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-3 p-3 sm:p-4">
         {prefs.mode === 'explore' ? (
@@ -351,17 +328,45 @@ export const FoldingNets: React.FC = () => {
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
               {/* 3D Viewport */}
               <div className="lg:col-span-8 flex flex-col gap-2 min-h-0">
-                <div className="relative flex-1 min-h-[260px] rounded-2xl border border-border bg-background overflow-hidden">
+                <div className="relative flex-1 min-h-[260px] rounded-card border-card border-border bg-background overflow-hidden">
                   <NetViewport
                     net={exploreNet}
                     foldProgress={foldProgress}
                     yawDeg={yawDeg}
                     pitchDeg={pitchDeg}
+                    zoom={zoom}
                     translucent={prefs.translucent}
                     showFaceNumbers={prefs.showFaceNumbers}
                     showVertices={prefs.showVertices}
                     onOrbit={handleOrbit}
+                    onZoomChange={setZoom}
                   />
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(2))))}
+                      aria-label="Zoom out"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-surface/90 border border-border text-xs font-black hover:border-primary touch-manipulation"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setZoom(1)}
+                      aria-label="Reset zoom"
+                      className="min-h-[34px] px-2 flex items-center justify-center rounded-lg bg-surface/90 border border-border text-[11px] font-black tabular-nums hover:border-primary touch-manipulation"
+                    >
+                      {Math.round(zoom * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.2).toFixed(2))))}
+                      aria-label="Zoom in"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-surface/90 border border-border text-xs font-black hover:border-primary touch-manipulation"
+                    >
+                      +
+                    </button>
+                  </div>
                   <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
                     {(
                       [
@@ -377,7 +382,7 @@ export const FoldingNets: React.FC = () => {
                           setYawDeg(cam.yaw);
                           setPitchDeg(cam.pitch);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-surface/90 border border-border text-[11px] font-bold hover:border-primary"
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-surface/90 border border-border text-xs font-bold hover:border-primary"
                       >
                         <FormattedMessage
                           id={`foldingnets.camera.${cam.id}`}
@@ -399,7 +404,7 @@ export const FoldingNets: React.FC = () => {
               {/* Inspector & Controls */}
               <div className="lg:col-span-4 flex flex-col gap-3">
                 {/* Fold Controls */}
-                <div className="p-4 rounded-2xl border border-border bg-surface-muted/60 space-y-3">
+                <div className="p-4 rounded-card border-card border-border bg-surface-muted/60 space-y-3">
                   <RangeSlider
                     label={intl.formatMessage({
                       id: 'foldingnets.label.foldProgress',
@@ -456,7 +461,7 @@ export const FoldingNets: React.FC = () => {
 
                 {/* Cube Net Variants */}
                 {prefs.shapeId === 'cube' && (
-                  <div className="p-3.5 rounded-2xl border border-border bg-surface-muted/60 space-y-2">
+                  <div className="p-3.5 rounded-card border-card border-border bg-surface-muted/60 space-y-2">
                     <div className="text-[11px] font-black uppercase tracking-wider text-text-muted">
                       <FormattedMessage
                         id="foldingnets.label.cubeVariant"
@@ -486,7 +491,7 @@ export const FoldingNets: React.FC = () => {
                 )}
 
                 {/* Geometry Properties & Euler's Formula */}
-                <div className="p-4 rounded-2xl border border-border bg-surface-muted/60 space-y-3">
+                <div className="p-4 rounded-card border-card border-border bg-surface-muted/60 space-y-3">
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-surface border border-border">
                       <div className="text-[10px] font-black uppercase text-text-muted">
@@ -535,7 +540,7 @@ export const FoldingNets: React.FC = () => {
         ) : (
           /* Will It Fold? Cube Net Tester */
           <div className="flex-1 flex flex-col gap-3 max-w-4xl mx-auto w-full">
-            <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-surface-muted border border-border text-xs font-black">
+            <div className="flex items-center justify-between px-4 py-2.5 rounded-card bg-surface-muted border-card border-border text-xs font-black">
               <span>
                 <FormattedMessage
                   id="foldingnets.quiz.progress"
@@ -551,12 +556,13 @@ export const FoldingNets: React.FC = () => {
               </span>
             </div>
 
-            <div className="relative flex-1 min-h-[260px] rounded-2xl border border-border bg-background overflow-hidden">
+            <div className="relative flex-1 min-h-[260px] rounded-card border-card border-border bg-background overflow-hidden">
               <NetViewport
                 net={quizNet}
                 foldProgress={quizFold}
                 yawDeg={yawDeg}
                 pitchDeg={pitchDeg}
+                zoom={zoom}
                 translucent={quizPrediction !== null && !quizValidation.isValid}
                 showFaceNumbers={prefs.showFaceNumbers}
                 showVertices={prefs.showVertices}
@@ -564,7 +570,34 @@ export const FoldingNets: React.FC = () => {
                   quizPrediction !== null ? quizValidation.collidingFaceIds : []
                 }
                 onOrbit={handleOrbit}
+                onZoomChange={setZoom}
               />
+              <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(2))))}
+                  aria-label="Zoom out"
+                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-surface/90 border border-border text-xs font-black hover:border-primary touch-manipulation"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  aria-label="Reset zoom"
+                  className="min-h-[34px] px-2 flex items-center justify-center rounded-lg bg-surface/90 border border-border text-[11px] font-black tabular-nums hover:border-primary touch-manipulation"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.2).toFixed(2))))}
+                  aria-label="Zoom in"
+                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-surface/90 border border-border text-xs font-black hover:border-primary touch-manipulation"
+                >
+                  +
+                </button>
+              </div>
             </div>
 
             {quizPrediction === null ? (

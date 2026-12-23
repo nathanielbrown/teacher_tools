@@ -1,7 +1,6 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useSettings } from '@contexts/SettingsContext';
-import { PLAYFUL_PALETTE } from '@data/palettes';
 
 const Cloud = ({ delay = 0, duration = 40, top = '20%' }) => (
   <motion.div
@@ -25,121 +24,9 @@ const Cloud = ({ delay = 0, duration = 40, top = '20%' }) => (
   </motion.div>
 );
 
-const PaintFilter = () => (
-  <svg width="0" height="0" style={{ position: 'absolute' }}>
-    <defs>
-      <filter id="paint-texture" x="-20%" y="-20%" width="140%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="20" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-);
-
-const PaintBlob = ({ x, y, color }: { x: number; y: number; color: string }) => (
-  <motion.div
-    initial={{ scale: 0.5, opacity: 0 }}
-    animate={{ scale: 1, opacity: 0.15 }}
-    exit={{ opacity: 0, scale: 1.2, filter: 'blur(10px)' }}
-    transition={{ duration: 1.5 }}
-    style={{
-      position: 'absolute',
-      left: `${x}%`,
-      top: `${y}%`,
-      width: '100px',
-      height: '100px',
-      backgroundColor: color,
-      borderRadius: '50%',
-      filter: 'url(#paint-texture)',
-      pointerEvents: 'none',
-      transform: 'translate(-50%, -50%)'
-    }}
-  />
-);
-
-const BrushStroke = ({ color, duration = 8000 }: { color: string; duration?: number }) => {
-  const [blobs, setBlobs] = React.useState<Array<{ id: number; x: number; y: number }>>([]);
-  const [startPos] = React.useState(() => {
-    const side = Math.floor(Math.random() * 4);
-    const pos = Math.random() * 100;
-    if (side === 0) return { x: pos, y: -15 };
-    if (side === 1) return { x: 115, y: pos };
-    if (side === 2) return { x: pos, y: 115 };
-    return { x: -15, y: pos };
-  });
-  
-  const [endPos] = React.useState(() => ({
-    x: 100 - startPos.x + (Math.random() * 60 - 30),
-    y: 100 - startPos.y + (Math.random() * 60 - 30)
-  }));
-
-  React.useEffect(() => {
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const progress = elapsed / duration;
-      
-      if (progress >= 1.2) { // Allow it to go fully off screen
-        clearInterval(interval);
-        return;
-      }
-      
-      const x = startPos.x + (endPos.x - startPos.x) * progress;
-      const y = startPos.y + (endPos.y - startPos.y) * progress;
-      
-      const id = Math.random();
-      setBlobs(prev => [...prev, { id, x, y }]);
-      
-      setTimeout(() => {
-        setBlobs(prev => prev.filter(b => b.id !== id));
-      }, 4000); // Fade out after 4s
-      
-    }, 150);
-    
-    return () => clearInterval(interval);
-  }, [duration, startPos, endPos]);
-
-  return (
-    <AnimatePresence>
-      {blobs.map(blob => (
-        <PaintBlob key={blob.id} {...blob} color={color} />
-      ))}
-    </AnimatePresence>
-  );
-};
-
-const COLORS = PLAYFUL_PALETTE;
-
 export const ThemeBackground: React.FC = () => {
   const { settings } = useSettings();
   const { theme } = settings;
-  const [strokes, setStrokes] = React.useState<Array<{ id: number; color: string }>>([]);
-
-  React.useEffect(() => {
-    if (theme !== 'early-years') return;
-    
-    const spawnStroke = () => {
-      const id = Math.random();
-      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      setStrokes(prev => [...prev.slice(-8), { id, color }]);
-    };
-
-    spawnStroke(); // Initial
-    const interval = setInterval(spawnStroke, 3500);
-    return () => clearInterval(interval);
-  }, [theme]);
-
-  if (theme === 'early-years') {
-    return (
-      <div className="fixed inset-0 z-[-1] overflow-hidden pointer-events-none select-none">
-        <PaintFilter />
-        <div className="theme-early-years-bg" />
-        {strokes.map(s => (
-          <BrushStroke key={s.id} color={s.color} />
-        ))}
-      </div>
-    );
-  }
 
   if (theme !== 'primary') return null;
 

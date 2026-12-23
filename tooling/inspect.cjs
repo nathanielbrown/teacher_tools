@@ -21,7 +21,7 @@ const rows = [];
 for (const regFile of regFiles) {
   const src = fs.readFileSync(path.join(toolsDataDir, regFile), 'utf8');
 
-  // Map ComponentName -> relative file path
+  // Map ComponentName -> relative file path (supports eager imports and lazyTool declarations)
   const importMap = {};
   const importRe = /import\s+\{\s*([^}]+)\s*\}\s+from\s+['"]([^'"]+)['"]/g;
   let m;
@@ -31,6 +31,10 @@ for (const regFile of regFiles) {
     for (const name of names) {
       importMap[name] = relPath;
     }
+  }
+  const lazyRe = /const\s+(\w+)\s*=\s*lazyTool\(\(\)\s*=>\s*import\(['"]([^'"]+)['"]\)/g;
+  while ((m = lazyRe.exec(src)) !== null) {
+    importMap[m[1]] = m[2];
   }
 
   // Extract each tool object { id, mainSection, component, hidden }

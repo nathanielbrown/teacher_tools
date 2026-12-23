@@ -20,16 +20,7 @@ const BLANK_LIST_ID = 'blank';
 const BLANK_LIST: WordList = { id: BLANK_LIST_ID, name: '(BLANK)', words: [] };
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="revealword.help.title"
-    titleDefault="How to Play"
-    steps={[
-      { id: 'revealword.help.step1', defaultMessage: 'Choose a word list or create your own.' },
-      { id: 'revealword.help.step2', defaultMessage: 'Click Start Game to begin.' },
-      { id: 'revealword.help.step3', defaultMessage: 'Click Reveal to show a random letter, or use Auto to reveal over time.' },
-      { id: 'revealword.help.step4', defaultMessage: 'Try to guess the word as quickly as possible!' }
-    ]}
-  />
+  <HelpSteps prefix="revealword" stepCount={4} />
 );
 
 // 2. Component
@@ -46,7 +37,7 @@ export const RevealWord = () => {
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [isAutoRevealing, setIsAutoRevealing] = useState(false);
   const [revealSpeed, setRevealSpeed] = useLocalStorage<number>('reveal_word_speed', 2000);
-  const [isPanelVisible, setIsPanelVisible] = useLocalStorage<boolean>('reveal_word_panel_visible', true);
+  const [isPanelVisible, setIsPanelVisible] = useLocalStorage<boolean>('reveal_word_panel_visible', !isMobile);
   const [newlyCreatedIds, setNewlyCreatedIds] = useState<string[]>([]);
 
   // Sync session lists with stored lists
@@ -194,6 +185,18 @@ export const RevealWord = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [sessionLists, queue, selectedListId, settings.soundTheme]);
 
+  const revealIndex = useCallback((index: number) => {
+    if (!currentWord || revealedIndices.includes(index)) return;
+    const next = [...revealedIndices, index];
+    setRevealedIndices(next);
+    audioEngine.playTick(settings.soundTheme);
+    if (next.length === currentWord.length) {
+      setIsAutoRevealing(false);
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+      audioEngine.playSuccess(settings.soundTheme);
+    }
+  }, [currentWord, revealedIndices, settings.soundTheme]);
+
   const revealLetter = useCallback(() => {
     if (!currentWord) return;
     
@@ -263,10 +266,12 @@ export const RevealWord = () => {
       </AnimatePresence>
 
       <ToolPanel 
-        baseWidth={isMobile ? (isPanelVisible ? 800 : 600) : (isPanelVisible ? 1200 : 1600)} 
-        baseHeight={isMobile ? 1000 : 800}
+        alignTop
+        fluid
+        baseWidth={isMobile ? 460 : (isPanelVisible ? 1200 : 1600)} 
+        baseHeight={isMobile ? 900 : 800}
       >
-        <div className={`w-full h-full flex flex-col items-center justify-center ${isMobile ? 'p-4 pb-8' : 'p-8'} gap-8 relative overflow-hidden group`}>
+        <div className={`w-full h-full flex-1 min-h-0 flex flex-col items-center justify-center ${isMobile ? 'p-4 pb-8' : 'p-8'} gap-8 relative overflow-y-auto group`}>
           <div className="flex-1 flex flex-col items-center justify-center w-full">
             <AnimatePresence mode="wait">
               <motion.div
@@ -279,16 +284,20 @@ export const RevealWord = () => {
                   {currentWord.split('').map((letter, idx) => {
                     const isRevealed = revealedIndices.includes(idx);
                     return (
-                      <motion.div
+                      <motion.button
                         key={`${currentWord}-${idx}`}
+                        type="button"
+                        onClick={() => revealIndex(idx)}
+                        disabled={isRevealed}
+                        aria-label={isRevealed ? letter.toUpperCase() : `Reveal letter ${idx + 1}`}
                         animate={{
                           scale: isRevealed ? [1, 1.1, 1] : 1,
                           rotateY: isRevealed ? 0 : 180,
                         }}
-                        className={`w-20 h-28 md:w-28 md:h-40 lg:w-36 lg:h-48 rounded-[2rem] md:rounded-[3rem] border-4 md:border-8 flex items-center justify-center text-5xl md:text-7xl lg:text-8xl font-black not-italic relative transition-colors ${isRevealed ? 'bg-primary border-white text-white' : 'bg-slate-200 border-border text-neutral-400'}`}
+                        className={`w-16 h-24 sm:w-20 sm:h-28 md:w-28 md:h-40 lg:w-36 lg:h-48 rounded-card border-4 md:border-8 flex items-center justify-center text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black not-italic relative transition-colors touch-manipulation ${isRevealed ? 'bg-primary border-white text-white cursor-default' : 'bg-slate-200 border-border text-neutral-400 cursor-pointer active:scale-95 hover:border-primary/40'}`}
                       >
                         {isRevealed ? letter.toUpperCase() : '?'}
-                      </motion.div>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -297,7 +306,7 @@ export const RevealWord = () => {
           </div>
 
           {/* Controls Section */}
-          <div className={`w-full ${isMobile ? 'max-w-none' : 'max-w-5xl'} bg-surface/40 backdrop-blur-md p-6 md:p-10 rounded-[2.5rem] md:rounded-[3rem] border-4 border-white flex flex-col gap-6 md:gap-8 shrink-0`}>
+          <div className={`w-full ${isMobile ? 'max-w-none' : 'max-w-5xl'} bg-surface/40 backdrop-blur-md p-6 md:p-10 rounded-card border-4 border-white flex flex-col gap-6 md:gap-8 shrink-0`}>
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:gap-16">
               <div className="flex items-baseline gap-3 shrink-0">
                 <span className="text-8xl md:text-9xl font-black text-primary italic tracking-tighter leading-none tabular-nums">

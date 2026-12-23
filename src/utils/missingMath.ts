@@ -17,7 +17,7 @@ export interface MissingMathQuestion extends MissingQuestionData {
   operator: MissingOperator;
 }
 
-export const MISSING_OPERATORS: Record<MissingOperationType, MissingOperator> = {
+const MISSING_OPERATORS: Record<MissingOperationType, MissingOperator> = {
   addition: '+',
   subtraction: '-',
   multiplication: '×',
@@ -80,7 +80,7 @@ const OPERATION_GENERATORS: Record<MissingOperationType, (max: number) => Missin
 /**
  * Generates a missing-number question for a specific operation and difficulty.
  */
-export const generateMissingQuestion = (
+const generateMissingQuestion = (
   operation: MissingOperationType,
   difficulty: MissingDifficulty
 ): MissingMathQuestion => {

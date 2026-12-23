@@ -249,7 +249,7 @@ export const TangramCanvas: React.FC<TangramCanvasProps> = ({
     };
 
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      svgRef.current?.setPointerCapture?.(e.pointerId);
     } catch {
       // Synthetic pointer events in tests may not support capture
     }
@@ -269,7 +269,7 @@ export const TangramCanvas: React.FC<TangramCanvasProps> = ({
     };
 
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      svgRef.current?.setPointerCapture?.(e.pointerId);
     } catch {
       // Synthetic pointer events in tests may not support capture
     }
@@ -494,6 +494,7 @@ export const TangramCanvas: React.FC<TangramCanvasProps> = ({
             opacity={0.7}
             pointerEvents="none"
           />
+          <circle cx={rotateHandle.x} cy={rotateHandle.y} r={26} fill="transparent" />
           <circle
             cx={rotateHandle.x}
             cy={rotateHandle.y}

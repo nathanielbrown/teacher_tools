@@ -27,7 +27,7 @@ export const PrivacyPolicy = () => {
         </p>
       </div>
 
-      <div className="glass-card p-8 md:p-12 rounded-[2.5rem] space-y-12 border-4 border-white">
+      <div className="glass-card p-8 md:p-12 rounded-main space-y-12 border-card border-white">
         <section className="space-y-4">
           <h2 className="text-2xl font-black text-text flex items-center gap-3 tracking-tight">
             <Database className="text-blue-500" />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { FormattedMessage, useIntl } from 'react-intl';
 import {
@@ -140,7 +140,7 @@ const ShopItemCard: React.FC<ShopItemCardProps> = ({
     isPreviewed
   );
 
-  const statusTextSize = category === 'badges' ? 'text-[7px]' : 'text-[7px] lg:text-[8px]';
+  const statusTextSize = 'text-[10px]';
 
   return (
     <button
@@ -152,14 +152,14 @@ const ShopItemCard: React.FC<ShopItemCardProps> = ({
         <span className="text-xl mb-0.5">{item.emoji}</span>
       ) : category === 'text' ? (
         <span
-          className="text-[8px] lg:text-[9px] font-black mb-0.5 truncate max-w-full"
+          className="text-[10px] font-black mb-0.5 truncate max-w-full"
           style={item.style}
         >
           {item.name}
         </span>
       ) : (
         <span
-          className={`text-[8px] lg:text-[9px] font-black uppercase tracking-wider mb-0.5 truncate max-w-full ${
+          className={`text-[10px] font-black uppercase tracking-wider mb-0.5 truncate max-w-full ${
             category === 'borders' ? 'text-text' : ''
           }`}
         >
@@ -214,6 +214,7 @@ interface ShopPanelProps {
   isWideDesktop: boolean;
   onTabChange: (tab: ShopCategory) => void;
   onItemClick: (category: ShopCategory, itemId: string, cost: number) => void;
+  onClose?: () => void;
 }
 
 /**
@@ -228,6 +229,7 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
   isWideDesktop,
   onTabChange,
   onItemClick,
+  onClose,
 }) => {
   const intl = useIntl();
   const activeDescriptor = SHOP_CATEGORIES[shopTab];
@@ -235,29 +237,41 @@ export const ShopPanel: React.FC<ShopPanelProps> = ({
 
   return (
     <motion.div
-      initial={isMobile ? { height: 0, opacity: 0 } : { width: 0, opacity: 0 }}
-      animate={isMobile ? { height: 'auto', opacity: 1 } : { width: desktopWidth, opacity: 1 }}
-      exit={isMobile ? { height: 0, opacity: 0 } : { width: 0, opacity: 0 }}
+      initial={isMobile ? { y: 40, opacity: 0 } : { width: 0, opacity: 0 }}
+      animate={isMobile ? { y: 0, opacity: 1 } : { width: desktopWidth, opacity: 1 }}
+      exit={isMobile ? { y: 40, opacity: 0 } : { width: 0, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="bg-background border-[3px] border-border rounded-[var(--radius-main)] p-4 flex flex-col gap-4 shrink-0 order-2 lg:order-1 w-full lg:h-full lg:overflow-hidden lg:justify-start overflow-hidden"
+      className="fixed inset-x-3 bottom-3 z-[90] max-h-[65vh] lg:static lg:inset-auto lg:z-auto lg:max-h-none bg-surface lg:bg-background border-[3px] border-border rounded-[var(--radius-main)] p-4 flex flex-col gap-4 shrink-0 order-2 lg:order-1 lg:h-full overflow-hidden justify-start"
     >
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3 lg:mb-1">
-          <span className="w-10 h-10 rounded-[var(--radius-inner)] bg-accent border-[3px] border-border flex items-center justify-center text-xl">
-            🛒
-          </span>
-          <div className="font-['Outfit'] leading-tight">
-            <p className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
-              <FormattedMessage id="starchart.shop.shopping_for" defaultMessage="Shopping For" />
-            </p>
-            <p className="text-xs font-black text-info uppercase tracking-widest mt-0.5">
-              {selectedStudent}{' '}
-              <span className="text-text font-bold ml-1">
-                ({activeCustomization.stars} ⭐{' '}
-                <FormattedMessage id="starchart.shop.available" defaultMessage="Available" />)
-              </span>
-            </p>
+        <div className="flex items-center justify-between gap-2 lg:mb-1">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 shrink-0 rounded-[var(--radius-inner)] bg-accent border-[3px] border-border flex items-center justify-center text-xl">
+              🛒
+            </span>
+            <div className="font-['Outfit'] leading-tight min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
+                <FormattedMessage id="starchart.shop.shopping_for" defaultMessage="Shopping For" />
+              </p>
+              <p className="text-xs font-black text-info uppercase tracking-widest mt-0.5 truncate">
+                {selectedStudent}{' '}
+                <span className="text-text font-bold ml-1">
+                  ({activeCustomization.stars} ⭐{' '}
+                  <FormattedMessage id="starchart.shop.available" defaultMessage="Available" />)
+                </span>
+              </p>
+            </div>
           </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-surface-muted border-2 border-border text-text/60 hover:text-caution active:scale-90 shrink-0"
+            >
+              <X size={18} strokeWidth={3} />
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap lg:grid lg:grid-cols-2 gap-1.5 bg-neutral-200/50 p-1.5 rounded-[var(--radius-card)] border-[3px] border-border self-start sm:self-auto w-full">

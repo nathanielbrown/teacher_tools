@@ -40,7 +40,7 @@ const TitleInput: React.FC<{
     onChange={(e) => onChange(e.target.value)}
     aria-label={ariaLabel}
     maxLength={32}
-    className={`bg-surface/95 border-2 border-border focus:border-primary rounded-xl px-3 py-1 text-center font-black text-xs sm:text-sm text-text outline-none transition-colors ${className}`}
+    className={`bg-surface/95 border-2 border-border focus:border-primary rounded-xl px-3 py-1 text-center font-black text-base sm:text-xs text-text outline-none transition-colors ${className}`}
   />
 );
 
@@ -422,9 +422,9 @@ export const OrganizerBoard: React.FC<OrganizerBoardProps> = ({
                             startEditing(note);
                           }}
                           aria-label={intl.formatMessage({ id: 'graphicorganizer.note.edit', defaultMessage: 'Edit card' })}
-                          className="p-1 rounded-md text-text/45 hover:text-primary hover:bg-surface-muted transition-colors"
+                          className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-md text-text/45 hover:text-primary hover:bg-surface-muted transition-colors"
                         >
-                          <Pencil size={12} />
+                          <Pencil size={13} />
                         </button>
                         <button
                           type="button"
@@ -433,9 +433,9 @@ export const OrganizerBoard: React.FC<OrganizerBoardProps> = ({
                             onDeleteNote(note.id);
                           }}
                           aria-label={intl.formatMessage({ id: 'graphicorganizer.note.delete', defaultMessage: 'Delete card' })}
-                          className="p-1 rounded-md text-text/45 hover:text-rose-500 hover:bg-surface-muted transition-colors"
+                          className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-md text-text/45 hover:text-rose-500 hover:bg-surface-muted transition-colors"
                         >
-                          <X size={12} />
+                          <X size={13} />
                         </button>
                       </div>
                     </>

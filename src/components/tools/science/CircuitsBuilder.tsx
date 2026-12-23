@@ -58,32 +58,7 @@ import type {
 } from './CircuitsBuilder/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="circuits.help.title"
-    titleDefault="How to Use Circuits Builder"
-    steps={[
-      {
-        id: 'circuits.help.step1',
-        defaultMessage:
-          'Pick a part from the toolbar, then tap any dotted grid line to place it.',
-      },
-      {
-        id: 'circuits.help.step2',
-        defaultMessage:
-          'Tap a <b>Switch</b> to open or close the loop and watch bulbs light up.',
-      },
-      {
-        id: 'circuits.help.step3',
-        defaultMessage:
-          'Switch to <b>Advanced</b> for Resistors, Ammeters, Fuses, and Ohm’s Law values.',
-      },
-      {
-        id: 'circuits.help.step4',
-        defaultMessage:
-          'Open <b>Settings</b> for Schematic Symbols, Electron Flow, and numeric readouts.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="circuits" stepCount={4} />
 );
 
 const PALETTE_TOOLS: Array<{ id: PaletteTool; icon: React.FC<{ className?: string }> }> = [
@@ -424,29 +399,31 @@ export const CircuitsBuilder: React.FC = () => {
   const headerActions = useMemo(
     () => (
       <div className="flex items-center gap-2">
-        <div className="flex items-center bg-surface-muted border border-border rounded-xl p-0.5">
-          {(['simple', 'advanced'] as CircuitLevel[]).map((lvl) => (
-            <button
-              key={lvl}
-              type="button"
-              onClick={() => handleSwitchLevel(lvl)}
-              className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
-                prefs.level === lvl
-                  ? 'bg-primary text-white'
-                  : 'text-text-muted hover:text-text'
-              }`}
-            >
-              <FormattedMessage id={`circuits.level.${lvl}`} defaultMessage={lvl} />
-            </button>
-          ))}
-        </div>
+        {!isMobile && (
+          <div className="flex items-center bg-surface-muted border border-border rounded-xl p-0.5">
+            {(['simple', 'advanced'] as CircuitLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => handleSwitchLevel(lvl)}
+                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  prefs.level === lvl
+                    ? 'bg-primary text-white'
+                    : 'text-text-muted hover:text-text'
+                }`}
+              >
+                <FormattedMessage id={`circuits.level.${lvl}`} defaultMessage={lvl} />
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center bg-surface-muted border border-border rounded-xl p-0.5">
           {(['build', 'challenge'] as CircuitTabMode[]).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => handleSwitchTabMode(tab)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                 prefs.tabMode === tab
                   ? 'bg-primary text-white'
                   : 'text-text-muted hover:text-text'
@@ -458,7 +435,7 @@ export const CircuitsBuilder: React.FC = () => {
         </div>
       </div>
     ),
-    [prefs.level, prefs.tabMode, handleSwitchLevel, handleSwitchTabMode]
+    [isMobile, prefs.level, prefs.tabMode, handleSwitchLevel, handleSwitchTabMode]
   );
 
   const { isConfigOpen, setIsConfigOpen } = useToolHeader({
@@ -566,9 +543,29 @@ export const CircuitsBuilder: React.FC = () => {
         fluid
         baseWidth={isMobile ? 540 : 1200}
         padding={16}
-        className="bg-surface text-text border-border"
       >
         <div className="flex-1 flex flex-col w-full h-full min-h-0 overflow-y-auto gap-2.5 p-3 sm:p-4">
+        {/* Mobile Level Toggle */}
+        {isMobile && (
+          <div className="flex items-center justify-center shrink-0">
+            <div className="inline-flex items-center bg-surface-muted border border-border rounded-xl p-0.5">
+              {(['simple', 'advanced'] as CircuitLevel[]).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => handleSwitchLevel(lvl)}
+                  className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                    prefs.level === lvl
+                      ? 'bg-primary text-white'
+                      : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  <FormattedMessage id={`circuits.level.${lvl}`} defaultMessage={lvl} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Presets OR Challenges Strip */}
         {prefs.tabMode === 'build' ? (
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">

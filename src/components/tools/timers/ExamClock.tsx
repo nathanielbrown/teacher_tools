@@ -48,29 +48,7 @@ const EXAM_TRACK_COLORS = [
 ] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="examclock.help.title"
-    titleDefault="How to Use the Exam Clock"
-    italic
-    steps={[
-      {
-        id: 'examclock.help.step1',
-        defaultMessage: 'Choose <b>1 to 4 Exams</b>, edit each <b>Exam Name</b>, and set reading, exam, and warning times.',
-      },
-      {
-        id: 'examclock.help.step2',
-        defaultMessage: 'Tick <b>Auto-start exam after reading</b> to move straight into the exam when reading ends.',
-      },
-      {
-        id: 'examclock.help.step3',
-        defaultMessage: 'The single timer shows the <b>next exam to finish</b>, then moves straight into the following exam.',
-      },
-      {
-        id: 'examclock.help.step4',
-        defaultMessage: 'All exam times appear below the timer and are <b>crossed off</b> as each finishes.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="examclock" stepCount={4} italic />
 );
 
 const CombinedExamTimeline: React.FC<{
@@ -90,42 +68,54 @@ const CombinedExamTimeline: React.FC<{
 }) => {
   const intl = useIntl();
 
+  const gridColsClass = isSetupPreview
+    ? 'sm:grid-cols-[10rem_1fr_3.5rem] md:grid-cols-[11.5rem_1fr_4rem]'
+    : 'sm:grid-cols-[13rem_1fr_6rem] md:grid-cols-[14.5rem_1fr_6.5rem]';
+
   return (
     <div
       data-testid={isSetupPreview ? 'examclock-setup-timeline' : 'examclock-times-list'}
-      className="w-full bg-surface-muted rounded-3xl border-2 border-border p-4 md:p-5 space-y-3"
+      className={`w-full bg-surface-muted rounded-2xl border-2 border-border ${
+        isSetupPreview
+          ? 'px-3 py-2 md:px-3.5 md:py-2 space-y-1'
+          : 'px-3 py-2.5 md:px-4 md:py-3 space-y-1.5'
+      }`}
     >
       {/* Zone Header: Reading Time (left) | Synced Exam Start | Exam Time (right) */}
-      <div className="flex items-center justify-between gap-2 px-1">
-        {timeline.splitPct > 0 ? (
-          <div className="w-full flex items-center text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-text/60">
-            <div
-              className="shrink-0 truncate pr-2"
-              style={{ width: `${timeline.splitPct}%` }}
-            >
-              <FormattedMessage id="examclock.setup.reading" defaultMessage="Reading Time" />
+      <div className={`px-2.5 grid grid-cols-1 ${gridColsClass} gap-x-2.5 items-center`}>
+        <div className="hidden sm:block" />
+        <div className="min-w-0">
+          {timeline.splitPct > 0 ? (
+            <div className="w-full flex items-center text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-text/60">
+              <div
+                className="shrink-0 truncate pr-2"
+                style={{ width: `${timeline.splitPct}%` }}
+              >
+                <FormattedMessage id="examclock.setup.reading" defaultMessage="Reading Time" />
+              </div>
+              <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-[9px] sm:text-[10px] font-black uppercase tracking-wider truncate">
+                  <FormattedMessage
+                    id="examclock.timeline.exam_start"
+                    defaultMessage="Synced Exam Start (00:00)"
+                  />
+                </span>
+                <span className="truncate text-right">
+                  <FormattedMessage id="examclock.setup.exam" defaultMessage="Exam Time" />
+                </span>
+              </div>
             </div>
-            <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-[9px] sm:text-[10px] font-black uppercase tracking-wider truncate">
-                <FormattedMessage
-                  id="examclock.timeline.exam_start"
-                  defaultMessage="Synced Exam Start (00:00)"
-                />
-              </span>
-              <span className="truncate text-right">
-                <FormattedMessage id="examclock.setup.exam" defaultMessage="Exam Time" />
-              </span>
-            </div>
-          </div>
-        ) : (
-          <span className="text-[11px] font-black uppercase tracking-[0.25em] text-text/60">
-            <FormattedMessage id="examclock.setup.exam" defaultMessage="Exam Time" />
-          </span>
-        )}
+          ) : (
+            <span className="text-[11px] font-black uppercase tracking-[0.25em] text-text/60">
+              <FormattedMessage id="examclock.setup.exam" defaultMessage="Exam Time" />
+            </span>
+          )}
+        </div>
+        <div className="hidden sm:block" />
       </div>
 
       {/* Rows */}
-      <div className="space-y-3">
+      <div className={isSetupPreview ? 'space-y-1' : 'space-y-1.5'}>
         {timeline.items.map((item) => {
           const palette = EXAM_TRACK_COLORS[item.index % EXAM_TRACK_COLORS.length];
           const isRowCompleted =
@@ -165,46 +155,61 @@ const CombinedExamTimeline: React.FC<{
               key={item.exam.id}
               data-testid={`examclock-row-${item.index}`}
               data-completed={isRowCompleted ? 'true' : 'false'}
-              className={`rounded-2xl p-2.5 md:p-3 space-y-2 border transition-colors ${
+              className={`rounded-xl border transition-colors grid grid-cols-[1fr_auto] ${gridColsClass} items-center gap-x-2.5 gap-y-1 ${
+                isSetupPreview ? 'px-2.5 py-1' : 'px-2.5 py-1.5'
+              } ${
                 isRowFocus
                   ? 'bg-surface/80 border-primary/30'
                   : 'bg-surface/40 border-border/60'
               }`}
             >
-              {/* Row Top Info */}
-              <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
+              {/* Column 1: Name + compact meta */}
+              {isSetupPreview ? (
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`w-3 h-3 rounded-full shrink-0 ${
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                       isRowCompleted ? 'bg-emerald-500/50' : palette.dot
                     }`}
                   />
-                  {onEditName ? (
-                    <div className="relative flex items-center min-w-0 flex-1 max-w-xs">
-                      <input
-                        type="text"
-                        aria-label={intl.formatMessage(
-                          { id: 'examclock.setup.name_for', defaultMessage: 'Exam {n} Name' },
-                          { n: item.index + 1 }
-                        )}
-                        value={item.exam.name}
-                        onChange={(e) => onEditName(item.index, e.target.value)}
-                        className={`w-full px-2 py-0.5 pr-7 bg-transparent hover:bg-surface focus:bg-surface border border-transparent hover:border-border focus:border-primary rounded-lg text-sm md:text-base font-black uppercase tracking-tight outline-none transition-all italic ${
-                          isRowCompleted ? 'line-through text-text/40' : 'text-text'
-                        }`}
-                      />
-                      <Pencil
-                        size={12}
-                        className="absolute right-2 text-text/30 pointer-events-none"
-                      />
-                    </div>
-                  ) : (
-                    <span className="text-sm font-black uppercase tracking-tight text-text truncate">
-                      {item.exam.name.trim() || `Exam ${item.index + 1}`}
-                    </span>
-                  )}
+                  <span className="text-xs font-black uppercase tracking-tight text-text truncate">
+                    {item.exam.name.trim() || `Exam ${item.index + 1}`}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                        isRowCompleted ? 'bg-emerald-500/50' : palette.dot
+                      }`}
+                    />
+                    {onEditName ? (
+                      <div className="relative flex items-center min-w-0 flex-1">
+                        <input
+                          type="text"
+                          aria-label={intl.formatMessage(
+                            { id: 'examclock.setup.name_for', defaultMessage: 'Exam {n} Name' },
+                            { n: item.index + 1 }
+                          )}
+                          value={item.exam.name}
+                          onChange={(e) => onEditName(item.index, e.target.value)}
+                          className={`w-full px-1.5 py-0.5 pr-6 bg-transparent hover:bg-surface focus:bg-surface border border-transparent hover:border-border focus:border-primary rounded-lg text-xs md:text-sm font-black uppercase tracking-tight leading-tight outline-none transition-all italic ${
+                            isRowCompleted ? 'line-through text-text/40' : 'text-text'
+                          }`}
+                        />
+                        <Pencil
+                          size={11}
+                          className="absolute right-1.5 text-text/30 pointer-events-none"
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-xs md:text-sm font-black uppercase tracking-tight text-text truncate leading-tight">
+                        {item.exam.name.trim() || `Exam ${item.index + 1}`}
+                      </span>
+                    )}
+                  </div>
                   <span
-                    className={`text-[11px] font-bold tabular-nums shrink-0 ${
+                    className={`pl-4 mt-0.5 text-[10px] leading-none font-bold tabular-nums truncate ${
                       isRowCompleted ? 'line-through text-text/35' : 'text-text/50'
                     }`}
                   >
@@ -216,33 +221,41 @@ const CombinedExamTimeline: React.FC<{
                     />
                   </span>
                 </div>
+              )}
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {isRowCompleted && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-[10px] font-black uppercase tracking-widest">
-                      <CheckCircle2 size={12} />
-                      <FormattedMessage id="examclock.active.finished" defaultMessage="Finished" />
-                    </span>
-                  )}
-                  <span
-                    data-testid={`examclock-row-time-${item.index}`}
-                    className={`text-base md:text-xl font-black tabular-nums min-w-[4rem] text-right ${
-                      isRowCompleted
-                        ? 'line-through text-text/40'
-                        : isRowWarning
-                        ? 'text-caution'
-                        : isRowFocus
-                        ? 'text-primary'
-                        : 'text-text'
-                    }`}
-                  >
-                    {rowTimeText}
-                  </span>
-                </div>
+              {/* Column 3: Time + completed icon (top-right on mobile, far-right on sm+) */}
+              <div className="flex items-center justify-end gap-1 shrink-0 sm:order-3">
+                {isRowCompleted && (
+                  <CheckCircle2
+                    size={14}
+                    className="text-emerald-600 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  data-testid={`examclock-row-time-${item.index}`}
+                  className={`${
+                    isSetupPreview ? 'text-xs md:text-sm' : 'text-sm md:text-base'
+                  } font-black tabular-nums text-right ${
+                    isRowCompleted
+                      ? 'line-through text-text/40'
+                      : isRowWarning
+                      ? 'text-caution'
+                      : isRowFocus
+                      ? 'text-primary'
+                      : 'text-text'
+                  }`}
+                >
+                  {rowTimeText}
+                </span>
               </div>
 
-              {/* Combined Reading (Left) + Exam (Right) Real-Time Progress Bar */}
-              <div className="relative h-7 w-full rounded-xl bg-surface border border-border overflow-hidden">
+              {/* Column 2: Combined Reading (Left) + Exam (Right) Real-Time Progress Bar */}
+              <div
+                className={`col-span-2 sm:col-span-1 sm:order-2 relative w-full rounded-lg bg-surface border border-border overflow-hidden ${
+                  isSetupPreview ? 'h-5' : 'h-6'
+                }`}
+              >
                 {/* Left Reading Bar */}
                 {item.readBarWidthPct > 0 && (
                   <div
@@ -257,7 +270,11 @@ const CombinedExamTimeline: React.FC<{
                       className={`absolute left-0 top-0 bottom-0 ${palette.bar} opacity-80 transition-[width] duration-300 ease-linear`}
                       style={{ width: `${item.readingProgressPct}%` }}
                     />
-                    <span className="relative z-10 px-1.5 py-0.5 rounded bg-surface/85 text-[10px] font-black text-text uppercase tracking-wider tabular-nums leading-none">
+                    <span
+                      className={`relative z-10 px-1 py-0.5 rounded bg-surface/85 ${
+                        isSetupPreview ? 'text-[9px]' : 'text-[10px]'
+                      } font-black text-text uppercase tracking-wider tabular-nums leading-none`}
+                    >
                       {item.exam.readingTime}m
                     </span>
                   </div>
@@ -291,7 +308,11 @@ const CombinedExamTimeline: React.FC<{
                       className={`absolute left-0 top-0 bottom-0 ${examBarFillClass} transition-[width] duration-300 ease-linear`}
                       style={{ width: `${item.examProgressPct}%` }}
                     />
-                    <span className="relative z-10 px-1.5 py-0.5 rounded bg-surface/85 text-[10px] font-black text-text uppercase tracking-wider tabular-nums leading-none">
+                    <span
+                      className={`relative z-10 px-1 py-0.5 rounded bg-surface/85 ${
+                        isSetupPreview ? 'text-[9px]' : 'text-[10px]'
+                      } font-black text-text uppercase tracking-wider tabular-nums leading-none`}
+                    >
                       {item.exam.examTime}m
                     </span>
                   </div>
@@ -582,26 +603,37 @@ export const ExamClock = () => {
 
   return (
     <ToolPanel
-      className="italic"
-      baseWidth={isMobile ? 400 : 1120}
+      contentClassName="italic"
+      baseWidth={isMobile ? 420 : 1120}
       baseHeight={isMobile ? 900 : 840}
       fluid={true}
       alignTop={isMobile}
     >
+      <div className="w-full h-full min-h-0 flex-1 overflow-y-auto custom-scrollbar flex flex-col items-center">
       {phase === 'setup' ? (
         <motion.div
           key="setup"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-[1160px] space-y-4 lg:space-y-5 relative z-10 px-3 md:px-8 py-4"
+          className="w-full max-w-[1160px] space-y-2.5 lg:space-y-3 relative z-10 px-3 md:px-6 py-2.5 my-auto"
         >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <h1 className="text-2xl lg:text-4xl font-black text-text tracking-tighter uppercase leading-none">
-              <FormattedMessage id="examclock.setup.title" defaultMessage="New Exam" />
-            </h1>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <div className="space-y-0.5 text-center sm:text-left">
+              <h1 className="text-2xl lg:text-3xl font-black text-text tracking-tighter uppercase leading-none">
+                <FormattedMessage id="examclock.setup.title" defaultMessage="New Exam" />
+              </h1>
+              {isMultiExam && (
+                <p className="text-xs font-bold text-text/65">
+                  <FormattedMessage
+                    id="examclock.setup.sync_note"
+                    defaultMessage="All exams start writing together. Shorter reading times start later so reading finishes at the same time."
+                  />
+                </p>
+              )}
+            </div>
 
             {/* 1 to 4 Exams Switcher */}
-            <div className="flex items-center gap-2 bg-surface-muted p-1.5 rounded-2xl border-2 border-border">
+            <div className="flex items-center gap-2 bg-surface-muted p-1 rounded-2xl border-2 border-border shrink-0">
               <span className="text-[11px] font-black uppercase tracking-widest text-text/60 pl-2 pr-1">
                 <FormattedMessage id="examclock.setup.exams_count" defaultMessage="Exams" />
               </span>
@@ -615,7 +647,7 @@ export const ExamClock = () => {
                     setExamCount(n);
                     audioEngine.playTick(settings.soundTheme);
                   }}
-                  className={`w-10 h-9 rounded-xl text-sm font-black tabular-nums transition-all ${
+                  className={`min-w-[44px] min-h-[44px] rounded-xl text-sm font-black tabular-nums transition-all ${
                     examCount === n
                       ? 'bg-primary text-white'
                       : 'text-text/65 hover:text-text'
@@ -627,18 +659,13 @@ export const ExamClock = () => {
             </div>
           </div>
 
-          {isMultiExam && (
-            <p className="text-xs font-bold text-text/65 text-center sm:text-left">
-              <FormattedMessage
-                id="examclock.setup.sync_note"
-                defaultMessage="All exams start writing together. Shorter reading times start later so reading finishes at the same time."
-              />
-            </p>
-          )}
-
           <div
-            className={`grid gap-4 ${
-              isMultiExam ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-2xl mx-auto w-full'
+            className={`grid ${
+              examCount > 2
+                ? 'gap-2.5 lg:gap-3 grid-cols-1 md:grid-cols-2'
+                : isMultiExam
+                ? 'gap-4 grid-cols-1 md:grid-cols-2'
+                : 'gap-4 grid-cols-1 max-w-2xl mx-auto w-full'
             }`}
           >
             {activeExams.map((exam, idx) => {
@@ -647,8 +674,8 @@ export const ExamClock = () => {
               return (
                 <div
                   key={exam.id}
-                  className={`bg-surface-muted rounded-[2rem] border-2 border-border ${
-                    isCompact ? 'p-4 space-y-3' : 'p-5 lg:p-6 space-y-4'
+                  className={`bg-surface-muted border-2 border-border ${
+                    isCompact ? 'rounded-2xl p-3 space-y-2' : 'rounded-[2rem] p-5 lg:p-6 space-y-4'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -677,8 +704,8 @@ export const ExamClock = () => {
                       )}
                       value={exam.name}
                       onChange={(e) => updateExamField(idx, 'name', e.target.value)}
-                      className={`w-full px-4 pr-10 bg-surface border-2 border-border focus:border-primary rounded-2xl font-black text-text text-center outline-none transition-all uppercase italic tracking-tight ${
-                        isCompact ? 'py-2 text-lg lg:text-xl' : 'py-3 text-xl lg:text-2xl'
+                      className={`w-full px-4 pr-10 bg-surface border-2 border-border focus:border-primary font-black text-text text-center outline-none transition-all uppercase italic tracking-tight ${
+                        isCompact ? 'py-1.5 text-base lg:text-lg rounded-xl' : 'py-3 text-xl lg:text-2xl rounded-2xl'
                       }`}
                       placeholder={intl.formatMessage({
                         id: 'examclock.setup.name',
@@ -715,12 +742,13 @@ export const ExamClock = () => {
                         defaultMsg: 'Warning Time',
                       },
                     ].map((item) => (
-                      <div key={item.label} className="space-y-1.5 text-center">
+                      <div key={item.label} className={`${isCompact ? 'space-y-1' : 'space-y-1.5'} text-center`}>
                         <label className="text-[10px] font-black text-text/55 uppercase tracking-widest block truncate">
                           <FormattedMessage id={item.label} defaultMessage={item.defaultMsg} />
                         </label>
                         <input
                           type="number"
+                          inputMode="numeric"
                           min={0}
                           aria-label={`${getExamDisplayName(exam, idx)} ${item.defaultMsg}`}
                           value={item.val}
@@ -732,7 +760,7 @@ export const ExamClock = () => {
                             )
                           }
                           className={`w-full bg-surface border-2 border-border focus:border-primary rounded-xl font-black ${item.color} text-center outline-none transition-all tabular-nums italic leading-none ${
-                            isCompact ? 'p-2.5 text-lg lg:text-xl' : 'p-3 text-xl lg:text-2xl'
+                            isCompact ? 'p-1.5 lg:p-2 text-base lg:text-lg' : 'p-3 text-base sm:text-xl lg:text-2xl'
                           }`}
                         />
                       </div>
@@ -755,8 +783,8 @@ export const ExamClock = () => {
           )}
 
           {/* Auto-start checkbox */}
-          <div className="flex items-center justify-center pt-1">
-            <label className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-surface-muted border-2 border-border cursor-pointer select-none hover:border-primary/40 transition-colors">
+          <div className="flex items-center justify-center">
+            <label className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-surface-muted border-2 border-border cursor-pointer select-none hover:border-primary/40 transition-colors">
               <input
                 type="checkbox"
                 checked={autoStartExam}
@@ -764,7 +792,7 @@ export const ExamClock = () => {
                   setAutoStartExam(e.target.checked);
                   audioEngine.playTick(settings.soundTheme);
                 }}
-                className="w-5 h-5 accent-primary rounded cursor-pointer"
+                className="w-4 h-4 accent-primary rounded cursor-pointer"
               />
               <span className="text-xs lg:text-sm font-black uppercase tracking-wider text-text">
                 <FormattedMessage
@@ -779,7 +807,7 @@ export const ExamClock = () => {
             <button
               type="button"
               onClick={startReading}
-              className="flex-1 h-14 lg:h-16 bg-surface border-2 border-primary/40 text-primary hover:bg-primary hover:text-white rounded-2xl lg:rounded-[1.5rem] font-black text-sm lg:text-base uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 group"
+              className="flex-1 h-12 lg:h-14 bg-surface border-2 border-primary/40 text-primary hover:bg-primary hover:text-white rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 group"
             >
               <History size={16} className="group-hover:rotate-180 transition-transform duration-500" />
               <FormattedMessage id="examclock.setup.start_reading" defaultMessage="Start Reading" />
@@ -787,7 +815,7 @@ export const ExamClock = () => {
             <button
               type="button"
               onClick={startExam}
-              className="flex-1 h-14 lg:h-16 bg-primary text-white rounded-2xl lg:rounded-[1.5rem] font-black text-sm lg:text-base uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 hover:bg-primary/90"
+              className="flex-1 h-12 lg:h-14 bg-primary text-white rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest transition-all active:scale-95 flex items-center justify-center gap-2 hover:bg-primary/90"
             >
               <Play size={16} fill="currentColor" />
               <FormattedMessage id="examclock.setup.skip_reading" defaultMessage="Skip to Exam" />
@@ -799,22 +827,22 @@ export const ExamClock = () => {
           key="active"
           initial={{ opacity: 0, scale: 1.02, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="w-full max-w-[1100px] space-y-5 flex flex-col items-center relative z-10 px-3 md:px-8 py-4"
+          className="w-full max-w-[1100px] space-y-2.5 lg:space-y-3 flex flex-col items-center relative z-10 px-3 md:px-6 py-2.5 my-auto"
         >
           {/* Explicit Finishing / Finished Banners */}
           {showAlertBanner && (
             <div
               data-testid="examclock-alert-banner"
-              className="w-full flex flex-col gap-2"
+              className="w-full flex flex-wrap items-center justify-center gap-2"
             >
               {examSummary.finishedExams.map((item) => {
                 const displayName = getExamDisplayName(item.exam, item.index);
                 return (
                   <div
                     key={`fin-${item.exam.id}`}
-                    className="w-full px-5 py-3 rounded-2xl bg-emerald-500 text-white font-black uppercase tracking-wider text-sm md:text-base flex items-center justify-center gap-2.5"
+                    className="px-4 py-1.5 rounded-xl bg-emerald-500 text-white font-black uppercase tracking-wider text-xs md:text-sm flex items-center justify-center gap-2"
                   >
-                    <CheckCircle2 size={20} />
+                    <CheckCircle2 size={16} />
                     <FormattedMessage
                       id="examclock.alert.finished"
                       defaultMessage="{name} — Finished!"
@@ -828,9 +856,9 @@ export const ExamClock = () => {
                 return (
                   <div
                     key={`warn-${item.exam.id}`}
-                    className="w-full px-5 py-3 rounded-2xl bg-caution text-white font-black uppercase tracking-wider text-sm md:text-base flex items-center justify-center gap-2.5 animate-pulse"
+                    className="px-4 py-1.5 rounded-xl bg-caution text-white font-black uppercase tracking-wider text-xs md:text-sm flex items-center justify-center gap-2 animate-pulse"
                   >
-                    <AlertTriangle size={20} />
+                    <AlertTriangle size={16} />
                     <FormattedMessage
                       id="examclock.alert.finishing"
                       defaultMessage="{name} — Finishing Soon ({time} left)"
@@ -845,7 +873,9 @@ export const ExamClock = () => {
           {/* Single Main Timer Card */}
           <div
             data-testid="examclock-main-timer"
-            className={`w-full bg-surface rounded-[2.5rem] border-4 p-6 lg:p-10 flex flex-col items-center justify-center gap-4 relative overflow-hidden transition-colors duration-300 ${
+            className={`w-full bg-surface rounded-card border-card flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-300 ${
+              isMultiExam ? 'p-4 lg:p-5 gap-1.5 lg:gap-2' : 'p-5 lg:p-7 gap-2.5'
+            } ${
               isMainWarning
                 ? 'border-caution bg-caution-bg/20'
                 : isMainFinished
@@ -884,7 +914,7 @@ export const ExamClock = () => {
                   )}
                   value={activeExams[0].name}
                   onChange={(e) => updateExamField(0, 'name', e.target.value)}
-                  className="w-full px-8 py-1.5 bg-transparent hover:bg-surface-muted/60 focus:bg-surface-muted border-2 border-transparent hover:border-border focus:border-primary rounded-2xl text-2xl lg:text-4xl font-black text-text text-center uppercase tracking-tighter outline-none transition-all italic"
+                  className="w-full px-8 py-1.5 bg-transparent hover:bg-surface-muted/60 focus:bg-surface-muted border-2 border-transparent hover:border-border focus:border-primary rounded-2xl text-2xl sm:text-3xl lg:text-4xl font-black text-text text-center uppercase tracking-tighter outline-none transition-all italic"
                 />
                 <Pencil
                   size={15}
@@ -892,17 +922,17 @@ export const ExamClock = () => {
                 />
               </div>
             ) : (
-              <div className="text-center space-y-1.5 relative z-10">
+              <div className="text-center space-y-1 relative z-10">
                 <h2
                   data-testid="examclock-focus-names"
-                  className="text-2xl sm:text-3xl lg:text-5xl font-black text-text uppercase tracking-tighter leading-none"
+                  className="text-2xl sm:text-3xl lg:text-4xl font-black text-text uppercase tracking-tighter leading-none"
                 >
                   {primaryFocusNames}
                 </h2>
                 {otherExamNamesList.length > 0 && (
                   <p
                     data-testid="examclock-other-names"
-                    className="text-sm lg:text-lg font-bold text-text/55 uppercase tracking-wide"
+                    className="text-xs lg:text-sm font-bold text-text/55 uppercase tracking-wide"
                   >
                     {otherExamNamesList.join(' · ')}
                   </p>
@@ -913,7 +943,11 @@ export const ExamClock = () => {
             {/* Single Large Countdown */}
             <div
               data-testid="examclock-main-time"
-              className={`font-medium tabular-nums tracking-tighter leading-none transition-transform duration-300 relative z-10 text-[4.5rem] sm:text-[6.5rem] md:text-[8.5rem] lg:text-[10.5rem] ${
+              className={`font-medium tabular-nums tracking-tighter leading-none transition-transform duration-300 relative z-10 ${
+                isMultiExam
+                  ? 'text-[3.75rem] sm:text-[5.25rem] md:text-[6.75rem] lg:text-[8.25rem]'
+                  : 'text-[4.5rem] sm:text-[6.5rem] md:text-[8.5rem] lg:text-[10rem]'
+              } ${
                 isMainWarning
                   ? 'text-caution scale-105'
                   : isMainFinished
@@ -935,7 +969,7 @@ export const ExamClock = () => {
           />
 
           {/* Active Phase Controls */}
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-0.5 pb-1">
             {(phase === 'reading' || phase === 'exam') && (
               <button
                 type="button"
@@ -943,7 +977,7 @@ export const ExamClock = () => {
                   setIsTimerPaused((p) => !p);
                   audioEngine.playTick(settings.soundTheme);
                 }}
-                className="px-6 py-4 bg-surface border-2 border-border hover:border-primary/50 text-text rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95"
+                className="px-5 py-3 bg-surface border-2 border-border hover:border-primary/50 text-text rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95"
               >
                 {isTimerPaused ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
                 {isTimerPaused ? (
@@ -967,7 +1001,7 @@ export const ExamClock = () => {
                     audioEngine.playTick(settings.soundTheme);
                   }
                 }}
-                className="px-8 py-4 bg-surface border-2 border-warning-border text-warning hover:bg-amber-600 hover:text-white rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95"
+                className="px-5 py-3 bg-surface border-2 border-warning-border text-warning hover:bg-amber-600 hover:text-white rounded-2xl font-black text-sm lg:text-base uppercase tracking-widest flex items-center gap-2 transition-all active:scale-95"
               >
                 <FormattedMessage id="examclock.active.skip_reading" defaultMessage="Skip Reading" />
               </button>
@@ -977,9 +1011,9 @@ export const ExamClock = () => {
               <button
                 type="button"
                 onClick={startExam}
-                className="px-10 py-5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[2rem] font-black text-lg lg:text-xl uppercase tracking-widest flex items-center gap-3 transition-all active:scale-95 animate-pulse"
+                className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black text-base lg:text-lg uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95 animate-pulse"
               >
-                <Play size={22} fill="white" strokeWidth={0} />
+                <Play size={20} fill="white" strokeWidth={0} />
                 <FormattedMessage id="examclock.active.start_exam" defaultMessage="Start Exam" />
               </button>
             )}
@@ -988,7 +1022,7 @@ export const ExamClock = () => {
               <button
                 type="button"
                 onClick={reset}
-                className="px-10 py-5 bg-primary hover:bg-primary/90 text-white rounded-[2rem] font-black text-lg uppercase tracking-widest flex items-center gap-3 transition-all active:scale-95"
+                className="px-8 py-3.5 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-base lg:text-lg uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95"
               >
                 <RotateCcw size={20} />
                 <FormattedMessage id="examclock.active.reset" defaultMessage="Reset Exam" />
@@ -997,6 +1031,7 @@ export const ExamClock = () => {
           </div>
         </motion.div>
       )}
+      </div>
     </ToolPanel>
   );
 };

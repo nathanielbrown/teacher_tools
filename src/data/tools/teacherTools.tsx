@@ -1,48 +1,50 @@
-import { Clock, Timer, Hourglass, Dices, Coins, Loader, Palette, Activity, Users, CalendarDays, Award, Trophy, Sparkles, PieChart, Grid3X3, Volume2, QrCode, History, MoveRight, TrendingUp, Smile, Layers, Hash, Layout, Settings2, LayoutGrid, Pentagon, SquareStack, Armchair, PenTool, ClipboardList, BarChart3, Grid2X2, Disc, Presentation, Cloud } from 'lucide-react';
+import { Clock, Timer, Hourglass, Dices, Coins, Users, CalendarDays, Trophy, PieChart, Grid3X3, Volume2, QrCode, Smile, Settings2, Armchair, SquareStack, Presentation, Cloud, ClipboardClock, CalendarClock, Medal, CirclePile, Gem, Star, BrushCleaning, Vote, Boxes, Feather, Ruler, SlidersHorizontal, BrickWall, ChartSpline, WholeWord, Network, VectorSquare, Brush, GripHorizontal, LoaderPinwheel, Tags, UserRoundSearch, FerrisWheel, Pipette, Metronome as MetronomeIcon } from 'lucide-react';
 import type { Tool } from './types';
-import { AnalogueDigitalClock } from '../../components/tools/timers/AnalogueDigitalClock';
-import { StopWatch } from '../../components/tools/timers/StopWatch';
-import { CountDown } from '../../components/tools/timers/CountDown';
-import { ExamClock } from '../../components/tools/timers/ExamClock';
-import { DailySchedule } from '../../components/tools/timers/DailySchedule';
-import { EventCalendar } from '../../components/tools/timers/EventCalendar';
-import { GroupMaker } from '../../components/tools/classroom/GroupMaker';
-import { GroupScoreBoard } from '../../components/tools/classroom/GroupScoreBoard';
-import { MarbleJar } from '../../components/tools/classroom/MarbleJar';
-import { EmotionPicker } from '../../components/tools/classroom/EmotionPicker';
-import { SoundLevel } from '../../components/tools/classroom/SoundLevel';
-import { Tournaments } from '../../components/tools/classroom/Tournaments';
-import { FractionTool } from '../../components/tools/math/FractionTool';
-import { HundredsChart } from '../../components/tools/math/HundredsChart';
-import { MABBlocks } from '../../components/tools/math/MABBlocks';
-import { StoryStarters } from '../../components/tools/literacy/StoryStarters';
-import { NumberLine } from '../../components/tools/math/NumberLine';
-import { Abacus } from '../../components/tools/math/Abacus';
-import { FractionWall } from '../../components/tools/math/FractionWall';
-import { DiceRoller } from '../../components/tools/games/DiceRoller';
-import { FlipCoin } from '../../components/tools/games/FlipCoin';
-import { NumberSpinner } from '../../components/tools/games/NumberSpinner';
-import { RandomGroupNameGenerator } from '../../components/tools/classroom/RandomGroupNameGenerator';
-import { ColourPicker } from '../../components/tools/creative/ColourPicker';
-import { Metronome } from '../../components/tools/creative/Metronome';
-import { QRCodeGenerator } from '../../components/tools/creative/QRCodeGenerator';
-import { WordBuilder } from '../../components/tools/literacy/WordBuilder';
-import { GraphicOrganizer } from '../../components/tools/literacy/GraphicOrganizer';
-import { FlashcardPresenter } from '../../components/tools/literacy/FlashcardPresenter';
-import { Graph } from '../../components/tools/math/Graph';
-import { Geoboard } from '../../components/tools/math/Geoboard';
-import { Config } from '../../components/tools/classroom/Config';
-import { NamePicker } from '../../components/tools/classroom/NamePicker';
-import { BehaviourDiamond } from '../../components/tools/classroom/BehaviourDiamond';
-import { StarChart } from '../../components/tools/classroom/StarChart';
-import { SeatingPlan } from '../../components/tools/classroom/SeatingPlan';
-import { Whiteboard } from '../../components/tools/creative/Whiteboard';
-import { ClassJobs } from '../../components/tools/classroom/ClassJobs';
-import { ClassPoll } from '../../components/tools/classroom/ClassPoll';
-import { TenFrame } from '../../components/tools/math/TenFrame';
-import { CustomSpinner } from '../../components/tools/games/CustomSpinner';
-import { LessonBoard } from '../../components/tools/classroom/LessonBoard';
-import { WordCloud } from '../../components/tools/literacy/WordCloud';
+import { lazyTool } from './lazyTool';
+
+const AnalogueDigitalClock = lazyTool(() => import('../../components/tools/timers/AnalogueDigitalClock'), 'AnalogueDigitalClock');
+const StopWatch = lazyTool(() => import('../../components/tools/timers/StopWatch'), 'StopWatch');
+const CountDown = lazyTool(() => import('../../components/tools/timers/CountDown'), 'CountDown');
+const ExamClock = lazyTool(() => import('../../components/tools/timers/ExamClock'), 'ExamClock');
+const DailySchedule = lazyTool(() => import('../../components/tools/timers/DailySchedule'), 'DailySchedule');
+const EventCalendar = lazyTool(() => import('../../components/tools/timers/EventCalendar'), 'EventCalendar');
+const GroupMaker = lazyTool(() => import('../../components/tools/classroom/GroupMaker'), 'GroupMaker');
+const GroupScoreBoard = lazyTool(() => import('../../components/tools/classroom/GroupScoreBoard'), 'GroupScoreBoard');
+const MarbleJar = lazyTool(() => import('../../components/tools/classroom/MarbleJar'), 'MarbleJar');
+const EmotionPicker = lazyTool(() => import('../../components/tools/classroom/EmotionPicker'), 'EmotionPicker');
+const SoundLevel = lazyTool(() => import('../../components/tools/classroom/SoundLevel'), 'SoundLevel');
+const Tournaments = lazyTool(() => import('../../components/tools/classroom/Tournaments'), 'Tournaments');
+const FractionTool = lazyTool(() => import('../../components/tools/math/FractionTool'), 'FractionTool');
+const HundredsChart = lazyTool(() => import('../../components/tools/math/HundredsChart'), 'HundredsChart');
+const MABBlocks = lazyTool(() => import('../../components/tools/math/MABBlocks'), 'MABBlocks');
+const StoryStarters = lazyTool(() => import('../../components/tools/literacy/StoryStarters'), 'StoryStarters');
+const NumberLine = lazyTool(() => import('../../components/tools/math/NumberLine'), 'NumberLine');
+const Abacus = lazyTool(() => import('../../components/tools/math/Abacus'), 'Abacus');
+const FractionWall = lazyTool(() => import('../../components/tools/math/FractionWall'), 'FractionWall');
+const DiceRoller = lazyTool(() => import('../../components/tools/games/DiceRoller'), 'DiceRoller');
+const FlipCoin = lazyTool(() => import('../../components/tools/games/FlipCoin'), 'FlipCoin');
+const NumberSpinner = lazyTool(() => import('../../components/tools/games/NumberSpinner'), 'NumberSpinner');
+const RandomGroupNameGenerator = lazyTool(() => import('../../components/tools/classroom/RandomGroupNameGenerator'), 'RandomGroupNameGenerator');
+const ColourPicker = lazyTool(() => import('../../components/tools/creative/ColourPicker'), 'ColourPicker');
+const Metronome = lazyTool(() => import('../../components/tools/creative/Metronome'), 'Metronome');
+const QRCodeGenerator = lazyTool(() => import('../../components/tools/creative/QRCodeGenerator'), 'QRCodeGenerator');
+const WordBuilder = lazyTool(() => import('../../components/tools/literacy/WordBuilder'), 'WordBuilder');
+const GraphicOrganizer = lazyTool(() => import('../../components/tools/literacy/GraphicOrganizer'), 'GraphicOrganizer');
+const FlashcardPresenter = lazyTool(() => import('../../components/tools/literacy/FlashcardPresenter'), 'FlashcardPresenter');
+const Graph = lazyTool(() => import('../../components/tools/math/Graph'), 'Graph');
+const Geoboard = lazyTool(() => import('../../components/tools/math/Geoboard'), 'Geoboard');
+const Config = lazyTool(() => import('../../components/tools/classroom/Config'), 'Config');
+const NamePicker = lazyTool(() => import('../../components/tools/classroom/NamePicker'), 'NamePicker');
+const BehaviourDiamond = lazyTool(() => import('../../components/tools/classroom/BehaviourDiamond'), 'BehaviourDiamond');
+const StarChart = lazyTool(() => import('../../components/tools/classroom/StarChart'), 'StarChart');
+const SeatingPlan = lazyTool(() => import('../../components/tools/classroom/SeatingPlan'), 'SeatingPlan');
+const Whiteboard = lazyTool(() => import('../../components/tools/creative/Whiteboard'), 'Whiteboard');
+const ClassJobs = lazyTool(() => import('../../components/tools/classroom/ClassJobs'), 'ClassJobs');
+const ClassPoll = lazyTool(() => import('../../components/tools/classroom/ClassPoll'), 'ClassPoll');
+const TenFrame = lazyTool(() => import('../../components/tools/math/TenFrame'), 'TenFrame');
+const CustomSpinner = lazyTool(() => import('../../components/tools/games/CustomSpinner'), 'CustomSpinner');
+const LessonBoard = lazyTool(() => import('../../components/tools/classroom/LessonBoard'), 'LessonBoard');
+const WordCloud = lazyTool(() => import('../../components/tools/literacy/WordCloud'), 'WordCloud');
 
 export const teacherTools: Tool[] = [
 // Teacher Tools - Time & Scheduling
@@ -85,7 +87,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'examclock', 
     name: 'Exam Clock', 
-    icon: History, 
+    icon: ClipboardClock, 
     emoji: '📝', 
     mainSection: 'Teacher Tools', 
     section: 'Time & Scheduling', 
@@ -97,7 +99,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'dailyschedule', 
     name: 'Daily Schedule', 
-    icon: Clock, 
+    icon: CalendarClock, 
     emoji: '📅', 
     mainSection: 'Teacher Tools', 
     section: 'Time & Scheduling', 
@@ -135,8 +137,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'groupscoreboard', 
     name: 'Group Score Board', 
-    icon: Award, 
-    emoji: '🏆', 
+    icon: Medal, 
+    emoji: '🏅', 
     mainSection: 'Teacher Tools', 
     section: 'Classroom Management', 
     color: '#fa8231', 
@@ -147,8 +149,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'marblejar', 
     name: 'Marble Jar Reward', 
-    icon: Trophy, 
-    emoji: '⭐', 
+    icon: CirclePile, 
+    emoji: '🫙', 
     mainSection: 'Teacher Tools', 
     section: 'Classroom Management', 
     color: '#ff4757', 
@@ -195,7 +197,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'behaviourdiamond', 
     name: 'Behaviour Diamond', 
-    icon: Sparkles, 
+    icon: Gem, 
     emoji: '💎', 
     mainSection: 'Teacher Tools', 
     section: 'Classroom Management', 
@@ -207,7 +209,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'starchart', 
     name: 'Star Chart', 
-    icon: Award, 
+    icon: Star, 
     emoji: '⭐', 
     mainSection: 'Teacher Tools', 
     section: 'Classroom Management', 
@@ -257,7 +259,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'mabblocks', 
     name: 'MAB Blocks', 
-    icon: Layers, 
+    icon: Boxes, 
     emoji: '🧊', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
@@ -270,7 +272,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'storystarters', 
     name: 'Story Starters', 
-    icon: Sparkles, 
+    icon: Feather, 
     emoji: '✍️', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
@@ -282,7 +284,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'numberline', 
     name: 'Number Line', 
-    icon: MoveRight, 
+    icon: Ruler, 
     emoji: '📏', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
@@ -294,7 +296,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'abacus', 
     name: 'Abacus', 
-    icon: Hash, 
+    icon: SlidersHorizontal, 
     emoji: '🧮', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
@@ -306,7 +308,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'fractionwall', 
     name: 'Fraction Wall', 
-    icon: Layout, 
+    icon: BrickWall, 
     emoji: '🧱', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
@@ -344,8 +346,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'numberspinner', 
     name: 'Number Spinner', 
-    icon: Loader, 
-    emoji: '🎡', 
+    icon: LoaderPinwheel, 
+    emoji: '🎰', 
     mainSection: 'Teacher Tools', 
     section: 'Randomizers', 
     color: '#1e90ff', 
@@ -356,8 +358,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'groupnamegenerator', 
     name: 'Group Name Generator', 
-    icon: Sparkles, 
-    emoji: '✨', 
+    icon: Tags, 
+    emoji: '🏷️', 
     mainSection: 'Teacher Tools', 
     section: 'Randomizers', 
     color: '#ff7675', 
@@ -368,8 +370,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'namepicker', 
     name: 'Name Picker', 
-    icon: Loader, 
-    emoji: '🎡', 
+    icon: UserRoundSearch, 
+    emoji: '🎟️', 
     mainSection: 'Teacher Tools', 
     section: 'Randomizers', 
     color: '#ff4757', 
@@ -382,7 +384,7 @@ export const teacherTools: Tool[] = [
   { 
     id: 'colourpicker', 
     name: 'Colour Picker', 
-    icon: Palette, 
+    icon: Pipette, 
     emoji: '🎨', 
     mainSection: 'Teacher Tools', 
     section: 'Utilities', 
@@ -394,8 +396,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'metronome', 
     name: 'Metronome', 
-    icon: Activity, 
-    emoji: '🎵', 
+    icon: MetronomeIcon, 
+    emoji: '🥁', 
     mainSection: 'Teacher Tools', 
     section: 'Utilities', 
     color: '#20bf6b', 
@@ -433,8 +435,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'graph', 
     name: 'Graph', 
-    icon: TrendingUp, 
-    emoji: '📉', 
+    icon: ChartSpline, 
+    emoji: '📈', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
     color: '#0984e3', 
@@ -446,8 +448,8 @@ export const teacherTools: Tool[] = [
   { 
     id: 'wordbuilder', 
     name: 'Word Builder', 
-    icon: Sparkles, 
-    emoji: '🧩', 
+    icon: WholeWord, 
+    emoji: '🔤', 
     mainSection: 'Teacher Tools', 
     section: 'Teaching Aids', 
     color: '#6366f1', 
@@ -458,7 +460,7 @@ export const teacherTools: Tool[] = [
   {
     id: 'graphicorganizer',
     name: 'Graphic Organizer',
-    icon: LayoutGrid,
+    icon: Network,
     emoji: '🗂️',
     mainSection: 'Teacher Tools',
     section: 'Teaching Aids',
@@ -470,8 +472,8 @@ export const teacherTools: Tool[] = [
   {
     id: 'geoboard',
     name: 'Geoboard',
-    icon: Pentagon,
-    emoji: '📐',
+    icon: VectorSquare,
+    emoji: '🔷',
     mainSection: 'Teacher Tools',
     section: 'Teaching Aids',
     color: '#10b981',
@@ -494,8 +496,8 @@ export const teacherTools: Tool[] = [
   {
     id: 'whiteboard',
     name: 'Interactive Whiteboard',
-    icon: PenTool,
-    emoji: '🎨',
+    icon: Brush,
+    emoji: '🖌️',
     mainSection: 'Teacher Tools',
     section: 'Teaching Aids',
     color: '#3b82f6',
@@ -506,7 +508,7 @@ export const teacherTools: Tool[] = [
   {
     id: 'tenframe',
     name: 'Ten Frame & Rekenrek',
-    icon: Grid2X2,
+    icon: GripHorizontal,
     emoji: '🔴',
     mainSection: 'Teacher Tools',
     section: 'Teaching Aids',
@@ -518,7 +520,7 @@ export const teacherTools: Tool[] = [
   {
     id: 'classjobs',
     name: 'Class Jobs',
-    icon: ClipboardList,
+    icon: BrushCleaning,
     emoji: '🧹',
     mainSection: 'Teacher Tools',
     section: 'Classroom Management',
@@ -530,8 +532,8 @@ export const teacherTools: Tool[] = [
   {
     id: 'classpoll',
     name: 'Live Class Poll',
-    icon: BarChart3,
-    emoji: '📊',
+    icon: Vote,
+    emoji: '🗳️',
     mainSection: 'Teacher Tools',
     section: 'Classroom Management',
     color: '#8b5cf6',
@@ -542,8 +544,8 @@ export const teacherTools: Tool[] = [
   {
     id: 'customspinner',
     name: 'Custom Text Spinner',
-    icon: Disc,
-    emoji: '🎯',
+    icon: FerrisWheel,
+    emoji: '🎡',
     mainSection: 'Teacher Tools',
     section: 'Randomizers',
     color: '#ec4899',

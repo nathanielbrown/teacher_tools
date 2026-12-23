@@ -134,8 +134,9 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
   const currentData: ManagedWordList[] = selectedYear === 'saved' ? myLists : (recommendedMap[selectedYear as number] ?? []);
 
   return (
-    <ToolPanel className="italic" baseWidth={isMobile ? 600 : 1200} baseHeight={800}>
-      <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-4 lg:py-6 lg:px-12">
+    <>
+    <ToolPanel alignTop fluid contentClassName="italic" baseWidth={isMobile ? 440 : 1200} baseHeight={800}>
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-8 w-full h-full min-h-0 p-3 sm:p-4 lg:py-6 lg:px-12 overflow-y-auto lg:overflow-hidden">
         {/* Navigation Sidebar */}
         <div className="w-full lg:w-[280px] shrink-0 flex flex-col gap-8 relative z-20 lg:h-full">
           <div className="bg-background p-6 rounded-[2rem] border-4 border-white flex flex-col gap-6 relative overflow-visible lg:overflow-hidden shrink-0 lg:h-full">
@@ -161,7 +162,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
                         audioEngine.playTick(settings.soundTheme);
                       }
                     }}
-                    className="appearance-none w-full bg-surface pl-4 pr-10 py-2.5 rounded-xl border-2 border-border text-text font-black text-[10px] uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="appearance-none w-full bg-surface pl-4 pr-10 py-2.5 rounded-xl border-2 border-border text-text font-black text-base sm:text-xs uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500/20"
                   >
                     <optgroup label="Grade Lists">
                       {YEAR_LEVELS.map(year => (
@@ -244,7 +245,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
-                className="px-10 py-5 bg-emerald-500 rounded-[2.5rem] text-[10px] font-black text-white text-center border-4 border-white uppercase tracking-[0.2em] relative z-20"
+                className="px-10 py-5 bg-emerald-500 rounded-card text-[10px] font-black text-white text-center border-4 border-white uppercase tracking-[0.2em] relative z-20"
               >
                 {successMessage}
               </motion.div>
@@ -257,7 +258,65 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
            <div className="tool-grid-bg opacity-20 pointer-events-none" />
            
             <div className="flex-1 overflow-auto no-scrollbar relative z-10 rounded-[2rem]">
-               <table className="w-full text-left border-separate border-spacing-0">
+               {/* Mobile Stacked Cards */}
+               <div className="md:hidden divide-y-2 divide-white">
+                 {currentData.map((item, idx) => {
+                   const isCurriculumView = selectedYear !== 'saved';
+                   const isAlreadyAdded = myLists.some((l) => l.name === item.name);
+                   return (
+                     <div key={item.id} className="p-4 bg-surface/70 flex flex-col gap-3">
+                       <div className="flex items-start justify-between gap-2">
+                         <div className="min-w-0">
+                           <span className="text-[10px] font-black text-slate-300 tabular-nums mr-2">
+                             {(idx + 1).toString().padStart(2, '0')}
+                           </span>
+                           <span className="text-sm font-black text-text uppercase tracking-tight italic">
+                             {item.name}
+                           </span>
+                         </div>
+                         <div className="flex items-center gap-2 shrink-0">
+                           {isCurriculumView ? (
+                             <button
+                               onClick={() => addToList(item)}
+                               disabled={isAlreadyAdded}
+                               className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${isAlreadyAdded ? 'bg-emerald-500 text-white' : 'bg-primary text-white hover:bg-primary/90'} disabled:opacity-30`}
+                               title="Add"
+                             >
+                               {isAlreadyAdded ? <Check size={18} strokeWidth={4} /> : <Plus size={18} strokeWidth={4} />}
+                             </button>
+                           ) : (
+                             <>
+                               <button
+                                 onClick={() => handleEditClick(item, false)}
+                                 className="w-10 h-10 flex items-center justify-center text-text/60 hover:text-primary bg-surface rounded-xl border-2 border-border transition-all"
+                                 title="Edit"
+                               >
+                                 <Pencil size={18} strokeWidth={2.5} />
+                               </button>
+                               <button
+                                 onClick={() => handleDeleteCustom(item.id)}
+                                 className="w-10 h-10 flex items-center justify-center text-text/60 hover:text-caution bg-surface rounded-xl border-2 border-border transition-all"
+                                 title="Delete"
+                               >
+                                 <Trash2 size={18} strokeWidth={2.5} />
+                               </button>
+                             </>
+                           )}
+                         </div>
+                       </div>
+                       <div className="flex flex-wrap gap-1.5">
+                         {item.words.map((word: string, i: number) => (
+                           <span key={i} className="px-2 py-1 bg-surface border border-border rounded-lg text-[10px] font-black text-text/60 uppercase tracking-wider">
+                             {word}
+                           </span>
+                         ))}
+                       </div>
+                     </div>
+                   );
+                 })}
+               </div>
+
+               <table className="hidden md:table w-full text-left border-separate border-spacing-0">
                   <thead className="sticky top-0 z-20">
                      <tr className="bg-surface/80 backdrop-blur-md border-b-4 border-white overflow-hidden rounded-t-[2rem]">
                        <th className="pl-4 py-2 text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] w-12">#</th>
@@ -351,7 +410,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
               
               {currentData.length === 0 && (
                 <div className="flex flex-col items-center justify-center p-40 text-center gap-8">
-                  <div className="w-24 h-24 bg-surface rounded-[2.5rem] flex items-center justify-center border-4 border-border">
+                  <div className="w-24 h-24 bg-surface rounded-card flex items-center justify-center border-4 border-border">
                     <Archive size={40} className="text-slate-100" />
                   </div>
                   <div className="space-y-2">
@@ -363,7 +422,8 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
            </div>
         </div>
       </div>
-      
+    </ToolPanel>
+
       {/* Editor Modal */}
       <ModalDialog
         isOpen={Boolean(editingList)}
@@ -393,7 +453,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
                 type="text"
                 value={editingList.name}
                 onChange={(e) => setEditingList({ ...editingList, name: e.target.value })}
-                className="w-full h-16 px-4 bg-background border-4 border-transparent rounded-2xl text-sm font-black text-text outline-none focus:bg-surface focus:border-primary/20 transition-all uppercase tracking-widest"
+                className="w-full h-14 px-4 bg-background border-4 border-transparent rounded-2xl text-base font-black text-text outline-none focus:bg-surface focus:border-primary/20 transition-all uppercase tracking-widest"
                 placeholder="e.g., Spelling Week 1"
               />
             </div>
@@ -404,7 +464,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
                 value={editingList.words}
                 onChange={(e) => setEditingList({ ...editingList, words: e.target.value })}
                 rows={5}
-                className="w-full bg-background border-4 border-transparent rounded-[2rem] p-6 text-lg font-black text-text/80 outline-none focus:bg-surface focus:border-primary/20 transition-all resize-none no-scrollbar italic leading-relaxed"
+                className="w-full bg-background border-4 border-transparent rounded-[2rem] p-5 text-base font-black text-text/80 outline-none focus:bg-surface focus:border-primary/20 transition-all resize-none no-scrollbar italic leading-relaxed"
                 placeholder="apple, banana, cherry..."
               />
             </div>
@@ -412,13 +472,13 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
             <div className="flex gap-4">
               <button
                 onClick={() => setEditingList(null)}
-                className="flex-1 h-16 rounded-2xl text-[10px] lg:text-[11px] font-black text-neutral-400 uppercase tracking-[0.3em] hover:bg-slate-50 transition-all"
+                className="flex-1 h-14 rounded-2xl text-xs font-black text-neutral-400 uppercase tracking-[0.3em] hover:bg-slate-50 transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveEdit}
-                className="flex-1 h-16 bg-primary text-white rounded-2xl text-[10px] lg:text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all active:scale-95"
+                className="flex-1 h-14 bg-primary text-white rounded-2xl text-xs lg:text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all active:scale-95"
               >
                 Save
               </button>
@@ -426,7 +486,7 @@ export const WordManager = ({ preActions }: { preActions?: React.ReactNode }) =>
           </div>
         )}
       </ModalDialog>
-    </ToolPanel>
+    </>
   );
 };
 

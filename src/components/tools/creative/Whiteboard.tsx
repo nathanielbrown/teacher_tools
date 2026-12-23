@@ -4,15 +4,15 @@ import {
   Download,
   Eraser,
   Highlighter,
+  Maximize2,
   Minus,
   PenTool,
   Redo2,
   Trash2,
   Undo2,
 } from 'lucide-react';
-import { HelpSteps, RangeSlider, SettingsPanel, ToolPanel } from '@shared';
+import { HelpSteps, RangeSlider, SettingsSection, SettingsToggle, ToolShell } from '@shared';
 import { getCanvasPoint, useIsMobile, useLocalStorage } from '@hooks';
-import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine, downloadDataUrl } from '@utils';
 import {
@@ -33,28 +33,7 @@ import type {
 } from './Whiteboard/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="whiteboard.help.title"
-    titleDefault="How to Use Whiteboard"
-    steps={[
-      {
-        id: 'whiteboard.help.step1',
-        defaultMessage: 'Pick <b>Pen</b>, <b>Highlight</b>, <b>Line</b>, or <b>Eraser</b> and choose a color.',
-      },
-      {
-        id: 'whiteboard.help.step2',
-        defaultMessage: 'Draw directly on the board with a mouse, stylus, or finger.',
-      },
-      {
-        id: 'whiteboard.help.step3',
-        defaultMessage: 'Use <b>Undo</b>, <b>Redo</b>, or <b>Clear</b> anytime.',
-      },
-      {
-        id: 'whiteboard.help.step4',
-        defaultMessage: 'Open <b>Settings</b> for grid, lined, dot, or music backgrounds and PNG save.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="whiteboard" stepCount={4} />
 );
 
 const BACKGROUND_LABELS: Record<BoardBackground, { id: string; defaultMessage: string }> = {
@@ -72,6 +51,8 @@ const SIZE_PRESETS = [
   { label: 'L', value: 12 },
 ] as const;
 
+const MAX_STROKE_HISTORY = 200;
+
 export const Whiteboard: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
@@ -86,10 +67,23 @@ export const Whiteboard: React.FC = () => {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [redoStack, setRedoStack] = useState<Stroke[]>([]);
   const [activeStroke, setActiveStroke] = useState<Stroke | null>(null);
+  const [penOnly, setPenOnly] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const bgCanvasRef = useRef<HTMLCanvasElement>(null);
   const strokeCanvasRef = useRef<HTMLCanvasElement>(null);
   const activeStrokeRef = useRef<Stroke | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const touchPointsRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStateRef = useRef<{
+    distance: number;
+    zoom: number;
+    centerX: number;
+    centerY: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
 
   useEffect(() => {
     const canvas = bgCanvasRef.current;
@@ -110,7 +104,7 @@ export const Whiteboard: React.FC = () => {
     setStrokes((prev) => {
       if (prev.length === 0) return prev;
       const last = prev[prev.length - 1];
-      setRedoStack((r) => [...r.slice(-39), last]);
+      setRedoStack((r) => [...r.slice(-(MAX_STROKE_HISTORY - 1)), last]);
       return prev.slice(0, -1);
     });
     audioEngine.playTick(settings.soundTheme);
@@ -120,7 +114,7 @@ export const Whiteboard: React.FC = () => {
     setRedoStack((prev) => {
       if (prev.length === 0) return prev;
       const nextStroke = prev[prev.length - 1];
-      setStrokes((s) => [...s.slice(-39), nextStroke]);
+      setStrokes((s) => [...s.slice(-(MAX_STROKE_HISTORY - 1)), nextStroke]);
       return prev.slice(0, -1);
     });
     audioEngine.playTick(settings.soundTheme);
@@ -134,11 +128,17 @@ export const Whiteboard: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   }, [settings.soundTheme]);
 
+  const handleResetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
   const handleReset = useCallback(() => {
     handleClear();
+    handleResetZoom();
     setPrefs(DEFAULT_WHITEBOARD_PREFS);
     setActiveTool('pen');
-  }, [handleClear, setPrefs]);
+  }, [handleClear, handleResetZoom, setPrefs]);
 
   const handleSavePng = useCallback(() => {
     const url = exportCompositeBoard(strokes, prefs.background, isDark);
@@ -153,25 +153,52 @@ export const Whiteboard: React.FC = () => {
       <button
         type="button"
         onClick={handleSavePng}
-        className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-primary/40 transition-all active:scale-95"
+        aria-label={intl.formatMessage({ id: 'whiteboard.action.save', defaultMessage: 'Save PNG' })}
+        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-border bg-surface text-text/80 hover:border-primary/40 transition-all active:scale-95"
       >
         <Download size={14} />
-        <FormattedMessage id="whiteboard.action.save" defaultMessage="Save PNG" />
+        <span className="hidden sm:inline">
+          <FormattedMessage id="whiteboard.action.save" defaultMessage="Save PNG" />
+        </span>
       </button>
     ),
-    [handleSavePng]
+    [handleSavePng, intl]
   );
-
-  const { isConfigOpen, setIsConfigOpen } = useToolHeader({
-    help: HELP_CONTENT,
-    onReset: handleReset,
-    hasConfig: true,
-    actions: headerActions,
-  });
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = strokeCanvasRef.current;
     if (!canvas) return;
+
+    if (e.pointerType === 'touch') {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPointsRef.current.size === 2) {
+        // Begin 2-finger pinch-to-zoom & pan; cancel any in-progress touch stroke
+        activeStrokeRef.current = null;
+        setActiveStroke(null);
+        activePointerIdRef.current = null;
+        const pts = Array.from(touchPointsRef.current.values());
+        pinchStateRef.current = {
+          distance: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+          zoom,
+          centerX: (pts[0].x + pts[1].x) / 2,
+          centerY: (pts[0].y + pts[1].y) / 2,
+          panX: pan.x,
+          panY: pan.y,
+        };
+        canvas.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      if (penOnly) {
+        return;
+      }
+    }
+
+    if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+      return;
+    }
+    if (pinchStateRef.current) return;
+
+    activePointerIdRef.current = e.pointerId;
     canvas.setPointerCapture?.(e.pointerId);
     const pt = getCanvasPoint(e.clientX, e.clientY, canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     const stroke: Stroke = {
@@ -186,6 +213,24 @@ export const Whiteboard: React.FC = () => {
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === 'touch' && touchPointsRef.current.has(e.pointerId)) {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinchStateRef.current && touchPointsRef.current.size >= 2) {
+        const pts = Array.from(touchPointsRef.current.values());
+        const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const cx = (pts[0].x + pts[1].x) / 2;
+        const cy = (pts[0].y + pts[1].y) / 2;
+        const nextZoom = Math.max(1, Math.min(4, pinchStateRef.current.zoom * (dist / pinchStateRef.current.distance)));
+        setZoom(nextZoom);
+        setPan({
+          x: pinchStateRef.current.panX + (cx - pinchStateRef.current.centerX),
+          y: pinchStateRef.current.panY + (cy - pinchStateRef.current.centerY),
+        });
+        return;
+      }
+    }
+
+    if (activePointerIdRef.current !== e.pointerId) return;
     const current = activeStrokeRef.current;
     const canvas = strokeCanvasRef.current;
     if (!current || !canvas) return;
@@ -200,13 +245,21 @@ export const Whiteboard: React.FC = () => {
 
   const commitActiveStroke = (pointerId?: number) => {
     if (pointerId !== undefined) {
+      touchPointsRef.current.delete(pointerId);
       strokeCanvasRef.current?.releasePointerCapture?.(pointerId);
     }
+    if (touchPointsRef.current.size < 2) {
+      pinchStateRef.current = null;
+    }
+    if (pointerId !== undefined && activePointerIdRef.current !== pointerId) {
+      return;
+    }
+    activePointerIdRef.current = null;
     const current = activeStrokeRef.current;
     if (!current) return;
     activeStrokeRef.current = null;
     setActiveStroke(null);
-    setStrokes((prev) => [...prev.slice(-39), current]);
+    setStrokes((prev) => [...prev.slice(-(MAX_STROKE_HISTORY - 1)), current]);
     setRedoStack([]);
   };
 
@@ -218,17 +271,19 @@ export const Whiteboard: React.FC = () => {
   ];
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
-      <SettingsPanel
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title={intl.formatMessage({ id: 'whiteboard.settings.title', defaultMessage: 'Settings' })}
-      >
+    <ToolShell
+      help={HELP_CONTENT}
+      onReset={handleReset}
+      actions={headerActions}
+      settingsTitle={intl.formatMessage({ id: 'whiteboard.settings.title', defaultMessage: 'Settings' })}
+      mobileBaseWidth={540}
+      desktopBaseWidth={1140}
+      padding={24}
+      settings={
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="whiteboard.settings.background" defaultMessage="Background" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="whiteboard.settings.background" defaultMessage="Background" />}
+          >
             <div className="grid grid-cols-2 gap-2">
               {BACKGROUNDS.map((bg) => {
                 const active = prefs.background === bg;
@@ -248,7 +303,7 @@ export const Whiteboard: React.FC = () => {
                 );
               })}
             </div>
-          </div>
+          </SettingsSection>
 
           <RangeSlider
             label={<FormattedMessage id="whiteboard.settings.size" defaultMessage="Pen Size" />}
@@ -260,6 +315,14 @@ export const Whiteboard: React.FC = () => {
             onChange={(val) => setPrefs((p) => ({ ...p, strokeSize: val }))}
           />
 
+          <SettingsToggle
+            label={
+              <FormattedMessage id="whiteboard.action.pen_only" defaultMessage="Pen Only" />
+            }
+            isOn={penOnly}
+            onToggle={() => setPenOnly((prev) => !prev)}
+          />
+
           <button
             type="button"
             onClick={handleSavePng}
@@ -269,15 +332,8 @@ export const Whiteboard: React.FC = () => {
             <FormattedMessage id="whiteboard.action.save" defaultMessage="Save PNG" />
           </button>
         </div>
-      </SettingsPanel>
-
-      <ToolPanel
-        alignTop
-        fluid
-        baseWidth={isMobile ? 540 : 1140}
-        padding={isMobile ? 12 : 24}
-        className="p-3 sm:p-5 bg-surface text-text border-border"
-      >
+      }
+    >
         <div className="w-full h-full flex flex-col gap-3 min-h-0">
           {/* Drawing Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -303,7 +359,7 @@ export const Whiteboard: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {PEN_COLORS.map((color) => {
                   const selected = prefs.penColor === color && activeTool !== 'eraser';
                   return (
@@ -316,13 +372,24 @@ export const Whiteboard: React.FC = () => {
                       }}
                       aria-label={`Color ${color}`}
                       style={{ backgroundColor: color }}
-                      className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                      className={`w-9 h-9 sm:w-7 sm:h-7 rounded-full border-2 transition-transform touch-manipulation ${
                         selected ? 'border-primary scale-110' : 'border-border opacity-85 hover:opacity-100'
                       }`}
                     />
                   );
                 })}
               </div>
+
+              {(zoom > 1.01 || Math.abs(pan.x) > 1 || Math.abs(pan.y) > 1) && (
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-xl border-2 border-primary/40 bg-primary/10 text-primary text-xs font-black touch-manipulation"
+                >
+                  <Maximize2 size={13} />
+                  <FormattedMessage id="whiteboard.action.reset_zoom" defaultMessage="Reset Zoom" />
+                </button>
+              )}
 
               <div className="flex items-center gap-1">
                 {SIZE_PRESETS.map((sp) => (
@@ -374,10 +441,14 @@ export const Whiteboard: React.FC = () => {
           </div>
 
           {/* Layered Canvas Board */}
-          <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+          <div className="flex-1 min-h-[260px] flex items-center justify-center overflow-hidden">
             <div
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: 'center center',
+              }}
               className={`${
-                isMobile ? 'relative w-full aspect-[5/3] max-h-full' : 'relative h-full max-w-full aspect-[5/3]'
+                isMobile ? 'relative w-full h-full max-h-full aspect-[5/3]' : 'relative h-full max-w-full aspect-[5/3]'
               } rounded-2xl border-2 border-border bg-surface overflow-hidden`}
             >
               <canvas
@@ -401,7 +472,6 @@ export const Whiteboard: React.FC = () => {
             </div>
           </div>
         </div>
-      </ToolPanel>
-    </div>
+    </ToolShell>
   );
 };

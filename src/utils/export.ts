@@ -24,6 +24,35 @@ export const downloadBlob = (blob: Blob, filename: string): void => {
 };
 
 /**
+ * Exports a canvas element as a PNG download if available.
+ */
+export const downloadCanvasPng = (
+  canvas: HTMLCanvasElement | null | undefined,
+  filename: string
+): boolean => {
+  if (!canvas || typeof canvas.toDataURL !== 'function') return false;
+  downloadDataUrl(canvas.toDataURL('image/png'), filename);
+  return true;
+};
+
+/**
+ * Reads a user-selected File as UTF-8 text.
+ */
+export const readFileAsText = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to read file as text'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'));
+    reader.readAsText(file);
+  });
+
+/**
  * Triggers a download of formatted JSON data.
  */
 export const downloadJSON = (data: unknown, filename = 'export.json'): void => {

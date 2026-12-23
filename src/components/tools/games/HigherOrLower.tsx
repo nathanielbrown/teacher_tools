@@ -99,7 +99,7 @@ export const HigherOrLower = () => {
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 h-full w-full italic overflow-y-auto lg:overflow-hidden px-0 lg:px-0 py-4 lg:py-0 custom-scrollbar">
-      <ToolPanel baseWidth={isMobile ? 800 : 1000} baseHeight={isMobile ? 1000 : 800} fluid={true}>
+      <ToolPanel baseWidth={isMobile ? 420 : 1000} baseHeight={isMobile ? 900 : 800} fluid={true} wrapperClassName="min-h-[360px] lg:min-h-0">
         <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
           {status !== 'setup' && (
             <div className="absolute top-12 left-12 flex items-center gap-2">
@@ -137,7 +137,7 @@ export const HigherOrLower = () => {
                     <button
                       key={max}
                       onClick={() => startGame(max)}
-                      className="p-8 bg-surface border-4 border-border rounded-[2.5rem] flex items-center justify-between group hover:border-indigo-400 transition-all hover:scale-[1.02]"
+                      className="p-8 bg-surface border-4 border-border rounded-card flex items-center justify-between group hover:border-indigo-400 transition-all hover:scale-[1.02]"
                     >
                       <span className="text-4xl font-black text-text uppercase italic">
                         <FormattedMessage id={`higherorlower.settings.range.${max}`} />
@@ -194,13 +194,14 @@ export const HigherOrLower = () => {
                   <div className="relative">
                     <input
                       type="number"
+                      inputMode="numeric"
                       min="1"
                       max={difficulty}
                       value={guessInput}
                       onChange={(e) => setGuessInput(e.target.value)}
-                      className="w-full bg-background border-4 border-border rounded-[3rem] p-6 lg:p-8 text-center text-6xl lg:text-8xl font-black text-text focus:outline-none focus:border-indigo-500 focus:bg-surface transition-all placeholder:text-slate-200 tabular-nums"
+                      className="w-full bg-background border-4 border-border rounded-card p-5 lg:p-8 text-center text-5xl lg:text-8xl font-black text-text focus:outline-none focus:border-indigo-500 focus:bg-surface transition-all placeholder:text-slate-200 tabular-nums"
                       placeholder="?"
-                      autoFocus
+                      autoFocus={!isMobile}
                       aria-labelledby="guess-input-label"
                     />
                   </div>
@@ -208,7 +209,7 @@ export const HigherOrLower = () => {
                   <button
                     type="submit"
                     disabled={!guessInput}
-                    className="w-full py-8 bg-primary text-white rounded-[2.5rem] text-3xl font-black hover:bg-primary/90 disabled:opacity-30 transition-all active:scale-95 flex items-center justify-center gap-4 uppercase tracking-widest italic"
+                    className="w-full py-8 bg-primary text-white rounded-card text-3xl font-black hover:bg-primary/90 disabled:opacity-30 transition-all active:scale-95 flex items-center justify-center gap-4 uppercase tracking-widest italic"
                   >
                     <Send size={32} aria-hidden="true" />
                     <FormattedMessage id="higherorlower.guess.button" />
@@ -225,7 +226,7 @@ export const HigherOrLower = () => {
                 aria-live="assertive"
               >
                 <div
-                  className="w-32 h-32 bg-yellow-400 text-white rounded-[2.5rem] flex items-center justify-center rotate-3 animate-bounce"
+                  className="w-32 h-32 bg-yellow-400 text-white rounded-card flex items-center justify-center rotate-3 animate-bounce"
                   aria-hidden="true"
                 >
                   <Trophy size={64} />
@@ -323,31 +324,7 @@ export const HigherOrLower = () => {
 const DIFFICULTY_RANGES = [10, 100, 1000] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="higherorlower.help.title"
-    steps={[
-      {
-        id: 'higherorlower.help.step1',
-        defaultMessage: 'Pick numbers to play with.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'higherorlower.help.step2',
-        defaultMessage: 'Type a number and click the arrow.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'higherorlower.help.step3',
-        defaultMessage: 'I will tell you if it is higher or lower.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'higherorlower.help.step4',
-        defaultMessage: 'Can you find the secret number?',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-    ]}
-  />
+  <HelpSteps prefix="higherorlower" stepCount={4} />
 );
 
 // Types

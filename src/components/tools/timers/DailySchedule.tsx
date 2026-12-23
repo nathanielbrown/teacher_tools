@@ -12,38 +12,12 @@ import { useSettings } from '@contexts/SettingsContext';
 import { audioEngine } from '@utils';
 import { defaultSchedules, DAYS, SCHOOL_EMOJIS } from './DailySchedule/scheduleData';
 import { useLocalStorage, useIsMobile } from '@hooks';
-import { ToolPanel, HelpSteps } from '@shared';
+import { ToolPanel, HelpSteps, ModalDialog } from '@shared';
 import { useIntl, FormattedMessage } from 'react-intl';
 
 // Help Content
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="dailyschedule.help.title"
-    titleDefault="How to Use the Daily Schedule"
-    italic
-    steps={[
-      {
-        id: 'dailyschedule.help.step1',
-        defaultMessage: 'Switch between <b>Days of the week</b> at the top to manage different schedules.',
-        badgeClassName: 'bg-black/5 text-black',
-      },
-      {
-        id: 'dailyschedule.help.step2',
-        defaultMessage: 'Click <b>Add Activity</b> to insert a new lesson. You can set the start and end times manually.',
-        badgeClassName: 'bg-black/5 text-black',
-      },
-      {
-        id: 'dailyschedule.help.step3',
-        defaultMessage: 'Tap the <b>Emoji icon</b> to change the visual representation of the activity.',
-        badgeClassName: 'bg-black/5 text-black',
-      },
-      {
-        id: 'dailyschedule.help.step4',
-        defaultMessage: 'The schedule <b>highlights</b> the current activity based on your local system clock.',
-        badgeClassName: 'bg-black/5 text-black',
-      },
-    ]}
-  />
+  <HelpSteps prefix="dailyschedule" stepCount={4} italic />
 );
 
 interface ScheduleItem {
@@ -206,32 +180,38 @@ export const DailySchedule = () => {
     actions: null,
   });
 
+  const lastScrolledDayRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (currentTime && currentSchedule.length > 0) {
-      const currentIdx = currentSchedule.findIndex(item => getEventStatus(item) === 'current');
-      if (currentIdx !== -1) {
-        setTimeout(() => {
-          const element = document.getElementById(`schedule-item-${currentSchedule[currentIdx].id}`);
-          if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 500);
-      }
+    if (!currentTime || currentSchedule.length === 0) return;
+    if (lastScrolledDayRef.current === currentDay) return;
+    const currentIdx = currentSchedule.findIndex((item) => getEventStatus(item) === 'current');
+    if (currentIdx !== -1) {
+      lastScrolledDayRef.current = currentDay;
+      const targetId = currentSchedule[currentIdx].id;
+      const timer = setTimeout(() => {
+        const element = document.getElementById(`schedule-item-${targetId}`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 300);
+      return () => clearTimeout(timer);
     }
-  }, [currentTime, currentSchedule, getEventStatus]);
+  }, [currentDay, currentTime, currentSchedule, getEventStatus]);
 
   return (
-    <ToolPanel className="font-['Outfit'] select-none italic" baseWidth={isMobile ? 600 : 1024} baseHeight={800} alignTop={true}>
+    <>
+    <ToolPanel contentClassName="select-none italic" baseWidth={isMobile ? 420 : 1024} baseHeight={800} alignTop={true}>
       {/* Main Content Area */}
-      <div className="w-full flex flex-col h-full relative z-10">
+      <div className="w-full flex flex-col h-full min-h-0 relative z-10">
 
         {/* Simplified Title Section */}
         <div className="pt-2 pb-0 flex flex-col items-center shrink-0">
-          <h2 className="text-4xl sm:text-5xl font-black text-black uppercase tracking-tighter italic leading-none">{currentDay}</h2>
+          <h2 className="text-3xl sm:text-5xl font-black text-black uppercase tracking-tighter italic leading-none">{currentDay}</h2>
         </div>
 
-        <div className="px-4 sm:px-6 py-1 sm:py-3 flex flex-row items-center justify-center gap-2 sm:gap-6 shrink-0 relative z-20">
-          <div className="flex bg-surface/20 backdrop-blur-md p-1 sm:p-1.5 rounded-[2rem] border-2 border-white/30 ">
+        <div className="px-2 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-6 shrink-0 relative z-20">
+          <div className="flex bg-surface/20 backdrop-blur-md p-1 sm:p-1.5 rounded-[2rem] border-2 border-white/30">
             {DAYS.map(day => (
               <button
                 key={day}
@@ -240,9 +220,9 @@ export const DailySchedule = () => {
                   setSelectedId(null);
                   audioEngine.playTick(settings.soundTheme);
                 }}
-                className={`px-3 sm:px-5 py-1.5 sm:py-2 rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all ${currentDay === day
-                    ? 'bg-surface/40 text-black  scale-105'
-                    : 'text-black/40 hover:text-black hover:bg-surface/10'
+                className={`min-h-[38px] px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider sm:tracking-widest transition-all ${currentDay === day
+                    ? 'bg-surface/60 text-black scale-105'
+                    : 'text-black/50 hover:text-black hover:bg-surface/10'
                   }`}
               >
                 {day.slice(0, 3)}
@@ -250,29 +230,29 @@ export const DailySchedule = () => {
             ))}
           </div>
 
-          <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+          <div className="h-8 w-px bg-slate-200 hidden lg:block" />
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={resetSchedule}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-2.5 bg-surface/40 backdrop-blur-md text-black rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest hover:bg-surface/60 border-2 border-white/30  transition-all active:scale-95"
+              className="min-h-[38px] flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 bg-surface/40 backdrop-blur-md text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-surface/60 border-2 border-white/30 transition-all active:scale-95"
               title={intl.formatMessage({ id: 'dailyschedule.controls.reset', defaultMessage: 'Reset' })}
             >
-              <RotateCcw size={12} strokeWidth={3} className="sm:w-3.5 sm:h-3.5" /> <span className="hidden sm:inline"><FormattedMessage id="dailyschedule.controls.reset" defaultMessage="Reset" /></span>
+              <RotateCcw size={14} strokeWidth={3} /> <span className="hidden sm:inline"><FormattedMessage id="dailyschedule.controls.reset" defaultMessage="Reset" /></span>
             </button>
             <button
               onClick={clearDay}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-2.5 bg-surface/40 backdrop-blur-md text-black rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest hover:bg-surface/60 border-2 border-white/30  transition-all active:scale-95"
+              className="min-h-[38px] flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 bg-surface/40 backdrop-blur-md text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-surface/60 border-2 border-white/30 transition-all active:scale-95"
               title={intl.formatMessage({ id: 'dailyschedule.controls.clear', defaultMessage: 'Clear' })}
             >
-              <Trash size={12} strokeWidth={3} className="sm:w-3.5 sm:h-3.5" /> <span className="hidden sm:inline"><FormattedMessage id="dailyschedule.controls.clear" defaultMessage="Clear" /></span>
+              <Trash size={14} strokeWidth={3} /> <span className="hidden sm:inline"><FormattedMessage id="dailyschedule.controls.clear" defaultMessage="Clear" /></span>
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2 sm:p-4 no-scrollbar" ref={scrollRef}>
           <div className="tool-grid-bg opacity-30 pointer-events-none" />
-          <div className="flex flex-col items-center gap-2 max-w-5xl mx-auto relative z-10">
+          <div className="flex flex-col items-center gap-2 max-w-5xl mx-auto relative z-10 pb-6">
 
             <AnimatePresence mode="popLayout">
               <motion.div
@@ -280,27 +260,27 @@ export const DailySchedule = () => {
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.02 }}
-                className="w-full relative bg-surface/30 backdrop-blur-lg border-4 border-white rounded-2xl "
+                className="w-full relative bg-surface/30 backdrop-blur-lg border-4 border-white rounded-2xl"
               >
-                {/* Table Header */}
-                <div className="grid grid-cols-[130px_60px_1fr_48px] sm:grid-cols-[280px_80px_1fr_64px] gap-2 sm:gap-4 px-3 sm:px-6 py-2 bg-black/5 border-b border-black/5 shrink-0 rounded-t-xl">
-                  <div className="text-[11px] sm:text-xs font-black text-black uppercase tracking-[0.2em] flex items-center">
+                {/* Table Header (desktop only) */}
+                <div className="hidden lg:grid lg:grid-cols-[280px_80px_1fr_64px] gap-4 px-6 py-2 bg-black/5 border-b border-black/5 shrink-0 rounded-t-xl">
+                  <div className="text-xs font-black text-black uppercase tracking-[0.2em] flex items-center">
                     <FormattedMessage id="dailyschedule.table.time" defaultMessage="Time Interval" />
                   </div>
-                  <div className="text-[11px] sm:text-xs font-black text-black uppercase tracking-[0.2em] text-center">
+                  <div className="text-xs font-black text-black uppercase tracking-[0.2em] text-center">
                     <FormattedMessage id="dailyschedule.table.icon" defaultMessage="Icon" />
                   </div>
-                  <div className="text-[11px] sm:text-xs font-black text-black uppercase tracking-[0.2em] flex items-center">
+                  <div className="text-xs font-black text-black uppercase tracking-[0.2em] flex items-center">
                     <FormattedMessage id="dailyschedule.table.activity" defaultMessage="Activity Name" />
                   </div>
-                  <div className="text-[11px] sm:text-xs font-black text-black uppercase tracking-[0.2em] text-right"></div>
+                  <div />
                 </div>
 
                 {/* Add Top Button Row */}
                 <div className="p-2 flex justify-center bg-surface/10 border-b border-white/10">
-                  <button 
+                  <button
                     onClick={() => addItem('08:00', '09:00')}
-                    className="flex items-center gap-2 px-4 py-2 bg-surface/40 text-black hover:bg-surface/60 border border-white/20 rounded-xl text-xs sm:text-[10px] font-black uppercase tracking-widest transition-all  italic"
+                    className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-surface/40 text-black hover:bg-surface/60 border border-white/20 rounded-xl text-xs sm:text-[10px] font-black uppercase tracking-widest transition-all italic"
                   >
                     <Plus size={14} /> <FormattedMessage id="dailyschedule.controls.add" defaultMessage="Add Activity" />
                   </button>
@@ -315,7 +295,7 @@ export const DailySchedule = () => {
                         <motion.div
                           layout
                           id={`schedule-item-${item.id}`}
-                          className={`group relative grid grid-cols-[130px_60px_1fr_48px] sm:grid-cols-[280px_80px_1fr_64px] items-center gap-2 sm:gap-4 px-3 sm:px-6 py-1 sm:py-3 transition-all ${status === 'current'
+                          className={`group relative grid grid-cols-[auto_1fr_auto] lg:grid-cols-[280px_80px_1fr_64px] items-center gap-2 sm:gap-4 px-3 sm:px-6 py-2.5 sm:py-3 transition-all ${status === 'current'
                               ? 'bg-surface/40 z-10'
                               : index % 2 !== 0 ? 'bg-black/[0.02]' : 'bg-transparent'
                             } hover:bg-surface/10`}
@@ -333,42 +313,42 @@ export const DailySchedule = () => {
                             <div className="absolute left-0 top-0 bottom-0 w-2 bg-black" />
                           )}
 
-                          {/* Time Controls */}
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-0 sm:gap-1.5 shrink-0">
+                          {/* Time Controls (stacked below on mobile/tablet) */}
+                          <div className="col-span-3 lg:col-span-1 order-2 lg:order-none flex flex-row items-center gap-1.5 shrink-0">
                             <input
                               type="time"
                               value={item.startTime}
                               onChange={(e) => updateItem(item.id, { startTime: e.target.value })}
-                              className="text-[11px] sm:text-sm font-bold text-black bg-surface/20 px-1 sm:px-2 py-0 sm:py-1 rounded-lg outline-none w-[110px] sm:w-[125px] border border-transparent focus:border-white/40 focus:bg-surface/40 transition-all tabular-nums"
+                              className="text-base sm:text-sm font-bold text-black bg-surface/40 px-2 py-1 rounded-lg outline-none w-[118px] sm:w-[125px] border border-transparent focus:border-white/40 focus:bg-surface/60 transition-all tabular-nums"
                             />
-                            <span className="text-[7px] sm:text-[8px] font-black text-black leading-none my-0.5 sm:my-0 w-[80px] sm:w-auto text-center">TO</span>
+                            <span className="text-[10px] font-black text-black/60 leading-none">–</span>
                             <input
                               type="time"
                               value={item.endTime}
                               onChange={(e) => updateItem(item.id, { endTime: e.target.value })}
-                              className="text-[11px] sm:text-sm font-bold text-black bg-surface/20 px-1 sm:px-2 py-0 sm:py-1 rounded-lg outline-none w-[110px] sm:w-[125px] border border-transparent focus:border-white/40 focus:bg-surface/40 transition-all tabular-nums"
+                              className="text-base sm:text-sm font-bold text-black bg-surface/40 px-2 py-1 rounded-lg outline-none w-[118px] sm:w-[125px] border border-transparent focus:border-white/40 focus:bg-surface/60 transition-all tabular-nums"
                             />
                           </div>
 
                           {/* Emoji Selector */}
-                          <div className="relative flex justify-center">
+                          <div className="relative flex justify-center order-1 lg:order-none">
                             <button
+                              type="button"
                               onClick={() => handleIconClick(item)}
-                              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-lg sm:text-xl transition-all border ${selectedId === item.id
+                              aria-label="Choose icon"
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl transition-all border ${selectedId === item.id
                                   ? 'bg-surface/80 border-black ring-2 ring-black ring-offset-2 scale-110'
                                   : status === 'current'
                                     ? 'bg-surface/60 border-black/20'
-                                    : 'bg-surface/20 border-white/20 hover:border-white/40'
+                                    : 'bg-surface/40 border-white/30 hover:border-white/60'
                                 }`}
                             >
                               {item.emoji}
                             </button>
-
-
                           </div>
 
                           {/* Activity Name */}
-                          <div className="flex-1 min-w-0 flex items-start gap-3 pt-1">
+                          <div className="flex-1 min-w-0 flex items-center gap-2 order-1 lg:order-none">
                             <textarea
                               rows={1}
                               value={item.activity}
@@ -382,23 +362,25 @@ export const DailySchedule = () => {
                                 e.target.style.height = e.target.scrollHeight + 'px';
                               }}
                               placeholder={intl.formatMessage({ id: 'dailyschedule.table.placeholder', defaultMessage: 'Activity Name...' })}
-                              className={`w-full text-sm font-semibold bg-transparent border-none outline-none focus:placeholder:opacity-0 italic text-black resize-none overflow-hidden py-0 leading-tight min-h-[1.25rem]`}
+                              className="w-full text-base sm:text-sm font-semibold bg-transparent border-none outline-none focus:placeholder:opacity-0 italic text-black resize-none overflow-hidden py-1 leading-tight min-h-[1.5rem]"
                             />
-                             {status === 'current' && (
-                              <div className="flex items-center gap-2 shrink-0 px-2 sm:px-3 py-1 bg-black text-white rounded-full ">
+                            {status === 'current' && (
+                              <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 bg-black text-white rounded-full">
                                 <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-surface animate-pulse" />
-                                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest">
+                                <span className="text-[10px] font-black uppercase tracking-widest">
                                   <FormattedMessage id="dailyschedule.table.now" defaultMessage="NOW" />
                                 </span>
                               </div>
                             )}
                           </div>
 
-                          {/* Remove Button */}
-                          <div className="flex justify-end">
+                          {/* Remove Button (always visible on touch) */}
+                          <div className="flex justify-end order-1 lg:order-none">
                             <button
+                              type="button"
                               onClick={() => removeItem(item.id)}
-                              className="p-2 text-black/40 hover:text-black hover:bg-black/5 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                              aria-label="Remove activity"
+                              className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-black/50 hover:text-black hover:bg-black/5 rounded-xl transition-all opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                             >
                               <Trash2 size={16} />
                             </button>
@@ -407,13 +389,14 @@ export const DailySchedule = () => {
 
                         {/* Subtle Gap Filler / Add Between Row */}
                         {index < currentSchedule.length - 1 && currentSchedule[index].endTime < currentSchedule[index + 1].startTime && (
-                          <div className="relative h-4 sm:h-6 flex items-center justify-center group/gap">
-                            <div className="absolute left-[200px] right-6 h-px bg-background" />
+                          <div className="relative py-1 flex items-center justify-center group/gap">
+                            <div className="absolute left-6 right-6 h-px bg-background" />
                             <button
+                              type="button"
                               onClick={() => fillGap(index + 1)}
-                              className="relative z-10 flex items-center gap-1.5 px-3 py-0.5 bg-surface text-black hover:border-black/20 border border-border rounded-full text-[8px] font-black uppercase tracking-tighter transition-all opacity-0 group-hover/gap:opacity-100 italic"
+                              className="relative z-10 min-h-[30px] flex items-center gap-1.5 px-3 py-1 bg-surface text-black hover:border-black/20 border border-border rounded-full text-[10px] font-black uppercase tracking-tight transition-all opacity-100 lg:opacity-0 lg:group-hover/gap:opacity-100 italic"
                             >
-                              <Plus size={8} /> <FormattedMessage id="dailyschedule.table.fill_gap" defaultMessage="Fill Gap" />
+                              <Plus size={10} /> <FormattedMessage id="dailyschedule.table.fill_gap" defaultMessage="Fill Gap" />
                             </button>
                           </div>
                         )}
@@ -432,7 +415,7 @@ export const DailySchedule = () => {
                           addItem();
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-1.5 bg-surface/40 text-black hover:bg-surface/60 border border-white/20 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all  italic"
+                      className="min-h-[40px] flex items-center gap-2 px-4 py-2 bg-surface/40 text-black hover:bg-surface/60 border border-white/20 rounded-xl text-xs sm:text-[10px] font-black uppercase tracking-widest transition-all italic"
                     >
                       <Plus size={14} /> <FormattedMessage id="dailyschedule.controls.add" defaultMessage="Add Activity" />
                     </button>
@@ -440,54 +423,46 @@ export const DailySchedule = () => {
                 </div>
 
                 {currentSchedule.length === 0 && (
-                  <div className="py-20 flex flex-col items-center justify-center text-black/20 gap-4">
+                  <div className="py-16 flex flex-col items-center justify-center text-black/20 gap-4">
                     <Calendar size={64} strokeWidth={1} />
                     <p className="text-sm font-black uppercase tracking-[0.2em] italic text-black/40">
                       <FormattedMessage id="dailyschedule.table.empty" defaultMessage="Empty Schedule" />
                     </p>
                     <button
                       onClick={() => addItem()}
-                      className="px-6 py-3 bg-black text-white rounded-2xl font-black hover:bg-black/80 transition-all  italic uppercase tracking-widest"
+                      className="px-6 py-3 bg-black text-white rounded-2xl font-black hover:bg-black/80 transition-all italic uppercase tracking-widest"
                     >
                       <FormattedMessage id="dailyschedule.table.add_first" defaultMessage="Add First Activity" />
                     </button>
                   </div>
                 )}
-
-                {/* Emoji Palette at the bottom */}
-                <div className="p-4 bg-black/5 border-t border-black/5">
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {SCHOOL_EMOJIS.map(emoji => (
-                      <button
-                        key={emoji}
-                        onClick={() => handlePaletteClick(emoji)}
-                        className={`w-10 h-10 flex items-center justify-center text-xl rounded-xl transition-all ${
-                          selectedId 
-                            ? 'bg-surface/60 hover:bg-surface hover:scale-110 border border-white/40 cursor-pointer' 
-                            : 'bg-surface/20 border border-transparent opacity-50 cursor-default'
-                        }`}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-2 text-center">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-black/40">
-                      {selectedId 
-                        ? <FormattedMessage id="dailyschedule.palette.instruction_active" defaultMessage="Click an emoji to apply" />
-                        : <FormattedMessage id="dailyschedule.palette.instruction_idle" defaultMessage="Click an icon above to change it" />
-                      }
-                    </p>
-                  </div>
-                </div>
               </motion.div>
             </AnimatePresence>
           </div>
         </div>
       </div>
-
-      {/* Backdrop removed as picker is now inline */}
     </ToolPanel>
+
+    <ModalDialog
+      isOpen={Boolean(selectedId)}
+      onClose={() => setSelectedId(null)}
+      title={<FormattedMessage id="dailyschedule.table.icon" defaultMessage="Icon" />}
+      maxWidthClass="max-w-md"
+    >
+      <div className="flex flex-wrap justify-center gap-2">
+        {SCHOOL_EMOJIS.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            onClick={() => handlePaletteClick(emoji)}
+            className="w-12 h-12 flex items-center justify-center text-2xl rounded-xl bg-surface-muted hover:bg-primary/10 border-2 border-border hover:border-primary/40 transition-all active:scale-95"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+    </ModalDialog>
+    </>
   );
 };
 

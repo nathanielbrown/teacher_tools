@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   RotateCcw,
@@ -39,13 +39,7 @@ const DEFAULT_CROSSWORD_LISTS: WordList[] = [
 ];
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="crossword.help.title"
-    steps={[
-      { id: 'crossword.help.step1' },
-      { id: 'crossword.help.step2' }
-    ]}
-  />
+  <HelpSteps prefix="crossword" stepCount={2} />
 );
 
 // Crossword generation logic (simplified version of the original)
@@ -216,7 +210,9 @@ export const Crossword = () => {
   const [selectedCell, setSelectedCell] = useState<{ r: number; c: number } | null>(null);
   const [direction, setDirection] = useState<'across' | 'down'>('across');
   const [isPanelVisible, setIsPanelVisible] = useState(true);
+  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastInputValueRef = useRef('');
 
   const startPuzzle = () => {
     const list = lists.find(l => l.id === selectedListId);
@@ -228,6 +224,7 @@ export const Crossword = () => {
     setPuzzle(newPuzzle);
     setUserGrid(Array(newPuzzle.rows).fill(null).map(() => Array(newPuzzle.cols).fill('')));
     setStatus('playing');
+    setFeedbackBanner(null);
     setIsPanelVisible(false);
   };
 
@@ -235,12 +232,35 @@ export const Crossword = () => {
     setStatus('setup');
     setPuzzle(null);
     setSelectedCell(null);
+    setFeedbackBanner(null);
     setIsPanelVisible(true);
   }, []);
+
+  const headerActions = useMemo(
+    () => (
+      <button
+        type="button"
+        onClick={() => setIsPanelVisible((prev) => !prev)}
+        aria-label={intl.formatMessage({ id: 'wordpanel.label.words', defaultMessage: 'Word Lists' })}
+        className={`min-h-[36px] min-w-[36px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 ${
+          isPanelVisible
+            ? 'bg-primary text-white border-primary'
+            : 'bg-surface text-text/80 border-border hover:border-primary/40'
+        }`}
+      >
+        <BookOpen size={15} />
+        <span className="hidden sm:inline">
+          <FormattedMessage id="wordpanel.label.words" defaultMessage="Words" />
+        </span>
+      </button>
+    ),
+    [isPanelVisible, intl]
+  );
 
   useToolHeader({
     help: HELP_CONTENT,
     onReset: resetPuzzle,
+    actions: headerActions,
   });
 
   const handleCellClick = (r: number, c: number) => {
@@ -281,11 +301,24 @@ export const Crossword = () => {
     return null;
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const applyLetter = (rawChar: string) => {
+    if (!selectedCell || !puzzle || status !== 'playing') return;
+    const char = rawChar.toUpperCase();
+    if (!/^[A-Z]$/.test(char)) return;
+    const nextGrid = userGrid.map((row) => [...row]);
+    nextGrid[selectedCell.r][selectedCell.c] = char;
+    setUserGrid(nextGrid);
+    setFeedbackBanner(null);
+    advanceCell(selectedCell.r, selectedCell.c);
+    audioEngine.playTick(settings.soundTheme);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!selectedCell || !puzzle || status !== 'playing') return;
 
     if (e.key === 'Backspace') {
-      const nextGrid = [...userGrid];
+      e.preventDefault();
+      const nextGrid = userGrid.map((row) => [...row]);
       if (nextGrid[selectedCell.r][selectedCell.c] === '') {
         const prev = goBackCell(selectedCell.r, selectedCell.c);
         if (prev) {
@@ -296,6 +329,7 @@ export const Crossword = () => {
         nextGrid[selectedCell.r][selectedCell.c] = '';
         setUserGrid(nextGrid);
       }
+      setFeedbackBanner(null);
       return;
     }
 
@@ -304,14 +338,23 @@ export const Crossword = () => {
     if (e.key === 'ArrowDown') setSelectedCell(p => p ? ({ ...p, r: Math.min(puzzle.rows - 1, p.r + 1) }) : p);
     if (e.key === 'ArrowUp') setSelectedCell(p => p ? ({ ...p, r: Math.max(0, p.r - 1) }) : p);
 
-    if (e.key.length === 1 && e.key.match(/[a-z]/i)) {
-      const char = e.key.toUpperCase();
-      const nextGrid = [...userGrid];
-      nextGrid[selectedCell.r][selectedCell.c] = char;
-      setUserGrid(nextGrid);
-      advanceCell(selectedCell.r, selectedCell.c);
-      audioEngine.playTick(settings.soundTheme);
+    if (e.key.length === 1 && /^[a-z]$/i.test(e.key)) {
+      e.preventDefault();
+      applyLetter(e.key);
     }
+  };
+
+  const handleHiddenInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    if (val.length > lastInputValueRef.current.length) {
+      const added = val.slice(lastInputValueRef.current.length);
+      const lastChar = added.slice(-1);
+      if (/^[a-z]$/i.test(lastChar)) {
+        applyLetter(lastChar);
+      }
+    }
+    e.target.value = '';
+    lastInputValueRef.current = '';
   };
 
   const checkSolution = () => {
@@ -329,25 +372,34 @@ export const Crossword = () => {
     }
 
     if (correct && complete) {
+      setFeedbackBanner(null);
       setStatus('finished');
       audioEngine.playAlarm(settings.soundTheme);
       confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
     } else {
       audioEngine.playTick(settings.soundTheme);
-      alert(complete ? intl.formatMessage({ id: 'crossword.label.mistake' }) : intl.formatMessage({ id: 'crossword.label.incomplete' }));
+      setFeedbackBanner(
+        complete
+          ? intl.formatMessage({ id: 'crossword.label.mistake' })
+          : intl.formatMessage({ id: 'crossword.label.incomplete' })
+      );
     }
   };
 
   return (
-    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? 'gap-4' : 'gap-8'}`} onKeyDown={handleKeyDown} tabIndex={0}>
+    <div className={`flex flex-col lg:flex-row h-full w-full overflow-hidden transition-all duration-500 ease-in-out ${isMobile ? 'gap-4' : 'gap-8'}`}>
       <input
         ref={inputRef}
         type="text"
-        className="fixed opacity-0 pointer-events-none"
+        inputMode="text"
+        aria-label="Crossword letter input"
+        className="fixed left-0 top-0 w-px h-px text-[16px] opacity-0 pointer-events-none"
         onKeyDown={handleKeyDown}
+        onChange={handleHiddenInputChange}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="characters"
+        spellCheck={false}
       />
       <AnimatePresence>
         {isPanelVisible && (
@@ -378,10 +430,12 @@ export const Crossword = () => {
       </AnimatePresence>
 
       <ToolPanel 
-        baseWidth={isPanelVisible ? 1200 : (isMobile ? 1000 : 1600)} 
-        baseHeight={isMobile ? 1200 : 800}
+        alignTop
+        fluid
+        baseWidth={isMobile ? 440 : (isPanelVisible ? 1200 : 1600)} 
+        baseHeight={isMobile ? 900 : 800}
       >
-        <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
+        <div className="flex-1 w-full h-full min-h-0 flex flex-col items-center justify-center relative overflow-y-auto">
           <div className="tool-grid-bg opacity-20 pointer-events-none" />
           
           <AnimatePresence mode="wait">
@@ -460,7 +514,15 @@ export const Crossword = () => {
                           </div>
                        </section>
                     </div>
-                    <button onClick={checkSolution} className="w-full py-6 lg:py-8 bg-dark-bg text-white font-black text-xs uppercase tracking-widest hover:bg-slate-800 transition-all active:bg-primary">
+                    {feedbackBanner && (
+                      <div
+                        role="status"
+                        className="px-4 py-2.5 bg-caution-bg border-t-2 border-caution-border text-caution text-xs font-black uppercase tracking-wider text-center"
+                      >
+                        {feedbackBanner}
+                      </div>
+                    )}
+                    <button onClick={checkSolution} className="w-full py-5 lg:py-8 bg-dark-bg text-white font-black text-xs uppercase tracking-widest hover:bg-slate-800 transition-all active:bg-primary">
                        <FormattedMessage id="crossword.label.check" />
                     </button>
                   </div>

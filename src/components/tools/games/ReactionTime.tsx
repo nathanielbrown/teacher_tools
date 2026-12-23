@@ -20,32 +20,7 @@ import { audioEngine } from '@utils';
 
 // 3. Text (Help and Info)
 const HELP_INFO = (
-  <HelpSteps
-    italic
-    titleId="reactionTime.help.title"
-    titleDefault="How to Use Reaction Time"
-    steps={[
-      {
-        id: 'reactionTime.help.step1',
-        defaultMessage: 'Click the large Start Test area to begin the sequence.',
-      },
-      {
-        id: 'reactionTime.help.step2',
-        defaultMessage: "The screen will turn Red—this means WAIT. Don't click yet!",
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-      {
-        id: 'reactionTime.help.step3',
-        defaultMessage: 'When the screen turns Green, click as fast as you possibly can!',
-        badgeClassName: 'bg-success-bg text-success',
-      },
-      {
-        id: 'reactionTime.help.step4',
-        defaultMessage: 'Check your Stats in the sidebar to see your average and best reaction times.',
-        badgeClassName: 'bg-background text-text/80',
-      },
-    ]}
-  />
+  <HelpSteps prefix="reactionTime" stepCount={4} italic />
 );
 
 // 4. Local Storage (Logic in component using storage util)
@@ -163,17 +138,18 @@ export const ReactionTime = () => {
   return (
     <div className={`flex flex-col lg:flex-row gap-4 lg:gap-8 h-full w-full italic ${isMobile ? 'overflow-y-auto' : 'overflow-hidden'}`}>
       <ToolPanel 
-        className="flex-1" 
-        baseWidth={isMobile ? 400 : 1200} 
+        wrapperClassName="min-h-[360px] lg:min-h-0" 
+        baseWidth={isMobile ? 420 : 1200} 
         baseHeight={isMobile ? 600 : 800}
-        fluid={isMobile}
+        fluid={true}
         alignTop={isMobile}
       >
-        <div className="flex flex-col gap-8 h-full w-full">
+        <div className="flex flex-col gap-6 h-full w-full">
           <div className="flex-1 flex flex-col p-2 md:p-8">
             <button
-              onClick={handleClick}
-              className={`flex-1 rounded-[3rem] md:rounded-[4rem] border-8 border-white transition-all duration-500 flex flex-col items-center justify-center text-white gap-8 md:gap-12 relative overflow-hidden group ${config.bg}`}
+              type="button"
+              onPointerDown={handleClick}
+              className={`flex-1 rounded-card border-8 border-white transition-all duration-500 flex flex-col items-center justify-center text-white gap-6 md:gap-12 relative overflow-hidden group touch-none select-none ${config.bg}`}
             >
               <div className="absolute inset-0 bg-surface/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
@@ -237,7 +213,7 @@ export const ReactionTime = () => {
                 </span>
               </div>
               {!item.failed && item.ms === best && best > 0 && (
-                <div className={`bg-emerald-500 text-white rounded-lg font-black uppercase tracking-widest absolute ${isMobile ? 'bottom-2 left-1/2 -translate-x-1/2 text-[6px] px-1.5 py-0.5' : 'top-4 right-4 text-[10px] px-3 py-1'}`}>
+                <div className={`bg-emerald-500 text-white rounded-lg font-black uppercase tracking-widest absolute ${isMobile ? 'bottom-2 left-1/2 -translate-x-1/2 text-[10px] px-2 py-0.5' : 'top-4 right-4 text-[10px] px-3 py-1'}`}>
                   <FormattedMessage id="reactionTime.history.best" defaultMessage="BEST" />
                 </div>
               )}

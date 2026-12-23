@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useAnimation } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import {
@@ -8,9 +7,8 @@ import {
   SettingsPanel,
   SettingsToggle,
   SpinWheel,
-  ToolPanel,
-} from '@shared';
-import { useIsMobile, useLocalStorage } from '@hooks';
+  ToolPanel, SettingsSection } from '@shared';
+import { useIsMobile, useLocalStorage, useWheelSpin } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
 import { RICH_WHEEL_PALETTE } from '@data/palettes';
@@ -24,28 +22,7 @@ import {
 import type { CustomSpinnerState, SpinnerPresetId } from './CustomSpinner/types';
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="customspinner.help.title"
-    titleDefault="How to Use Custom Spinner"
-    steps={[
-      {
-        id: 'customspinner.help.step1',
-        defaultMessage: 'Type one choice per line in the box on the right.',
-      },
-      {
-        id: 'customspinner.help.step2',
-        defaultMessage: 'Tap the <b>wheel</b> or <b>Spin</b> button to pick a winner.',
-      },
-      {
-        id: 'customspinner.help.step3',
-        defaultMessage: 'Pick a quick preset like <b>Brain Breaks</b> or <b>Rewards</b>.',
-      },
-      {
-        id: 'customspinner.help.step4',
-        defaultMessage: 'Open <b>Settings</b> to hide winners after each spin.',
-      },
-    ]}
-  />
+  <HelpSteps prefix="customspinner" stepCount={4} />
 );
 
 const PRESET_LABELS: Record<SpinnerPresetId, { id: string; defaultMessage: string }> = {
@@ -59,44 +36,23 @@ export const CustomSpinner: React.FC = () => {
   const intl = useIntl();
   const { settings } = useSettings();
   const isMobile = useIsMobile(1024);
-  const controls = useAnimation();
+  const { controls, isSpinning, spin: spinWheel, resetRotation } = useWheelSpin();
 
   const [state, setState] = useLocalStorage<CustomSpinnerState>(
     'custom_spinner_state',
     createDefaultSpinnerState()
   );
   const [textDraft, setTextDraft] = useState(() => state.items.join('\n'));
-  const [isSpinning, setIsSpinning] = useState(false);
-  const [rotation, setRotation] = useState(0);
   const [winner, setWinner] = useState<string | null>(null);
 
-  const isMountedRef = useRef(true);
-  const tickIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      if (tickIntervalRef.current) {
-        clearInterval(tickIntervalRef.current);
-      }
-    };
-  }, []);
-
   const handleReset = useCallback(() => {
-    if (tickIntervalRef.current) {
-      clearInterval(tickIntervalRef.current);
-      tickIntervalRef.current = null;
-    }
     const fresh = createDefaultSpinnerState();
     setState(fresh);
     setTextDraft(fresh.items.join('\n'));
-    setRotation(0);
     setWinner(null);
-    setIsSpinning(false);
-    controls.set({ rotate: 0 });
+    resetRotation();
     audioEngine.playTick(settings.soundTheme);
-  }, [setState, controls, settings.soundTheme]);
+  }, [setState, resetRotation, settings.soundTheme]);
 
   const { isConfigOpen, setIsConfigOpen } = useToolHeader({
     help: HELP_CONTENT,
@@ -138,73 +94,42 @@ export const CustomSpinner: React.FC = () => {
     audioEngine.playTick(settings.soundTheme);
   };
 
-  const spin = useCallback(async () => {
+  const spin = useCallback(() => {
     if (isSpinning || state.items.length === 0) return;
-
-    setIsSpinning(true);
     setWinner(null);
 
-    const winningIndex = Math.floor(Math.random() * state.items.length);
-    const winningItem = state.items[winningIndex];
-    const extraSpins = 5 + Math.floor(Math.random() * 3);
-    const jitter = (Math.random() - 0.5) * 2;
-    const nextRotation = computeSpinTargetRotation(
-      rotation,
-      winningIndex,
-      state.items.length,
-      extraSpins,
-      jitter
-    );
-    setRotation(nextRotation);
-
-    if (settings.soundTheme !== 'none') {
-      let ticks = 0;
-      tickIntervalRef.current = setInterval(() => {
-        audioEngine.playTick(settings.soundTheme);
-        ticks += 1;
-        if (ticks > 22 && tickIntervalRef.current) {
-          clearInterval(tickIntervalRef.current);
-          tickIntervalRef.current = null;
+    void spinWheel({
+      itemCount: state.items.length,
+      durationSec: 3.6,
+      soundTheme: settings.soundTheme,
+      jitterScale: 2,
+      computeTargetRotation: computeSpinTargetRotation,
+      onComplete: (winningIndex) => {
+        const winningItem = state.items[winningIndex];
+        setWinner(winningItem);
+        try {
+          confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
+        } catch {
+          // Ignore confetti errors in headless environments
         }
-      }, 150);
-    }
 
-    await controls.start({
-      rotate: nextRotation,
-      transition: { duration: 3.6, ease: [0.15, 0.85, 0.15, 1] },
+        setState((prev) => {
+          const nextHistory = [winningItem, ...prev.history].slice(0, 15);
+          if (!prev.removeAfterSpin) {
+            return { ...prev, history: nextHistory };
+          }
+          const nextItems = prev.items.filter((_, idx) => idx !== winningIndex);
+          setTextDraft(nextItems.join('\n'));
+          return {
+            ...prev,
+            items: nextItems,
+            removedItems: [...prev.removedItems, winningItem],
+            history: nextHistory,
+          };
+        });
+      },
     });
-
-    if (tickIntervalRef.current) {
-      clearInterval(tickIntervalRef.current);
-      tickIntervalRef.current = null;
-    }
-
-    if (!isMountedRef.current) return;
-
-    setWinner(winningItem);
-    setIsSpinning(false);
-    audioEngine.playSuccess(settings.soundTheme);
-    try {
-      confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
-    } catch {
-      // Ignore confetti errors in headless environments
-    }
-
-    setState((prev) => {
-      const nextHistory = [winningItem, ...prev.history].slice(0, 15);
-      if (!prev.removeAfterSpin) {
-        return { ...prev, history: nextHistory };
-      }
-      const nextItems = prev.items.filter((_, idx) => idx !== winningIndex);
-      setTextDraft(nextItems.join('\n'));
-      return {
-        ...prev,
-        items: nextItems,
-        removedItems: [...prev.removedItems, winningItem],
-        history: nextHistory,
-      };
-    });
-  }, [isSpinning, state.items, rotation, settings.soundTheme, controls, setState]);
+  }, [isSpinning, state.items, spinWheel, settings.soundTheme, setState]);
 
   const wheelItems = state.items.length > 0 ? state.items : ['Add choices'];
 
@@ -216,10 +141,9 @@ export const CustomSpinner: React.FC = () => {
         title={intl.formatMessage({ id: 'customspinner.settings.title', defaultMessage: 'Settings' })}
       >
         <div className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text/50 block">
-              <FormattedMessage id="customspinner.settings.presets" defaultMessage="Preset Wheels" />
-            </span>
+          <SettingsSection
+            label={<FormattedMessage id="customspinner.settings.presets" defaultMessage="Preset Wheels" />}
+          >
             <div className="grid grid-cols-1 gap-2">
               {(Object.keys(PRESET_LABELS) as SpinnerPresetId[]).map((presetId) => (
                 <button
@@ -233,7 +157,7 @@ export const CustomSpinner: React.FC = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </SettingsSection>
 
           <SettingsToggle
             label={
@@ -283,11 +207,10 @@ export const CustomSpinner: React.FC = () => {
       <ToolPanel
         alignTop
         fluid
-        baseWidth={isMobile ? 540 : 1140}
+        baseWidth={isMobile ? 480 : 1140}
         padding={isMobile ? 12 : 24}
-        className="p-4 sm:p-6 bg-surface text-text border-border"
       >
-        <div className="w-full h-full flex flex-col lg:flex-row gap-6 min-h-0">
+        <div className="w-full h-full flex-1 min-h-0 overflow-y-auto flex flex-col lg:flex-row gap-6 p-4 sm:p-6">
           {/* Wheel Stage */}
           <div className="flex-1 flex flex-col items-center justify-center gap-4 min-h-0">
             <div className="w-full max-w-[380px] sm:max-w-[440px] pt-4">
@@ -350,7 +273,7 @@ export const CustomSpinner: React.FC = () => {
                   key={presetId}
                   type="button"
                   onClick={() => handleLoadPreset(presetId)}
-                  className="px-2.5 py-1 rounded-xl border border-border bg-surface-muted text-[11px] font-black text-text/80 hover:border-primary/40"
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl border border-border bg-surface-muted text-xs font-black text-text/80 hover:border-primary/40 touch-manipulation"
                 >
                   <FormattedMessage {...PRESET_LABELS[presetId]} />
                 </button>
@@ -380,7 +303,7 @@ export const CustomSpinner: React.FC = () => {
                   id: 'customspinner.editor.placeholder',
                   defaultMessage: 'Type one option per line...',
                 })}
-                className="flex-1 w-full p-3.5 rounded-2xl border-2 border-border bg-surface-muted focus:border-primary focus:bg-surface text-sm font-bold text-text resize-none outline-none custom-scrollbar"
+                className="flex-1 w-full p-3.5 rounded-2xl border-2 border-border bg-surface-muted focus:border-primary focus:bg-surface text-base sm:text-sm font-bold text-text resize-none outline-none custom-scrollbar"
               />
             </div>
 

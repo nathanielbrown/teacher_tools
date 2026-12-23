@@ -149,8 +149,12 @@ export const ColourPicker = () => {
     animate();
   }, [isPicking, settings.soundTheme]);
 
-  const copyToClipboard = (text: string, type: 'hex' | 'rgb' | 'name') => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = async (text: string, type: 'hex' | 'rgb' | 'name') => {
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      // Clipboard may be unavailable on insecure origins or restricted browsers
+    }
     setCopiedType(type);
     setTimeout(() => setCopiedType(null), 2000);
     audioEngine.playTick(settings.soundTheme);
@@ -190,28 +194,34 @@ export const ColourPicker = () => {
   ];
 
   return (
-    <ToolPanel 
-      baseWidth={isMobile ? 400 : 1200} 
-      baseHeight={isMobile ? 750 : 800} 
-      fluid={isMobile}
-      className="italic"
+    <ToolPanel
+      alignTop
+      fluid
+      baseWidth={isMobile ? 460 : 1200}
+      baseHeight={isMobile ? 750 : 800}
+      contentClassName="italic"
     >
-      <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden ${isMobile ? 'p-3' : 'p-12'}`}>
+      <div className="w-full h-full flex flex-col items-center relative overflow-y-auto p-3 sm:p-6 lg:p-10">
         <div className="tool-grid-bg opacity-30 pointer-events-none" />
 
-        <div className={`w-full max-w-5xl flex flex-col items-center ${isMobile ? 'gap-4' : 'gap-8'} relative z-10`}>
+        <div className="w-full max-w-5xl flex flex-col items-center gap-4 sm:gap-8 relative z-10 my-auto">
           {/* Top: Grid of Colors */}
-          <div className={`w-full bg-white/50 backdrop-blur-md ${isMobile ? 'p-1' : 'p-8'} rounded-[1.5rem] md:rounded-[3rem] border-2 md:border-4 border-white `}>
-            <div className={`grid grid-cols-10 ${isMobile ? 'gap-1' : 'gap-3'} w-full`}>
+          <div className="w-full bg-surface/70 backdrop-blur-md p-2 sm:p-5 lg:p-8 rounded-card border-2 md:border-4 border-border">
+            <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-3 w-full">
               {colors.map((color, index) => (
                 <motion.button
                   key={`${color.name}-${index}`}
-                  whileHover={{ scale: 1.2, zIndex: 10 }}
-                  whileTap={{ scale: 0.9 }}
+                  type="button"
+                  whileHover={isMobile ? undefined : { scale: 1.2, zIndex: 10 }}
+                  whileTap={{ scale: 0.92 }}
                   onClick={() => selectColor(color)}
-                  className={`aspect-square rounded-lg md:rounded-xl border-2 md:border-4 transition-all ${
-                    selectedColor.hex === color.hex ? 'border-indigo-600 scale-125 z-20 ' : 
-                    highlightedIndex === index ? 'border-indigo-400 scale-125 z-20  animate-pulse' : 'border-white '
+                  aria-label={`${color.name} (${color.hex})`}
+                  className={`min-h-[44px] aspect-square rounded-lg md:rounded-xl border-2 md:border-4 transition-all touch-manipulation ${
+                    selectedColor.hex === color.hex
+                      ? 'border-primary scale-105 sm:scale-110 z-20'
+                      : highlightedIndex === index
+                        ? 'border-primary/60 scale-105 sm:scale-110 z-20 animate-pulse'
+                        : 'border-white'
                   }`}
                   style={{ backgroundColor: color.hex }}
                 />
@@ -220,56 +230,54 @@ export const ColourPicker = () => {
           </div>
 
           {/* Bottom: Controls and Values */}
-          <div className={`w-full grid grid-cols-1 lg:grid-cols-4 ${isMobile ? 'gap-2' : 'gap-6'} items-stretch`}>
+          <div className="w-full grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-6 items-stretch">
             {/* Pick Random Button */}
             <button
+              type="button"
               onClick={startPicking}
               disabled={isPicking}
-              className={`group relative flex ${isMobile ? 'flex-row' : 'flex-col'} items-center justify-center ${isMobile ? 'gap-4 py-3' : 'gap-2 py-8'} bg-indigo-600 text-white rounded-[1.5rem] md:rounded-[2.5rem] font-black hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-50 border-4 md:border-8 border-white italic overflow-hidden`}
+              className="group relative flex flex-row lg:flex-col items-center justify-center gap-3 lg:gap-2 py-4 lg:py-8 bg-primary text-white rounded-card font-black hover:opacity-95 transition-all active:scale-95 disabled:opacity-50 border-4 md:border-8 border-white italic overflow-hidden touch-manipulation"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent pointer-events-none" />
               <RefreshCw size={isMobile ? 24 : 32} className={isPicking ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'} />
-              <span className={`${isMobile ? 'text-lg' : 'text-xl'} uppercase tracking-widest`}>
+              <span className="text-lg lg:text-xl uppercase tracking-widest">
                 <FormattedMessage id={isPicking ? "colourpicker.generating" : "colourpicker.generate"} />
               </span>
             </button>
 
             {colorCards.map((card) => (
-              <div
+              <button
+                type="button"
                 key={card.type}
-                className={`rounded-[1.5rem] md:rounded-[2.5rem] ${isMobile ? 'p-2 border-4' : 'p-8 border-8'} border-white flex ${isMobile ? 'flex-row' : 'flex-col'} items-center justify-center ${isMobile ? 'gap-4' : 'gap-2'} transition-colors duration-500 relative overflow-hidden`}
+                onClick={() => copyToClipboard(card.copyValue, card.type)}
+                aria-label={`Copy ${card.label}: ${card.displayValue}`}
+                className="text-left rounded-card p-4 lg:p-8 border-4 md:border-8 border-white flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-3 lg:gap-2 transition-colors duration-500 relative overflow-hidden active:scale-[0.98] touch-manipulation"
                 style={{ backgroundColor: selectedColor.hex }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent pointer-events-none" />
-                <div className={`flex items-center ${isMobile ? 'gap-4' : 'flex-col gap-1'} relative z-10 w-full px-2`}>
+                <div className="flex flex-col gap-1 relative z-10 w-full min-w-0">
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: contrastColor, opacity: 0.6 }}>
+                    <span className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: contrastColor, opacity: 0.7 }}>
                       {card.label}
                     </span>
-                    {!isMobile && (
-                      <button
-                        onClick={() => copyToClipboard(card.copyValue, card.type)}
-                        className="p-2 bg-white/20 hover:bg-white/40 rounded-lg transition-all active:scale-90"
-                        style={{ color: contrastColor }}
-                      >
-                        {copiedType === card.type ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                      </button>
-                    )}
+                    <span
+                      className="p-1.5 bg-white/20 rounded-lg hidden lg:inline-flex"
+                      style={{ color: contrastColor }}
+                    >
+                      {copiedType === card.type ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                    </span>
                   </div>
-                  <span className={`font-black ${card.valueClassName} w-full ${isMobile ? 'text-xl text-left' : 'text-2xl text-center'}`} style={{ color: contrastColor }}>
+                  <span className={`font-black ${card.valueClassName} w-full text-xl lg:text-2xl lg:text-center`} style={{ color: contrastColor }}>
                     {card.displayValue}
                   </span>
                 </div>
-                {isMobile && (
-                  <button
-                    onClick={() => copyToClipboard(card.copyValue, card.type)}
-                    className="p-3 bg-white/20 hover:bg-white/40 rounded-xl transition-all active:scale-90 relative z-20"
-                    style={{ color: contrastColor }}
-                  >
-                    {copiedType === card.type ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
-                  </button>
-                )}
-              </div>
+                <span
+                  className="p-2.5 bg-white/20 rounded-xl relative z-20 lg:hidden shrink-0"
+                  style={{ color: contrastColor }}
+                >
+                  {copiedType === card.type ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
+                </span>
+              </button>
             ))}
           </div>
         </div>

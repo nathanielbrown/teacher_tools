@@ -17,8 +17,7 @@ import {
   SettingsPanel,
   HelpSteps,
   RangeSlider,
-  SettingsToggle,
-} from '@shared';
+  SettingsToggle, SettingsSection } from '@shared';
 import { useLocalStorage, useIsMobile } from '@hooks';
 import { useToolHeader } from '@contexts/HeaderContext';
 import { useSettings } from '@contexts/SettingsContext';
@@ -169,10 +168,9 @@ export const WhatsMissing: React.FC = () => {
     <div className="flex-1 flex flex-col lg:flex-row gap-4 h-full min-h-0 overflow-hidden">
       <SettingsPanel isOpen={isConfigOpen} onClose={() => setIsConfigOpen(false)}>
         {/* Theme Pack */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="whatsmissing.settings.pack" defaultMessage="Theme" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="whatsmissing.settings.pack" defaultMessage="Theme" />} className="space-y-3"
+        >
           <div className="grid grid-cols-2 gap-2">
             {PACK_OPTIONS.map((opt) => {
               const isActive = pack === opt.id;
@@ -197,7 +195,7 @@ export const WhatsMissing: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Item Count */}
         <RangeSlider
@@ -211,10 +209,9 @@ export const WhatsMissing: React.FC = () => {
         />
 
         {/* Missing Count */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="whatsmissing.settings.missing" defaultMessage="Missing Items" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="whatsmissing.settings.missing" defaultMessage="Missing Items" />} className="space-y-3"
+        >
           <div className="grid grid-cols-3 gap-2">
             {MISSING_COUNT_OPTIONS.map((count) => {
               const isActive = missingCount === count;
@@ -236,13 +233,12 @@ export const WhatsMissing: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Look Time */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-            <FormattedMessage id="whatsmissing.settings.lookTime" defaultMessage="Look Time" />
-          </label>
+        <SettingsSection
+          label={<FormattedMessage id="whatsmissing.settings.lookTime" defaultMessage="Look Time" />} className="space-y-3"
+        >
           <div className="grid grid-cols-4 gap-2">
             {LOOK_TIME_OPTIONS.map((opt) => {
               const isActive = lookTime === opt.value;
@@ -268,7 +264,7 @@ export const WhatsMissing: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </SettingsSection>
 
         {/* Shuffle toggle */}
         <SettingsToggle
@@ -285,11 +281,12 @@ export const WhatsMissing: React.FC = () => {
       </SettingsPanel>
 
       <ToolPanel
-        baseWidth={isMobile ? 640 : 1200}
-        baseHeight={isMobile ? 960 : 800}
+        alignTop
+        baseWidth={isMobile ? 440 : 1200}
+        baseHeight={isMobile ? 860 : 800}
         fluid={true}
       >
-        <div className="w-full h-full flex flex-col items-center justify-between p-6 md:p-10 gap-6 overflow-hidden">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 gap-5 overflow-y-auto">
           <AnimatePresence mode="wait">
             {phase === 'ready' && (
               <motion.div
@@ -323,8 +320,8 @@ export const WhatsMissing: React.FC = () => {
                 </div>
 
                 {/* Quick Pickers */}
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
-                  <div className="flex items-center gap-2 bg-surface-muted px-4 py-2.5 rounded-2xl border-2 border-border">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
+                  <div className="flex flex-wrap items-center justify-center gap-2 bg-surface-muted px-3 py-2 rounded-2xl border-2 border-border">
                     <span className="text-xs font-black uppercase tracking-wider text-text/60 mr-1">
                       <FormattedMessage id="whatsmissing.settings.items" defaultMessage="Items" />
                     </span>
@@ -335,7 +332,7 @@ export const WhatsMissing: React.FC = () => {
                           setItemCount(count);
                           audioEngine.playTick(settings.soundTheme);
                         }}
-                        className={`w-9 h-9 rounded-xl text-sm font-black transition-all active:scale-95 ${
+                        className={`w-10 h-10 rounded-xl text-sm font-black transition-all active:scale-95 touch-manipulation ${
                           itemCount === count
                             ? 'bg-primary text-white'
                             : 'bg-surface text-text/70 hover:text-primary'
@@ -346,7 +343,7 @@ export const WhatsMissing: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-2 bg-surface-muted px-4 py-2.5 rounded-2xl border-2 border-border">
+                  <div className="flex items-center gap-2 bg-surface-muted px-3 py-2 rounded-2xl border-2 border-border">
                     <span className="text-xs font-black uppercase tracking-wider text-text/60 mr-1">
                       <FormattedMessage
                         id="whatsmissing.settings.missing"
@@ -360,7 +357,7 @@ export const WhatsMissing: React.FC = () => {
                           setMissingCount(count);
                           audioEngine.playTick(settings.soundTheme);
                         }}
-                        className={`w-9 h-9 rounded-xl text-sm font-black transition-all active:scale-95 ${
+                        className={`w-10 h-10 rounded-xl text-sm font-black transition-all active:scale-95 touch-manipulation ${
                           missingCount === count
                             ? 'bg-primary text-white'
                             : 'bg-surface text-text/70 hover:text-primary'
@@ -449,7 +446,7 @@ export const WhatsMissing: React.FC = () => {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.94 }}
                 onClick={finishHidingNow}
-                className="flex-1 w-full max-w-4xl rounded-[3rem] bg-primary text-white border-4 border-white/30 flex flex-col items-center justify-center gap-6 p-8 text-center"
+                className="flex-1 w-full max-w-4xl rounded-card bg-primary text-white border-card border-white/30 flex flex-col items-center justify-center gap-6 p-8 text-center"
               >
                 <motion.span
                   animate={{ rotate: [-6, 6, -6], scale: [1, 1.08, 1] }}
@@ -662,32 +659,7 @@ const LOOK_TIME_OPTIONS = [
 ] as const;
 
 const HELP_CONTENT = (
-  <HelpSteps
-    titleId="whatsmissing.help.title"
-    titleDefault="How to Play"
-    steps={[
-      {
-        id: 'whatsmissing.help.step1',
-        defaultMessage: 'Press Start to show the items on the screen.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'whatsmissing.help.step2',
-        defaultMessage: 'Look closely before the tray hides.',
-        badgeClassName: 'bg-primary/5 text-primary',
-      },
-      {
-        id: 'whatsmissing.help.step3',
-        defaultMessage: 'Ask the class which item vanished!',
-        badgeClassName: 'bg-caution-bg text-caution',
-      },
-      {
-        id: 'whatsmissing.help.step4',
-        defaultMessage: 'Tap Reveal to check the answer.',
-        badgeClassName: 'bg-success-bg text-success',
-      },
-    ]}
-  />
+  <HelpSteps prefix="whatsmissing" stepCount={4} />
 );
 
 // Types
